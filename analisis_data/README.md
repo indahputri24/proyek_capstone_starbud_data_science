@@ -1,4 +1,4 @@
-# Analisis Data Penjualan Starbud
+# Analisis Data Produk dan Penjualan Starbud
 
 Notebook ini menganalisis data penjualan dan stok warung kopi **Starbud** periode **1 Januari - 31 Oktober 2026** untuk membantu pemilik mengambil keputusan: menu mana yang diprioritaskan, kapan toko paling ramai, dan seberapa besar persiapan stok yang diperlukan.
 
