@@ -37,11 +37,11 @@ Pengaruhnya diuji pada MAE omzet dengan model Ridge:
 
 | Skenario fitur | Horizon 30 hari (validasi / uji) | Horizon 7 hari (validasi / uji) |
 |---|---|---|
-| 1. Dasar (hari-ke, bulan-ke, tanggal) | Rp213.024 / Rp180.919 | Rp213.318 / Rp175.764 |
-| **2. + Kalender dan tren (dipakai)** | **Rp206.319 / Rp160.550** | **Rp202.685 / Rp147.490** |
-| 3. + Awal/akhir bulan | Rp207.836 / Rp151.314 | Rp201.922 / Rp145.205 |
-| 4. + Interaksi akhir pekan x tren | Rp205.193 / Rp164.544 | Rp202.101 / Rp153.186 |
-| 5. + Lag 7, lag 14, rata-rata 4 minggu | (tidak sah untuk 30 hari) | Rp202.774 / Rp150.231 |
+| 1. Dasar (hari-ke, bulan-ke, tanggal) | Rp213.023 / Rp180.918 | Rp213.318 / Rp175.763 |
+| **2. + Kalender dan tren (dipakai)** | **Rp206.319 / Rp160.549** | **Rp202.684 / Rp147.490** |
+| 3. + Awal/akhir bulan | Rp207.835 / Rp151.313 | Rp201.921 / Rp145.205 |
+| 4. + Interaksi akhir pekan x tren | Rp205.192 / Rp164.544 | Rp202.100 / Rp153.185 |
+| 5. + Lag 7, lag 14, rata-rata 4 minggu | (tidak sah untuk 30 hari) | Rp202.773 / Rp150.231 |
 | 6. Hanya lag | (tidak sah untuk 30 hari) | Rp214.782 / Rp172.323 |
 
 - **Kalender dan tren konsisten membantu:** MAE turun sekitar 3-5% pada validasi dan 11-16% pada data uji dibanding fitur dasar.
@@ -54,14 +54,14 @@ MAE omzet harian (Rp), makin kecil makin baik. Model dipilih dari **validasi**:
 
 | Model | Validasi (Jul-Sep) | Uji (Okt) | R² uji |
 |---|---|---|---|
-| **Ridge Regression (dipakai)** | **206.319** | **160.550** | **0,64** |
-| Holt-Winters ETS | 214.855 | 184.157 | 0,49 |
+| **Ridge Regression (dipakai)** | **206.319** | **160.549** | **0,64** |
+| Holt-Winters ETS | 214.652 | 184.370 | 0,49 |
 | Rata-rata per hari (8 minggu terakhir) | 222.053 | 175.447 | 0,53 |
-| Rata-rata per hari (semua data latih) | 222.586 | 203.009 | 0,38 |
-| SARIMA(1,0,1)(1,1,1,7) | 234.958 | 198.522 | 0,39 |
-| Random Forest | 241.940 | 174.881 | 0,57 |
+| Rata-rata per hari (semua data latih) | 222.586 | 203.008 | 0,38 |
+| SARIMA(1,0,1)(1,1,1,7) | 234.957 | 198.521 | 0,39 |
+| Random Forest | 241.940 | 174.880 | 0,57 |
 | Naif musiman (7 hari terakhir) | 278.946 | 265.958 | -0,01 |
-| Gradient Boosting | 280.698 | 219.998 | 0,46 |
+| Gradient Boosting | 280.697 | 219.998 | 0,46 |
 
 Ridge juga terbaik untuk **transaksi** (MAE uji 5,70) dan **unit** (MAE uji 7,64). Pada unit harian, ETS hampir sama di validasi (MAE 10,26 vs 10,29), tetapi Ridge jauh lebih baik di data uji.
 
@@ -71,7 +71,7 @@ Ridge juga terbaik untuk **transaksi** (MAE uji 5,70) dan **unit** (MAE uji 7,64
 
 Batas bawah dan atas dihitung dari kuantil 10% dan 90% galat prediksi di luar sampel, dipisah untuk hari kerja dan akhir pekan.
 
-- Cakupan pada data uji: **transaksi 80,6%** (sesuai target 80%) dan **omzet 90,3%** (lebih lebar dari yang diperlukan, karena Oktober lebih mudah diprediksi daripada Juli - September).
+- Cakupan pada data uji: **transaksi 80,65%** (sesuai target 80%) dan **omzet 90,32%** (lebih lebar dari yang diperlukan, karena Oktober lebih mudah diprediksi daripada Juli - September).
 - Pada akhir pekan intervalnya lebih lebar karena variasinya memang lebih besar.
 
 ## Klasifikasi: peluang hari ramai
@@ -82,8 +82,8 @@ Batas bawah dan atas dihitung dari kuantil 10% dan 90% galat prediksi di luar sa
 |---|---|---|
 | **Logistic Regression (dipakai)** | **0,871 / 0,910** | **0,149 / 0,088** |
 | Random Forest | 0,862 / 0,917 | 0,156 / 0,104 |
-| Aturan sederhana "akhir pekan = ramai" | 0,798 / 0,846 | 0,177 / 0,136 |
 | Gradient Boosting | 0,845 / 0,840 | 0,177 / 0,326 |
+| Aturan sederhana "akhir pekan = ramai" | 0,798 / 0,846 | 0,177 / 0,136 |
 
 - Pada data uji, akurasi dan F1 Logistic Regression **sama dengan aturan sederhana** (akurasi 87%). Keunggulannya ada pada **peluang yang lebih terkalibrasi** (Brier lebih kecil), sehingga aplikasi dapat menampilkan "peluang ramai 92%", bukan hanya label.
 - Random Forest sedikit lebih tinggi di AUC uji, tetapi Logistic Regression dipilih karena lebih baik di validasi dan lebih sederhana.
@@ -98,18 +98,18 @@ Batas bawah dan atas dihitung dari kuantil 10% dan 90% galat prediksi di luar sa
 |---|---|---|
 | **Poisson GLM (dipakai)** | **1,277 / 1,281** | 52,7% |
 | Rata-rata menu x tipe hari | 1,270 / 1,290 | 53,1% |
-| Rata-rata menu | 1,308 / 1,322 | 54,5% |
-| HistGradientBoosting Poisson | 1,332 / 1,311 | 54,0% |
+| Rata-rata menu | 1,308 / 1,322 | 54,4% |
+| HistGradientBoosting Poisson | 1,332 / 1,313 | 54,0% |
 
 Semua model hampir sama akurat. Permintaan per menu per hari memang sangat acak (angka kecil), jadi gunakan hasil ini untuk **menentukan porsi siap berbasis peluang**, bukan sebagai angka pasti.
 
 Perbandingan kebijakan porsi siap (data uji Oktober):
 
-| Kebijakan | Menu-hari kehabisan | Terpenuhi (fill rate) | Sisa rata-rata per menu-hari |
+| Kebijakan | Menu-hari kehabisan | Terpenuhi (fill rate) | Sisa unit per menu-hari |
 |---|---|---|---|
-| Rata-rata + 1 simpangan baku (patokan lama) | 10,2% | 93,2% | 1,92 unit |
 | **Poisson persentil 90** | **8,6%** | **95,2%** | 2,02 unit |
 | Poisson persentil 80 | 15,8% | 89,7% | 1,35 unit |
+| Rata-rata + 1 simpangan baku (patokan lama) | 10,2% | 93,2% | 1,92 unit |
 
 Persentil 90 lebih jarang kehabisan daripada patokan lama dengan tambahan sisa yang kecil (sekitar 0,1 unit). Persentil 80 lebih hemat tetapi lebih sering kehabisan.
 
