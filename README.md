@@ -45,3 +45,16 @@ proyek_capstone_starbud_data_science/
     ├── README.md                 # Panduan instalasi & menjalankan dashboard
     ├── app.py                    # Kode utama aplikasi Streamlit
     └── requirements.txt          # Daftar dependensi Python untuk dashboard
+```
+
+## 5. Tools & Technologies
+
+- **Bahasa Pemrograman:** Python
+- **Pengolahan dan Analisis Data:** Pandas, NumPy
+- **Visualisasi Data:** Matplotlib, Seaborn, Plotly
+- **AI dan Machine Learning:** Scikit-learn, Google Gemini API (jika digunakan)
+- **Dashboard dan Aplikasi Web:** Streamlit, Next.js
+- **Database:** PostgreSQL, Supabase
+- **Lingkungan Pengembangan:** Google Colab, Jupyter Notebook, Visual Studio Code
+- **Version Control:** Git dan GitHub
+
