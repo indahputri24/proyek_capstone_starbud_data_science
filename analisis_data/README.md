@@ -88,7 +88,7 @@ Rincian langkah praktis ada di bagian **Conclusion & Recommendation** pada noteb
 ```
 .
 ├── README.md
-├── Proyek_Analisis_Data_Capstone.ipynb   # sesuaikan dengan nama berkas notebook Anda
+├── notebook_analisis_data.ipynb 
 ├── dataset_penjualan_starbud.csv
 ├── dataset_stok_starbud.csv
 └── data_bersih/
