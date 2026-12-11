@@ -19,7 +19,7 @@ Model prediksi untuk fitur aplikasi/dashboard Starbud: memperkirakan **omzet, tr
 | `harian_penjualan.csv` | Peramalan omzet/transaksi/unit harian dan klasifikasi hari ramai |
 | `penjualan_transformed.csv` | Model permintaan per menu |
 
-Kedua file dihasilkan oleh notebook analisis data (folder `data_bersih/`). File stok dan hasil integrasi tidak dibutuhkan.
+Kedua file dihasilkan oleh notebook analisis data (folder `data_bersih/`).
 
 ## Cara pengujian
 
