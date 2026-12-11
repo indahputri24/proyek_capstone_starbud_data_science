@@ -1,0 +1,18 @@
+Nama_File,Nama_Kolom,Tipe_Data,Deskripsi,Sumber_Data
+katalog_menu_starbud,ID_Produk,string,Kode unik produk resmi (P001-P033),Dataset Utama (Simulasi)
+katalog_menu_starbud,Nama_Produk,string,Nama resmi menu yang tampil ke pembeli,Dataset Utama (Simulasi)
+katalog_menu_starbud,Kategori,string,"Kategori menu: Kopi, Makanan, Teh, Milo, Jeruk",Dataset Utama (Simulasi)
+katalog_menu_starbud,Varian,string,"Varian penyajian/ukuran: Kecil, Besar, Es, Hangat, Standar, 1-3 Telur",Dataset Utama (Simulasi)
+katalog_menu_starbud,Kelompok,string,Pengelompokan besar: Minuman atau Makanan,Dataset Utama (Simulasi)
+katalog_menu_starbud,Harga_Satuan_Rp,integer,Harga jual satuan dalam Rupiah,Dataset Utama (Simulasi)
+katalog_menu_starbud,Varian_Suhu,string,"Label suhu penyajian: Dingin, Panas/Hangat, Dingin/Standar, Tidak Berlaku",Feature Engineering (Simulasi)
+katalog_menu_starbud,Is_Best_Seller,boolean,Penanda menu masuk 10 besar omzet atau unit harian,Feature Engineering (Simulasi)
+katalog_menu_starbud,Label_Popularitas,string,"Best Seller Utama, Favorit Pelanggan, atau Menu Reguler",Feature Engineering (Simulasi)
+katalog_menu_starbud,Rentang_Harga,string,"Kelompok harga (Ekonomis, Menengah, Premium)",Feature Engineering (Simulasi)
+katalog_menu_starbud,Saran_Pasangan,string,Rekomendasi pasangan menu pendamping,Feature Engineering (Simulasi)
+katalog_menu_starbud,Deskripsi_Menu,string,Penjelasan singkat menu untuk Prototipe chatbot (perlu validasi pemilik toko),Dummy
+katalog_menu_starbud,Sumber_Data_Katalog,string,Penanda asal data katalog utama,Metadata
+katalog_menu_starbud,Sumber_Deskripsi,string,Penanda asal data deskripsi menu (dummy),Metadata
+profil_toko_dan_faq_starbud,informasi_resmi_toko,object,"Profil toko (alamat, jam buka 06.00-17.00, layanan, keunggulan, suasana, fasilitas, parkir)",Data Primer (Google Maps)
+profil_toko_dan_faq_starbud,informasi_transaksi_simulasi,object,"Ringkasan katalog, best seller, opsi catatan pesanan, promo, dan panduan keramaian",Dataset Utama (Simulasi)
+profil_toko_dan_faq_starbud,faq_pembeli,object,Daftar pertanyaan dan jawaban umum untuk pembeli berdasarkan profil toko dan dataset,Gabungan Primer & Simulasi

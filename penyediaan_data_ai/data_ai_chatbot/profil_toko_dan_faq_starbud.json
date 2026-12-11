@@ -1,0 +1,126 @@
+{
+  "nama_toko": "Starbud",
+  "informasi_resmi_toko": {
+    "sumber_data": "Data Primer (Profil Resmi / Google Maps Toko Starbud)",
+    "alamat": "Jl. Niaga Utara, Pelabuhan, Kec. Samarinda Kota, Kota Samarinda, Kalimantan Timur 75242",
+    "jam_operasional": "Setiap hari, pukul 06.00 - 17.00",
+    "opsi_layanan": [
+      "Layanan di tempat",
+      "Makan di tempat",
+      "Bawa pulang",
+      "Layanan pesan di meja"
+    ],
+    "keunggulan": [
+      "Kopi enak",
+      "Pilihan teh enak",
+      "Makanan pencuci mulut enak"
+    ],
+    "populer_untuk": [
+      "Sarapan",
+      "Makan siang",
+      "Makan sendiri",
+      "Cocok untuk bekerja menggunakan laptop"
+    ],
+    "penawaran": [
+      "Cepat saji",
+      "Kopi"
+    ],
+    "pilihan_makan": [
+      "Sarapan",
+      "Brunch",
+      "Makan siang",
+      "Hidangan penutup"
+    ],
+    "fasilitas": [
+      "Toilet"
+    ],
+    "suasana": [
+      "Nyaman",
+      "Santai",
+      "Tenang",
+      "Trendi"
+    ],
+    "perencanaan": [
+      "Menerima reservasi"
+    ],
+    "parkir": [
+      "Banyak tempat parkir",
+      "Parkir di jalan berbayar"
+    ]
+  },
+  "informasi_transaksi_simulasi": {
+    "sumber_data": "Dataset Utama Proyek (Simulasi Transaksi Starbud Jan-Okt 2026 - penjualan_transformed.csv)",
+    "keterbatasan_penggunaan": "Data transaksi merupakan dataset simulasi proyek capstone (mencatat transaksi hingga pukul 21.00); jam layanan aktual mengikuti profil resmi toko (06.00 - 17.00).",
+    "jumlah_menu_resmi": 33,
+    "kategori_menu": [
+      "Jeruk",
+      "Kopi",
+      "Makanan",
+      "Milo",
+      "Teh"
+    ],
+    "rentang_harga_rp": {
+      "termurah": 10000,
+      "termahal": 36000
+    },
+    "menu_best_seller": [
+      "Kopi Hitam Ori (Kecil)",
+      "Kopi Hitam Ori (Besar)",
+      "Kopi Hitam Ori Es",
+      "Kopi Susu (Kecil)",
+      "Kopi Susu (Besar)",
+      "Kopi Susu Es",
+      "Roti Bakar Srikaya",
+      "Pisang Goreng"
+    ],
+    "layanan_pesanan_di_dataset": [
+      "Dine-in",
+      "Pesan Antar",
+      "Takeaway"
+    ],
+    "metode_pembayaran_di_dataset": [
+      "Debit",
+      "QRIS",
+      "Transfer",
+      "Tunai"
+    ],
+    "opsi_catatan_pesanan": [
+      "Dibungkus",
+      "Es sedikit",
+      "Extra panas",
+      "Gula dipisah",
+      "Kurang manis",
+      "Matang banget",
+      "Sambal dipisah",
+      "Tanpa cabai",
+      "Tanpa gula"
+    ],
+    "panduan_keramaian": {
+      "hari_kerja_ramai": "Pagi pukul 07.00-08.00 dan siang sekitar pukul 12.00",
+      "akhir_pekan_ramai": "Pukul 10.00-13.00 (akhir pekan rata-rata lebih ramai dibanding hari kerja)",
+      "waktu_lebih_santai": "Sore hari kerja (15.00-17.00)"
+    },
+    "info_promo": "Tersedia promo diskon 10% pada periode atau transaksi tertentu"
+  },
+  "faq_pembeli": {
+    "sumber_data": "Gabungan Profil Resmi Toko & Dataset Simulasi (Disusun oleh tim data)",
+    "daftar_faq": [
+      {
+        "pertanyaan": "Apakah tempatnya cocok untuk kerja pakai laptop?",
+        "jawaban": "Ya, suasananya nyaman, santai, dan tenang sehingga cocok untuk bekerja menggunakan laptop, serta menerima reservasi."
+      },
+      {
+        "pertanyaan": "Bagaimana kondisi parkir di Starbud?",
+        "jawaban": "Tersedia banyak tempat parkir serta parkir di jalan berbayar."
+      },
+      {
+        "pertanyaan": "Apakah bisa pesan dengan permintaan khusus seperti kurang manis atau es sedikit?",
+        "jawaban": "Bisa, tersedia opsi catatan pesanan seperti: Dibungkus, Es sedikit, Extra panas, Gula dipisah, Kurang manis, Matang banget, Sambal dipisah, Tanpa cabai, Tanpa gula."
+      },
+      {
+        "pertanyaan": "Kapan waktu yang paling nyaman untuk duduk santai?",
+        "jawaban": "Sore hari kerja pukul 15.00-17.00 cenderung lebih santai."
+      }
+    ]
+  }
+}
