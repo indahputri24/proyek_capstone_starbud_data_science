@@ -83,23 +83,24 @@ Rincian langkah praktis ada di bagian **Conclusion & Recommendation** pada noteb
 2. Letakkan `dataset_penjualan_starbud.csv` dan `dataset_stok_starbud.csv` di folder yang sama dengan notebook.
 3. Buka notebook, lalu jalankan semua sel secara berurutan (**Run All**). Folder `data_bersih/` dibuat otomatis.
 
-## Struktur repositori yang disarankan
+## Struktur repositori
 
 ```
 .
 ├── README.md
-├── notebook_analisis_data.ipynb 
-├── dataset_penjualan_starbud.csv
-├── dataset_stok_starbud.csv
-└── data_bersih/
-    ├── penjualan_bersih.csv
-    ├── stok_bersih.csv
-    ├── penjualan_transformed.csv
-    ├── stok_transformed.csv
-    ├── harian_penjualan.csv
-    ├── stat_menu.csv
-    ├── integrated_harian.csv
-    └── integrated_menu_stok.csv
+├── notebook_analisis_data.ipynb           # notebook utama eksplorasi, pembersihan, dan visualisasi
+├── data/                                  # folder data mentah (simulasi/dummy)
+│   ├── dataset_penjualan_starbud.csv      # log transaksi penjualan mentah per item
+│   └── dataset_stok_starbud.csv           # catatan stok mentah per menu/hari
+└── data_bersih/                           # folder keluaran hasil pembersihan & transformasi
+    ├── penjualan_bersih.csv               # data transaksi penjualan setelah pembersihan (deduplikasi & format)
+    ├── stok_bersih.csv                    # data stok setelah pembersihan dan penyesuaian tipe data
+    ├── penjualan_transformed.csv          # data penjualan per item siap pakai untuk model permintaan menu
+    ├── stok_transformed.csv               # data stok terstruktur setelah penambahan fitur/agregasi
+    ├── harian_penjualan.csv               # agregasi omzet, transaksi, dan unit per hari
+    ├── stat_menu.csv                      # ringkasan statistik penjualan dan hari aktif per menu
+    ├── integrated_harian.csv              # gabungan data harian penjualan dan ringkasan stok harian
+    └── integrated_menu_stok.csv           # gabungan data penjualan dan stok per menu per hari
 ```
 
 ## Keterbatasan
