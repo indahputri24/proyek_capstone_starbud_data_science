@@ -176,15 +176,13 @@ Endpoint contoh: `GET /api/prediksi?mulai=2026-11-01&hari=7&menu=true`. Bidang `
 ```
 model_prediksi/
 ├── README.md
-├── Model_Prediksi_Starbud_Revisi.ipynb   # notebook Colab (berisi seluruh kode)
-├── fitur.py                              # feature engineering bersama
-├── latih_model.py                        # pelatihan, evaluasi, penyimpanan model
-├── prediksi.py                           # fungsi prediksi_harian()
-├── ekspor_prediksi.py                    # membuat prediksi_starbud.json
-├── api_contoh.py                         # opsional: contoh API FastAPI
+├── Model_Prediksi_Starbud_A26-CS029.ipynb   # notebook Colab (berisi seluruh kode)
+├── fitur.py                                 # feature engineering bersama
+├── latih_model.py                           # pelatihan, evaluasi, penyimpanan model
+├── prediksi.py                              # fungsi prediksi_harian()
+├── ekspor_prediksi.py                       # membuat prediksi_starbud.json
 ├── requirements.txt
-├── nextjs_contoh/                        # contoh route handler dan tipe TypeScript
-└── artefak/                              # dibuat otomatis: model, evaluasi, grafik
+└── artefak/                                 # dibuat otomatis: model, evaluasi, grafik
 ```
 
 ## Keterbatasan
