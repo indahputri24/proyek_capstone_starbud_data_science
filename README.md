@@ -23,29 +23,38 @@ Alur pengerjaan proyek ini dibagi menjadi empat tahapan utama yang saling berkai
 4. **Dasbor Interaktif (`dashboard/`)**
    Mengembangkan aplikasi dasbor berbasis Streamlit untuk menyajikan hasil analisis produk dan penjualan melalui visualisasi interaktif serta informasi yang mendukung pemantauan bisnis.
 
-## 5. Repository Structure
+## 4. Struktur Repository
+
 ```text
 proyek_capstone_starbud_data_science/
 │
-├── README.md                     # Dokumentasi utama proyek
+├── README.md                               # Dokumentasi utama proyek
 │
-├── data_analysis/                # Tahap 1: Pembersihan data & EDA
-│   ├── README.md                 # Dokumentasi detail & temuan analisis data
-│   └── notebook.ipynb            # Notebook proses data wrangling & EDA
+├── analisis_data/                          # Tahap 1: Pengolahan dan analisis data
+│   ├── README.md                           # Dokumentasi proses dan hasil analisis
+│   └── notebook_analisis_data.ipynb        # Notebook pengolahan dan eksplorasi data
 │
-├── ai_data_provisioning/         # Tahap 2: Otomatisasi & penyiapan data AI
-│   ├── README.md                 # Dokumentasi alur provisioning data
-│   └── notebook.ipynb            # Notebook pipeline penyediaan data
+├── penyediaan_data_ai/                     # Tahap 2: Penyediaan data untuk AI
+│   ├── README.md                           # Dokumentasi alur penyediaan data
+│   └── notebook_penyediaan_data_AI.ipynb   # Notebook pengolahan dan penyiapan data
 │
-├── predictive_modeling/          # Tahap 3: Pemodelan Machine Learning
-│   ├── README.md                 # Dokumentasi arsitektur & evaluasi model
-│   └── notebook.ipynb            # Notebook eksperimen & training model
+├── model_prediksi/                         # Tahap 3: Pengembangan model prediksi
+│   ├── README.md                           # Dokumentasi pengembangan dan evaluasi model
+│   └── notebook_model_prediksi.ipynb       # Notebook eksperimen dan pemodelan
 │
-└── dashboard/                    # Tahap 4: Aplikasi Dashboard Interaktif
-    ├── README.md                 # Panduan instalasi & menjalankan dashboard
-    ├── app.py                    # Kode utama aplikasi Streamlit
-    └── requirements.txt          # Daftar dependensi Python untuk dashboard
+└── dashboard/                              # Tahap 4: Pengembangan dasbor interaktif
+    ├── README.md                           # Panduan instalasi dan penggunaan dasbor
+    ├── app.py                              # Kode utama aplikasi Streamlit
+    ├── charts.py                           # Fungsi visualisasi data
+    ├── cleaning.py                         # Proses pembersihan data
+    ├── data_loader.py                      # Pemuatan data
+    ├── db.py                               # Koneksi database
+    ├── metrics.py                          # Perhitungan metrik analisis
+    ├── theme.py                            # Pengaturan tampilan dasbor
+    ├── akses.py                            # Pengaturan akses aplikasi
+    └──  requirements.txt                    # Daftar dependensi Python
 ```
+
 
 ## 5. Tools & Technologies
 
