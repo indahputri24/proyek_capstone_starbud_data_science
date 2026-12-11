@@ -43,7 +43,7 @@ pip install -r requirements.txt
 ```
 
 ### 2. Konfigurasi Secrets / Environment
-Siapkan konfigurasi rahasia pada `.streamlit/secrets.toml`, *environment variables*, atau *Streamlit Cloud Secrets*:
+Siapkan konfigurasi rahasia pada *environment variables*, atau *Streamlit Cloud Secrets*:
 * `SUPABASE_DB_URL` — Connection string PostgreSQL Supabase (Transaction Pooler).
 * `DASHBOARD_TICKET_SECRET` — Kunci rahasia HS256 untuk verifikasi tiket akses admin dari website Starbud.
 * `GEMINI_API_KEY` — API key Google Gemini untuk fitur Rekomendasi AI.
