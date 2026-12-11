@@ -71,7 +71,6 @@ Notebook ini menganalisis data penjualan dan stok warung kopi **Starbud** period
 5. Arahkan promo ke hari dan jam yang lemah (Senin-Selasa dan sore hari kerja), lalu ukur dampaknya.
 6. Rapikan pembelian bahan yang sering habis dan terbuang (Roti Tawar, Pisang, Jeruk Peras, Es Batu).
 7. Evaluasi menu berkinerja rendah secara terukur dan beri Singkong Goreng waktu 1-2 bulan.
-8. Perbaiki pencatatan (segmen pelanggan, jam transaksi, katalog kasir, takaran bahan).
 
 Rincian langkah praktis ada di bagian **Conclusion & Recommendation** pada notebook.
 
