@@ -74,3 +74,52 @@ Suite pengujian otomatis menggunakan **`pytest`** dan **`streamlit.testing.v1.Ap
 ```bash
 pytest
 ```
+
+## Dokumentasi Pengujian
+
+### 1. Pengujian Hak Akses Admin
+
+Pengujian dilakukan untuk memastikan bahwa dashboard hanya dapat diakses oleh pengguna dengan hak akses admin.
+
+**Akses Admin**
+
+Admin berhasil masuk dan mengakses halaman dashboard.
+
+![Akses Admin](screenshots/akses-admin.png)
+
+**Akses Non-Admin**
+
+Pengguna tanpa hak akses admin tidak dapat mengakses halaman dashboard.
+
+![Akses Non-Admin](screenshots/akses-non-admin.png)
+
+### 2. Pengujian Analisis Produk
+Memastikan informasi dan visualisasi analisis produk dapat ditampilkan sesuai data.
+
+![Analisis Produk](screenshots/analisis-produk.png)
+
+### 3. Pengujian Analisis Penjualan
+Memastikan visualisasi dan ringkasan data penjualan dapat ditampilkan dengan benar.
+
+![Analisis Penjualan](screenshots/analisis-penjualan.png)
+
+### 4. Pengujian Detail Data
+Memastikan data transaksi dapat ditampilkan dalam bentuk tabel.
+
+![Detail Data](screenshots/detail-data.png)
+
+### 5. Pengujian Upload Data
+Memastikan proses pengunggahan data dapat berjalan sesuai fungsi.
+
+![Upload Data](screenshots/upload-data.png)
+
+### 6. Pengujian Riwayat Upload
+Memastikan riwayat pengunggahan data dapat ditampilkan.
+
+![Riwayat Upload](screenshots/riwayat-upload.png)
+
+### 7. Pengujian Otomatis
+Pengujian otomatis dilakukan menggunakan pytest untuk memeriksa fungsi dan komponen aplikasi.
+
+![Hasil Pengujian](screenshots/hasil-pengujian.png)
+
