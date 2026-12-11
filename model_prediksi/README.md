@@ -12,14 +12,18 @@ Model prediksi untuk fitur aplikasi/dashboard Starbud: memperkirakan **omzet, tr
 | Peluang hari ramai | Klasifikasi (Logistic Regression) | Peluang 0-1 dan label `Ramai` / `Tidak ramai` |
 | Porsi siap per menu | Regresi Poisson per menu | Prediksi rata-rata unit dan **porsi siap** sesuai tingkat layanan (misalnya 90%) |
 
-## Data yang dipakai
+## Data yang dipakai dan aturan validasi
 
 | File | Dipakai untuk |
 |---|---|
 | `harian_penjualan.csv` | Peramalan omzet/transaksi/unit harian dan klasifikasi hari ramai |
 | `penjualan_transformed.csv` | Model permintaan per menu |
 
-Kedua file dihasilkan oleh notebook analisis data (folder `data_bersih/`).
+Kedua file dihasilkan oleh notebook analisis data (folder `data_bersih/`). File stok dan hasil integrasi tidak dibutuhkan.
+
+Aturan validasi dan pemrosesan data:
+* Data harian divalidasi agar berurutan per hari tanpa tanggal duplikat, tanpa tanggal bolong, dan tanpa nilai kosong (`NaN`) pada target.
+* Menu dengan jumlah hari aktif (`Unit > 0`) kurang dari ambang minimum (`100` hari aktif secara default) dikecualikan dari pemodelan menu.
 
 ## Cara pengujian
 
@@ -71,7 +75,7 @@ Ridge juga terbaik untuk **transaksi** (MAE uji 5,70) dan **unit** (MAE uji 7,64
 
 Batas bawah dan atas dihitung dari kuantil 10% dan 90% galat prediksi di luar sampel, dipisah untuk hari kerja dan akhir pekan.
 
-- Cakupan pada data uji: **transaksi 80,65%** (sesuai target 80%) dan **omzet 90,32%** (lebih lebar dari yang diperlukan, karena Oktober lebih mudah diprediksi daripada Juli - September).
+- Cakupan pada data uji: **transaksi 80,6%** (sesuai target 80%) dan **omzet 90,3%** (lebih lebar dari yang diperlukan, karena Oktober lebih mudah diprediksi daripada Juli - September).
 - Pada akhir pekan intervalnya lebih lebar karena variasinya memang lebih besar.
 
 ## Klasifikasi: peluang hari ramai
@@ -141,11 +145,17 @@ python latih_model.py --harian harian_penjualan.csv --penjualan penjualan_transf
 python ekspor_prediksi.py --out prediksi_starbud.json
 ```
 
+Opsi CLI yang berguna:
+- `latih_model.py`: `--bulan-validasi` (default `3`), `--tanpa-deret-waktu` (melewati ETS dan SARIMA), `--tanpa-menu` (melewati model per menu).
+- `prediksi.py` & `ekspor_prediksi.py`: `--mulai`, `--hari` (maksimal `90` hari per permintaan), `--layanan` (`0.5` - `0.99`, default `0.9`), `--menu`, dan `--format` (`tabel` atau `json` pada `prediksi.py`).
+
+Sistem akan memunculkan peringatan otomatis jika jarak prediksi melebihi 30 hari dari tanggal data terakhir atau menyentuh periode *in-sample*.
+
 Notebook Colab memuat kode yang sama dengan berkas `.py` di repo. Setelah data baru masuk, jalankan ulang (misalnya tiap bulan) agar model dan JSON diperbarui.
 
 ## Keluaran dan integrasi ke aplikasi
 
-Aplikasi (Next.js) **tidak menjalankan Python**. Alurnya: model dilatih dan diekspor di Python, lalu hasilnya berupa berkas JSON yang dibaca aplikasi.
+Aplikasi (Next.js) **tidak menjalankan Python**. Alurnya: model dilatih dan diekspor di Python, lalu hasilnya berupa berkas JSON yang dibaca aplikasi. Jika suatu saat layanan prediksi perlu dipanggil dinamis lewat HTTP API (misalnya untuk percobaan atau *microservice*), tersedia contoh FastAPI pada `api_contoh.py`.
 
 | Langkah | Siapa | File |
 |---|---|---|
@@ -153,36 +163,61 @@ Aplikasi (Next.js) **tidak menjalankan Python**. Alurnya: model dilatih dan diek
 | Taruh di proyek Next.js | Full-stack | `data/prediksi_starbud.json` |
 | Endpoint dan tipe data | Full-stack | `nextjs_contoh/app/api/prediksi/route.ts`, `nextjs_contoh/types/prediksi.ts` |
 
-Contoh data satu hari (dari berkas nyata):
+Struktur berkas `prediksi_starbud.json` terdiri dari informasi `meta` dan daftar prediksi `harian`:
 
 ```json
 {
-  "tanggal": "2026-11-07", "hari": "Sabtu", "tipe_hari": "Akhir Pekan",
-  "omzet":     {"prediksi": 1895000, "bawah": 1643000, "atas": 2331000},
-  "transaksi": {"prediksi": 48, "bawah": 38, "atas": 62},
-  "unit":      {"prediksi": 96, "bawah": 83, "atas": 120},
-  "peluang_ramai": 0.924, "kategori_keramaian": "Ramai",
-  "menu": [
-    {"menu": "Kopi Susu (Kecil)", "prediksi_unit": 6.12, "porsi_siap": 9},
-    {"menu": "Kopi Hitam Ori (Kecil)", "prediksi_unit": 5.76, "porsi_siap": 9}
+  "meta": {
+    "data_terakhir": "2026-10-31",
+    "tingkat_layanan": 0.9,
+    "ambang_ramai": 1589750,
+    "peringatan": null
+  },
+  "harian": [
+    {
+      "tanggal": "2026-11-07", "hari": "Sabtu", "tipe_hari": "Akhir Pekan",
+      "omzet":     {"prediksi": 1895000, "bawah": 1643000, "atas": 2331000},
+      "transaksi": {"prediksi": 48, "bawah": 38, "atas": 62},
+      "unit":      {"prediksi": 96, "bawah": 83, "atas": 120},
+      "peluang_ramai": 0.924, "kategori_keramaian": "Ramai",
+      "menu": [
+        {"menu": "Kopi Susu (Kecil)", "prediksi_unit": 6.12, "porsi_siap": 9},
+        {"menu": "Kopi Hitam Ori (Kecil)", "prediksi_unit": 5.76, "porsi_siap": 9}
+      ]
+    }
   ]
 }
 ```
 
 Endpoint contoh: `GET /api/prediksi?mulai=2026-11-01&hari=7&menu=true`. Bidang `meta.peringatan` perlu ditampilkan ke pengguna bila tidak kosong (misalnya saat tanggal terlalu jauh dari data terakhir). Berkas JSON hanya memuat tanggal yang sudah diekspor (default 60 hari ke depan), jadi perlu diperbarui berkala.
 
-## Struktur folder
+## Struktur folder dan artefak
 
 ```
 model_prediksi/
 ├── README.md
-├── Model_Prediksi_Starbud_A26-CS029.ipynb   # notebook Colab (berisi seluruh kode)
-├── fitur.py                                 # feature engineering bersama
-├── latih_model.py                           # pelatihan, evaluasi, penyimpanan model
-├── prediksi.py                              # fungsi prediksi_harian()
-├── ekspor_prediksi.py                       # membuat prediksi_starbud.json
+├── Model_Prediksi_Starbud_Revisi.ipynb   # notebook Colab (berisi seluruh kode)
+├── fitur.py                              # feature engineering bersama & validasi data
+├── latih_model.py                        # pelatihan, evaluasi, penyimpanan model
+├── prediksi.py                           # fungsi prediksi_harian() & CLI
+├── ekspor_prediksi.py                    # membuat prediksi_starbud.json
+├── api_contoh.py                         # opsional: contoh API FastAPI
 ├── requirements.txt
-└── artefak/                                 # dibuat otomatis: model, evaluasi, grafik
+├── nextjs_contoh/                        # contoh route handler dan tipe TypeScript
+└── artefak/                              # dibuat otomatis saat latih_model.py dijalankan
+    ├── model_omzet.joblib
+    ├── model_transaksi.joblib
+    ├── model_unit.joblib
+    ├── model_klasifikasi_ramai.joblib
+    ├── model_menu_poisson.joblib
+    ├── metadata_model.json
+    ├── evaluasi_feature_engineering.csv
+    ├── evaluasi_perbandingan_model.csv
+    ├── evaluasi_klasifikasi.csv
+    ├── evaluasi_menu.csv
+    ├── evaluasi_par_stok.csv
+    ├── prediksi_data_uji.csv
+    └── grafik_aktual_vs_prediksi_uji.png
 ```
 
 ## Keterbatasan
