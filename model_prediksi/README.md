@@ -171,7 +171,7 @@ Contoh data satu hari (dari berkas nyata):
 
 Endpoint contoh: `GET /api/prediksi?mulai=2026-11-01&hari=7&menu=true`. Bidang `meta.peringatan` perlu ditampilkan ke pengguna bila tidak kosong (misalnya saat tanggal terlalu jauh dari data terakhir). Berkas JSON hanya memuat tanggal yang sudah diekspor (default 60 hari ke depan), jadi perlu diperbarui berkala.
 
-## Struktur folder yang disarankan
+## Struktur folder
 
 ```
 model_prediksi/
