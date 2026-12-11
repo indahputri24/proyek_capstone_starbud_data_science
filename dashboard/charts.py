@@ -1,4 +1,3 @@
-"""Fungsi pembuat grafik Plotly. Semua menerima DataFrame hasil metrics.py."""
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -6,7 +5,6 @@ from theme import PALETTE as P, WARNA_KATEGORI, WARNA_TIPE_HARI, style_fig
 from data_loader import URUT_HARI, URUT_SLOT
 
 RP_TICK = dict(tickprefix="Rp", tickformat=",.0f")
-
 
 def tren_omzet(h, height=380):
     f = go.Figure()
@@ -19,7 +17,6 @@ def tren_omzet(h, height=380):
     f.update_layout(title="Tren Omzet Harian")
     f.update_yaxes(**RP_TICK)
     return style_fig(f, height=height)
-
 
 def omzet_bulanan(b):
     f = make_subplots(specs=[[{"secondary_y": True}]])
@@ -35,7 +32,6 @@ def omzet_bulanan(b):
     f.update_yaxes(**RP_TICK, secondary_y=True, showgrid=False)
     return style_fig(f)
 
-
 def top_menu(m, n=10, height=420):
     t = m.head(n).iloc[::-1]
     f = px.bar(t, x="Omzet", y="Nama_Produk", orientation="h", color="Kategori",
@@ -43,9 +39,8 @@ def top_menu(m, n=10, height=420):
                title=f"{len(t)} Menu dengan Omzet Tertinggi")
     f.update_traces(hovertemplate="%{y}<br>Omzet: Rp%{x:,.0f}<br>Kontribusi: %{customdata[0]:.2f}%<br>Unit: %{customdata[1]:,}<extra></extra>")
     f.update_xaxes(**RP_TICK, title="")
-    f.update_yaxes(title="", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())  # urut sesuai omzet, bukan per warna
+    f.update_yaxes(title="", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())
     return style_fig(f, height=height)
-
 
 def pareto(m):
     f = make_subplots(specs=[[{"secondary_y": True}]])
@@ -62,14 +57,12 @@ def pareto(m):
     f.update_yaxes(title="Kumulatif (%)", range=[0, 105], secondary_y=True, showgrid=False)
     return style_fig(f, height=420)
 
-
 def donut_kategori(k, height=380):
     f = px.pie(k, names="Kategori", values="Omzet", hole=0.55, color="Kategori", color_discrete_map=WARNA_KATEGORI,
                title="Kontribusi Kategori terhadap Omzet")
     f.update_traces(textinfo="percent", sort=False, textfont=dict(size=12),
                     hovertemplate="%{label}<br>Rp%{value:,.0f} (%{percent})<extra></extra>")
     return style_fig(f, height=height)
-
 
 def unit_kategori(k, height=380):
     t = k.sort_values("Unit")
@@ -79,7 +72,6 @@ def unit_kategori(k, height=380):
     f.update_xaxes(title="Unit")
     f.update_yaxes(title="")
     return style_fig(f, height=height, legend=False)
-
 
 def omzet_hari(r, rata_all):
     warna = [P["amber"] if h in ("Sabtu", "Minggu") else P["espresso"] for h in r.index]
@@ -91,7 +83,6 @@ def omzet_hari(r, rata_all):
     f.update_yaxes(**RP_TICK)
     return style_fig(f, legend=False)
 
-
 def sebaran_tipe_hari(h):
     f = px.box(h, x="Tipe_Hari", y="Omzet", color="Tipe_Hari", color_discrete_map=WARNA_TIPE_HARI,
                points="all", category_orders={"Tipe_Hari": ["Hari Kerja", "Akhir Pekan"]},
@@ -100,7 +91,6 @@ def sebaran_tipe_hari(h):
     f.update_yaxes(**RP_TICK, title="")
     f.update_xaxes(title="")
     return style_fig(f, legend=False)
-
 
 def slot_grouped(rata):
     f = go.Figure()
@@ -113,14 +103,12 @@ def slot_grouped(rata):
     f.update_yaxes(title="Transaksi/hari")
     return style_fig(f)
 
-
 def heatmap(m):
     f = px.imshow(m, aspect="auto", color_continuous_scale=["#F7F3EC", "#E3D5C0", "#C9853B", "#493323"],
                   labels=dict(x="Jam", y="Hari", color="Transaksi"), title="Rata-rata Transaksi per Hari dan Jam")
     f.update_traces(hovertemplate="%{y}, jam %{x}:00<br>%{z:.1f} transaksi<extra></extra>")
     f.update_xaxes(dtick=1)
     return style_fig(f, legend=False)
-
 
 def scatter_menu(s, top_nama):
     s = s.assign(Kelompok=s["Nama_Produk"].isin(top_nama).map({True: "10 menu teratas", False: "Menu lainnya"}))
@@ -135,7 +123,6 @@ def scatter_menu(s, top_nama):
     f.update_yaxes(title="Simpangan baku unit/hari")
     return style_fig(f, height=420)
 
-
 def komposisi_bar(k, kolom, judul):
     f = px.bar(k, x=kolom, y="Persen", text=k["Persen"].round(1).astype(str) + "%",
                color_discrete_sequence=[P["espresso"]], title=judul,
@@ -144,9 +131,7 @@ def komposisi_bar(k, kolom, judul):
     f.update_xaxes(title="")
     return style_fig(f, height=320, legend=False)
 
-
 def top_prioritas(s, n=10):
-    """10 menu dengan permintaan tertinggi: rata-rata unit/hari dengan batang galat = simpangan baku (pindahan dari app.py)."""
     t = s.head(n).iloc[::-1]
     f = go.Figure(go.Bar(x=t["Rata2_Unit"], y=t["Nama_Produk"], orientation="h", marker_color=P["espresso"],
                          error_x=dict(type="data", array=t["StdDev_Unit"], color=P["amber"]),
@@ -155,10 +140,7 @@ def top_prioritas(s, n=10):
     f.update_xaxes(title="Unit terjual per hari")
     return style_fig(f, height=420, legend=False)
 
-
-# ---------------------------------------------------------------- Analisis Produk
 PALET_PRODUK = ["#493323", "#C9853B", "#548579", "#A9805F", "#D99A42", "#7E8F8A", "#B79B7D", "#8C5A3C"]
-
 
 def bar_produk(t, kolom, judul, height=420):
     """Bar horizontal peringkat produk. t sudah terurut dari atas ke bawah; warna = kategori."""
@@ -172,10 +154,8 @@ def bar_produk(t, kolom, judul, height=420):
     f.update_xaxes(title="Unit terjual" if kolom == "Unit" else "Total omzet",
                    range=[0, mx * (1.22 if kolom == "Unit" else 1.4) if mx > 0 else 1],
                    **({} if kolom == "Unit" else dict(tickprefix="Rp", tickformat=",.0f", nticks=4, tickangle=0)))
-    # urutan baris dikunci sesuai peringkat (tanpa ini, bar dikelompokkan per kategori warna)
     f.update_yaxes(title="", autorange="reversed", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())
     return style_fig(f, height=height)
-
 
 def treemap_kontribusi(m, height=480):
     t = m[m["Omzet"] > 0]
@@ -185,7 +165,6 @@ def treemap_kontribusi(m, height=480):
                     hovertemplate="%{label}<br>Omzet: Rp%{value:,.0f}<br>%{percentRoot:.2%} dari total omzet<extra></extra>",
                     marker=dict(line=dict(color="#FFFFFF", width=2)), root_color="#EDE4D6")
     return style_fig(f, height=height, legend=False)
-
 
 def bar_kontribusi(m, height=None):
     t = m[m["Omzet"] > 0].sort_values("Kontribusi", ascending=False)
@@ -202,7 +181,6 @@ def bar_kontribusi(m, height=None):
     f.update_yaxes(title="", autorange="reversed", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())
     return style_fig(f, height=height or max(480, 22 * len(t) + 130))
 
-
 def tren_produk_chart(w, metrik, granularitas):
     long = w.reset_index().melt(id_vars="Periode", var_name="Nama_Produk", value_name="Nilai")
     f = px.line(long, x="Periode", y="Nilai", color="Nama_Produk", markers=granularitas != "Harian",
@@ -214,7 +192,6 @@ def tren_produk_chart(w, metrik, granularitas):
     f.update_yaxes(title="Unit terjual" if metrik == "Unit" else "Omzet",
                    **({} if metrik == "Unit" else dict(tickprefix="Rp", tickformat=",.0f")))
     return style_fig(f, height=420)
-
 
 def kategori_gabungan(k):
     f = make_subplots(specs=[[{"secondary_y": True}]])
@@ -228,7 +205,6 @@ def kategori_gabungan(k):
     f.update_yaxes(tickprefix="Rp", tickformat=",.0f", secondary_y=False)
     f.update_yaxes(title="Unit", tickformat=",.0f", secondary_y=True, showgrid=False)
     return style_fig(f, height=420)
-
 
 def sebaran_kategori(p, urut):
     t = p[p["Unit"] > 0]

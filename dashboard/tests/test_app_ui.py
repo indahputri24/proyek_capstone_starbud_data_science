@@ -1,4 +1,3 @@
-"""Uji end-to-end alur dashboard (sebagai admin) terhadap Postgres sungguhan: unggah berulang, duplikasi, filter."""
 import datetime as dt
 import time
 
@@ -11,7 +10,6 @@ from conftest import RAHASIA, buat_csv, buat_user
 
 APP = str(__import__("pathlib").Path(__file__).resolve().parent.parent / "app.py")
 
-
 @pytest.fixture()
 def admin(engine, pg_url, monkeypatch):
     monkeypatch.setenv("SUPABASE_DB_URL", pg_url)
@@ -20,16 +18,13 @@ def admin(engine, pg_url, monkeypatch):
     st.cache_data.clear()
     return engine, buat_user(engine, "admin", "ani@starbud.id")
 
-
 def buka(sub):
     at = AppTest.from_file(APP, default_timeout=90)
     at.session_state["_admin"] = {"sub": sub, "email": "ani@starbud.id", "mulai": time.time(), "cek": time.time()}
     return at.run()
 
-
 def tombol(at, label):
     return next(b for b in at.button if label in b.label)
-
 
 def unggah(at, df, tahun, bulan, mode=None):
     at.selectbox(key="u_tahun").select(tahun)
@@ -41,13 +36,11 @@ def unggah(at, df, tahun, bulan, mode=None):
     tombol(at, "Periksa file").click()
     at.run()
 
-
 def test_database_kosong_admin_melihat_panel_unggah(admin):
     eng, sub = admin
     at = buka(sub)
     assert not at.exception and any("Belum ada transaksi" in i.value for i in at.info)
     assert len(at.file_uploader) == 1
-
 
 def test_alur_unggah_berulang_hingga_dashboard(admin):
     eng, sub = admin
@@ -68,13 +61,13 @@ def test_alur_unggah_berulang_hingga_dashboard(admin):
     n_total = len(db.muat_transaksi(eng))
     assert n_total > n_jan
 
-    at = buka(sub)                                           # Januari diunggah ulang: tidak ada yang baru
+    at = buka(sub) 
     unggah(at, jan, 2026, "Januari")
     assert tombol(at, "Simpan ke database").disabled
     assert any("sudah pernah diunggah" in w.value for w in at.warning)
     assert len(db.muat_transaksi(eng)) == n_total
 
-    at = buka(sub)                                           # dashboard: seluruh riwayat, 3 KPI, tanpa stok/ABC-XYZ
+    at = buka(sub)
     assert not at.exception
     html = " ".join(m.value for m in at.markdown)
     assert all(k in html for k in ("Total Pendapatan", "Total Transaksi", "Total Produk Terjual"))
@@ -82,7 +75,6 @@ def test_alur_unggah_berulang_hingga_dashboard(admin):
     at.sidebar.multiselect(key="f_bulan").set_value(["Feb"])
     at.run()
     assert not at.exception and "dari" in at.sidebar.caption[0].value
-
 
 def test_kasus_tepi_filter(admin):
     eng, sub = admin

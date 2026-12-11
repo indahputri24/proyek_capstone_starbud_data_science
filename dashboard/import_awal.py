@@ -1,16 +1,7 @@
-"""Impor satu kali: muat CSV riwayat yang sudah ada (mis. all_data.csv dari notebook) ke database.
-
-Berkas dipecah per bulan lalu diproses lewat pipeline yang sama dengan unggahan di dashboard
-(validasi, cleaning, pencegahan duplikat, riwayat upload). Aman dijalankan ulang.
-
-    python import_awal.py data/all_data.csv --oleh email-anda@starbud.id
-    python import_awal.py data/all_data.csv --oleh email-anda@starbud.id --dry-run
-"""
 import argparse
 
 import cleaning
 import db
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -27,7 +18,7 @@ def main():
     per = tgl.dt.strftime("%Y-%m")
     if per.isna().all():
         raise SystemExit("Tidak ada tanggal yang dapat dibaca.")
-    per = per.fillna(per.mode().iloc[0])          # baris bertanggal rusak ikut bulan terbanyak agar dilaporkan sebagai ditolak
+    per = per.fillna(per.mode().iloc[0])
     cs = cleaning.checksum(open(a.csv, "rb").read())
     for periode in sorted(per.unique()):
         bagian = raw[per == periode]
@@ -41,7 +32,6 @@ def main():
             continue
         h = db.simpan(eng, bersih, lap, f"{a.csv} [{periode}]", "tambah", a.oleh, cs)
         print(status, f"-> ditambahkan {h['ditambahkan']}, duplikat {h['duplikat']}")
-
 
 if __name__ == "__main__":
     main()

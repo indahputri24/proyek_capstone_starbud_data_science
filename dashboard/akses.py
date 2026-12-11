@@ -1,16 +1,3 @@
-"""Akses dashboard khusus admin Starbud, berdasarkan login di website Next.js (Supabase Auth).
-
-Alur:
-  1. Server Next.js memverifikasi sesi Supabase + role admin, lalu menerbitkan TIKET: JWT HS256 yang
-     berlaku <= 2 menit, memiliki jti unik, dan hanya untuk audience "starbud-dashboard".
-  2. Tiket dikirim ke iframe lewat query `tiket`. Tiket BUKAN token Supabase dan tidak bisa dipakai ke layanan lain.
-  3. Streamlit memverifikasi tanda tangan, kedaluwarsa, audience, penerbit, masa berlaku maksimum, dan
-     memakai jti hanya sekali. Parameter `tiket` langsung dihapus dari URL.
-  4. Identitas pada tiket TIDAK dipercaya sendirian: role admin diperiksa langsung ke database
-     (auth.users) saat sesi dimulai, tiap CEK_ULANG_DETIK, dan SELALU tepat sebelum menulis data.
-  5. Sesi hanya hidup di memori server (st.session_state), maksimal SESI_MAKS_DETIK.
-Tanpa tiket valid, tidak ada data yang dibaca dan tidak ada widget unggah yang dirender (fail closed).
-"""
 from __future__ import annotations
 
 import threading
@@ -22,13 +9,13 @@ import db
 
 AUDIENCE = "starbud-dashboard"
 ISSUER = "starbud-website"
-MAKS_UMUR_TIKET_DETIK = 120        # tiket dengan masa berlaku lebih panjang ditolak
+MAKS_UMUR_TIKET_DETIK = 120
 TOLERANSI_JAM_DETIK = 10
 SESI_MAKS_DETIK = 8 * 3600
 CEK_ULANG_DETIK = 300
 PESAN_TOLAK_POSTMESSAGE = "starbud:dashboard-akses-ditolak"
 
-_dipakai: dict[str, float] = {}     # jti -> waktu kedaluwarsa (sekali pakai)
+_dipakai: dict[str, float] = {}
 _kunci = threading.Lock()
 
 
@@ -52,7 +39,6 @@ def _sumber_role() -> str:
 
 
 def verifikasi_tiket(tiket: str) -> dict:
-    """Validasi tiket dan tandai sekali pakai. Melempar AksesDitolak bila tidak sah."""
     try:
         p = jwt.decode(tiket, _rahasia(), algorithms=["HS256"], audience=AUDIENCE, issuer=ISSUER,
                        leeway=TOLERANSI_JAM_DETIK, options={"require": ["exp", "iat", "sub", "jti", "aud", "iss"]})
@@ -73,7 +59,6 @@ def verifikasi_tiket(tiket: str) -> dict:
 
 
 def _cek_db(sub: str) -> str:
-    """Email admin bila role admin masih berlaku di database; selain itu AksesDitolak. Gagal = ditolak."""
     try:
         email = db.cek_admin(db.get_engine(), sub, _role_admin(), _sumber_role())
     except Exception as e:  # noqa: BLE001 - fail closed
@@ -82,8 +67,6 @@ def _cek_db(sub: str) -> str:
         raise AksesDitolak("Akun tidak memiliki izin admin.")
     return email
 
-
-# ------------------------------------------------------------------ Integrasi st.session_state
 def _sesi():
     import streamlit as st
     return st.session_state
@@ -94,7 +77,6 @@ def _bersihkan_sesi():
 
 
 def admin_aktif(paksa_cek: bool = False) -> dict | None:
-    """Identitas admin pada sesi ini, atau None. Memeriksa kedaluwarsa sesi dan mengecek ulang role ke database."""
     a = _sesi().get("_admin")
     if not a:
         return None
@@ -113,7 +95,6 @@ def admin_aktif(paksa_cek: bool = False) -> dict | None:
 
 
 def wajib_admin() -> dict:
-    """Dipanggil tepat sebelum operasi tulis. Selalu mengecek ulang ke database; session_state saja tidak cukup."""
     a = admin_aktif(paksa_cek=True)
     if not a:
         raise PermissionError("Akses admin tidak berlaku. Muat ulang halaman dashboard dari website Starbud.")
@@ -125,7 +106,7 @@ def masuk_dari_tiket() -> dict | None:
     tiket = st.query_params.get("tiket")
     if not tiket:
         return None
-    st.query_params.pop("tiket", None)           # jangan biarkan tiket menetap di URL
+    st.query_params.pop("tiket", None)
     try:
         p = verifikasi_tiket(tiket)
         email = _cek_db(p["sub"])
@@ -141,12 +122,11 @@ def tampilkan_ditolak():
     import streamlit.components.v1 as components
     st.error("Akses ditolak. Dashboard Analisis Produk hanya untuk admin Starbud dan dibuka melalui website Starbud setelah login.")
     origin = db.secret("STARBUD_WEBSITE_ORIGIN")
-    if origin:   # beri tahu halaman website agar meminta tiket baru (hanya berhasil bila admin masih login di website)
+    if origin:
         components.html(f'<script>window.top.postMessage({{type:"{PESAN_TOLAK_POSTMESSAGE}"}}, {origin!r});</script>', height=0)
 
 
 def pastikan_admin() -> dict:
-    """Gerbang di awal app.py. Bila tidak sah: tampilkan penolakan dan hentikan skrip sebelum data apa pun dibaca."""
     import streamlit as st
     a = admin_aktif() or masuk_dari_tiket()
     if a is None:

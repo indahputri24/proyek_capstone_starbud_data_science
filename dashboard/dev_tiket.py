@@ -1,11 +1,3 @@
-"""Pengganti sementara website: membuat tiket admin (persis seperti server Next.js) dan mencetak URL dashboard.
-
-Dipakai untuk uji lokal sebelum website jadi. Tiket berlaku 60 detik dan sekali pakai: buka URL-nya segera.
-Untuk sesi baru (mis. setelah refresh browser), jalankan lagi.
-
-    python dev_tiket.py --email admin@starbud.id --buka
-Membaca SUPABASE_DB_URL dan DASHBOARD_TICKET_SECRET dari .streamlit/secrets.toml atau variabel lingkungan.
-"""
 import argparse
 import time
 import uuid
@@ -17,7 +9,6 @@ from sqlalchemy.exc import OperationalError
 
 import db
 
-
 def buat_tiket(sub: str, email: str, role: str = "admin", rahasia: str | None = None) -> str:
     rahasia = rahasia or db.secret("DASHBOARD_TICKET_SECRET")
     if not rahasia or len(rahasia) < 32:
@@ -26,12 +17,10 @@ def buat_tiket(sub: str, email: str, role: str = "admin", rahasia: str | None = 
     return jwt.encode({"sub": sub, "email": email, "role": role, "iss": "starbud-website", "aud": "starbud-dashboard",
                        "iat": now, "exp": now + 60, "jti": str(uuid.uuid4())}, rahasia, algorithm="HS256")
 
-
 def cari_user(engine, email: str):
     with engine.connect() as con:
         return con.execute(text("select id, raw_app_meta_data->>'role' from auth.users where email = :e and deleted_at is null"),
                            {"e": email}).first()
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -62,7 +51,6 @@ def main():
     print("\nBuka URL ini dalam 60 detik, SEKALI saja (jangan refresh/buka dua kali):\n\n" + url + "\n")
     if a.buka:
         webbrowser.open(url)
-
 
 if __name__ == "__main__":
     main()

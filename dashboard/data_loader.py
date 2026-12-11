@@ -1,8 +1,3 @@
-"""Menyiapkan kolom turunan (hari, bulan, slot jam) dengan aturan yang sama seperti di notebook.
-
-Sumber data dashboard adalah database (lihat db.py). Pemuatan dari file CSV (muat_penjualan) hanya
-dipakai oleh skrip import_awal.py dan pengujian.
-"""
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -26,12 +21,10 @@ def cari_file(kandidat):
             return f
     return None
 
-
 def _cek_kolom(df, wajib, nama):
     hilang = [c for c in wajib if c not in df.columns]
     if hilang:
         raise ValueError(f"File {nama} tidak memiliki kolom: {', '.join(hilang)}")
-
 
 def _slot_jam(jam):
     if pd.isna(jam):
@@ -42,7 +35,6 @@ def _slot_jam(jam):
     if 15 <= jam <= 17: return URUT_SLOT[2]
     if 18 <= jam <= 21: return URUT_SLOT[3]
     return np.nan
-
 
 def siapkan_penjualan(df: pd.DataFrame) -> pd.DataFrame:
     _cek_kolom(df, KOLOM_WAJIB_PENJUALAN, "penjualan")
@@ -57,7 +49,7 @@ def siapkan_penjualan(df: pd.DataFrame) -> pd.DataFrame:
     df["Bulan_Ke"] = df["Tanggal"].dt.month
     df["Tahun"] = df["Tanggal"].dt.year
     df["Bulan"] = df["Bulan_Ke"].map(NAMA_BULAN)
-    df["Periode"] = df["Tanggal"].dt.strftime("%Y-%m")          # kunci bulan yang membedakan tahun
+    df["Periode"] = df["Tanggal"].dt.strftime("%Y-%m")
     df["Label_Bulan"] = df["Bulan"] + " " + df["Tahun"].astype(str)
     df["Hari"] = dow.map(HARI_ID)
     df["Tipe_Hari"] = np.where(dow >= 5, "Akhir Pekan", "Hari Kerja")
@@ -65,9 +57,7 @@ def siapkan_penjualan(df: pd.DataFrame) -> pd.DataFrame:
     df["Kelompok"] = np.where(df["Kategori"] == "Makanan", "Makanan", "Minuman")
     return df
 
-
 def muat_penjualan(sumber=None) -> pd.DataFrame:
-    """sumber: path/file-like. Jika None, cari di lokasi default."""
     if sumber is None:
         sumber = cari_file(PATH_PENJUALAN)
         if sumber is None:

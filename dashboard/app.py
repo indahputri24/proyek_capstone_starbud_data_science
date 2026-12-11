@@ -1,11 +1,3 @@
-"""Dashboard Analitik Starbud (Streamlit): Warm Coffee Editorial.
-Jalankan: python -m streamlit run app.py
-
-Alur: admin login di website -> tiket akses -> dashboard. Admin mengunggah CSV
-(satu bulan atau gabungan beberapa bulan: validasi & cleaning -> konfirmasi -> simpan ke Supabase PostgreSQL);
-dashboard membaca seluruh riwayat dari database.
-Lima bagian dalam satu dashboard: Analisis Penjualan, Analisis Produk, Rekomendasi AI, Detail Data, Unggah Data. Tanpa sidebar.
-"""
 import base64
 import html
 from datetime import date
@@ -33,7 +25,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 apply_theme()
-_card_n = 0  # penomoran kartu; direset setiap rerun karena skrip dieksekusi ulang
+_card_n = 0
 
 PLOT_CONFIG = {"displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
 NAMA_BULAN_PANJANG = [
@@ -55,7 +47,6 @@ LANGKAH = ["Pilih file", "Periksa", "Konfirmasi", "Hasil"]
 st.markdown(
     """
     <style>
-    /* Sembunyikan footer & badge "Built with Streamlit" */
     footer,
     [data-testid="stStatusWidget"],
     .stDeployButton,
@@ -63,7 +54,6 @@ st.markdown(
         display: none !important;
     }
 
-    /* Sembunyikan tombol Fullscreen pada toolbar / pojok bawah */
     button[title="View fullscreen"],
     button[aria-label="View fullscreen"],
     [data-testid="stElementToolbarButton"][title*="fullscreen" i],
@@ -78,30 +68,23 @@ st.markdown(
 def tgl_id(ts) -> str:
     return f"{ts.day} {NAMA_BULAN[ts.month]} {ts.year}"
 
-
-# Gerbang akses: tanpa tiket admin yang sah dari website, skrip berhenti di sini dan tidak ada data yang dibaca.
 ADMIN = akses.pastikan_admin()
 
-
-# ------------------------------------------------------------------ Data (dari database)
 @st.cache_data(ttl=300, show_spinner="Memuat data...")
 def _muat():
     raw = db.muat_transaksi(db.get_engine())
     return raw if raw.empty else siapkan_penjualan(raw)
-
 
 def _logo_uri():
     if not _LOGO.exists():
         return None
     return "data:image/svg+xml;base64," + base64.b64encode(_LOGO.read_bytes()).decode()
 
-
 def render_header(status=None):
     """Header: identitas, judul, dan status."""
     meta = [chip(status, "alert")] if status else []
     with st.container(key="header"):
         st.markdown(header_html(JUDUL, DESKRIPSI, meta, _logo_uri()), unsafe_allow_html=True)
-
 
 def get_data():
     try:
@@ -117,8 +100,6 @@ def get_data():
             st.warning(t)
         st.stop()
 
-
-# ------------------------------------------------------------------ Unggah Data dan Riwayat
 def _ringkasan_cleaning(prev):
     lap, kls, mode = prev["lap"], prev["kls"], prev["mode"]
     st.markdown("##### Hasil pemrosesan")
@@ -177,9 +158,7 @@ def _ringkasan_cleaning(prev):
         with st.expander("Pratinjau data bersih (20 baris)"):
             st.dataframe(prev["bersih"].head(20), hide_index=True, width="stretch")
 
-
 def _simpan(prev):
-    """Tulis ke database. Otorisasi diperiksa ulang di server tepat sebelum menulis."""
     admin = akses.wajib_admin()
     return db.simpan(
         db.get_engine(),
@@ -191,9 +170,7 @@ def _simpan(prev):
         prev["cs"],
     )
 
-
 def _tampil_hasil(h):
-    """Langkah 4: hasil unggah (berhasil atau gagal)."""
     st.markdown(langkah(4, LANGKAH), unsafe_allow_html=True)
     if h["ok"]:
         st.markdown(
@@ -225,7 +202,6 @@ def _tampil_hasil(h):
         if st.button("Kembali", icon=":material/arrow_back:", key="b_kembali"):
             st.session_state.pop("hasil_unggah", None)
             st.rerun()
-
 
 def _form_unggah():
     eng = db.get_engine()
@@ -342,9 +318,7 @@ def _form_unggah():
             ss["u_ver"] = ver + 1
         st.rerun()
 
-
 def halaman_unggah():
-    """Seluruh pengguna yang sampai di sini sudah lolos gerbang akses admin. Otorisasi tulis tetap diperiksa ulang di _simpan."""
     with card():
         t1, t2 = st.tabs(["Unggah data", "Riwayat unggahan"])
         with t1:
@@ -352,26 +326,19 @@ def halaman_unggah():
         with t2:
             st.dataframe(db.riwayat_upload(db.get_engine()), hide_index=True, width="stretch")
 
-
-# ------------------------------------------------------------------ Komponen layout
 def card():
     global _card_n
     _card_n += 1
     return st.container(key=f"card_{_card_n}")
 
-
 def plot(fig):
     with card():
         st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
 
-
 def rapi(d):
-    """Tampilkan nama kolom tanpa garis bawah (Nama_Produk -> Nama Produk); data tidak berubah."""
     return d.rename(columns=lambda c: str(c).replace("_", " "))
 
-
 def tbl(data, rupiah=(), **kw):
-    """Tabel dalam kartu. rupiah: nama kolom (setelah dirapikan) yang ditampilkan sebagai Rupiah; nilai asli tetap numerik untuk sorting."""
     d = rapi(data)
     obj = d.style.format(precision=2).format(mt.rp, subset=list(rupiah)) if rupiah else d
     with card():
@@ -379,11 +346,9 @@ def tbl(data, rupiah=(), **kw):
 
 
 def pilih_n(label, total, default, maks, key):
-    """Slider jumlah item; tanpa slider jika item terlalu sedikit (slider butuh min < maks)."""
     if total <= 3:
         return total
     return st.slider(label, 3, min(maks, total), min(default, total), key=key)
-
 
 def butuh_data(data, nama):
     if data.empty:
@@ -391,13 +356,11 @@ def butuh_data(data, nama):
         return False
     return True
 
-
 def grid_insight(items):
     cols = st.columns(len(items))
     for c, it in zip(cols, items):
         with c:
             insight_card(*it)
-
 
 def insight_penjualan():
     menu, kat = mt.omzet_menu(df), mt.omzet_kategori(df)
@@ -431,7 +394,6 @@ def insight_penjualan():
         items.append(("Jam tersibuk", slot, f"{mt.angka(cnt.sum(axis=1).max())} transaksi", "clock", "amber"))
     return items
 
-
 def _label_periode(ts, gran):
     if gran == "Harian":
         return tgl_id(ts)
@@ -439,8 +401,6 @@ def _label_periode(ts, gran):
         return f"minggu {tgl_id(ts)}"
     return f"{NAMA_BULAN[ts.month]} {ts.year}"
 
-
-# ------------------------------------------------------------------ Halaman 1: Analisis Penjualan
 def halaman_penjualan():
     k = mt.kpi_penjualan(df)
     c = st.columns([1.35, 1, 1])
@@ -502,8 +462,6 @@ def halaman_penjualan():
     if sel:
         insight(f"Akhir pekan <b>{mt.rp(sel['wk'])}</b> dibanding hari kerja <b>{mt.rp(sel['wd'])}</b> ({mt.persen(sel['persen'])}), puncak <b>{r_hari.idxmax()}</b>.")
 
-
-# ------------------------------------------------------------------ Halaman 2: Analisis Produk
 def halaman_produk():
     katalog = df_all.loc[df_all["Kategori"].isin(f_kat), ["Nama_Produk", "Kategori"]].drop_duplicates()
     if f_prod:
@@ -696,8 +654,6 @@ def halaman_produk():
             },
         )
 
-
-# ------------------------------------------------------------------ Halaman 3: Rekomendasi AI
 def _ringkasan_konteks_ai(data_filter, periode, fokus):
     k = mt.kpi_penjualan(data_filter)
     kat = mt.omzet_kategori(data_filter)[["Kategori", "Omzet", "Persen"]].head(5).to_dict("records")
@@ -713,7 +669,6 @@ def _ringkasan_konteks_ai(data_filter, periode, fokus):
         f"Top Kategori: {kat}\n"
         f"Top 5 Menu: {menu_top}"
     )
-
 
 @st.cache_data(ttl=1800, show_spinner="Menyusun rekomendasi AI...")
 def minta_rekomendasi_ai(konteks_teks: str, fokus: str, pertanyaan_tambahan: str = "") -> str:
@@ -797,8 +752,6 @@ def halaman_rekomendasi_ai():
         else:
             st.info("Pilih fokus analisis lalu klik **Buat Rekomendasi** untuk menghasilkan saran berdasarkan filter aktif.")
 
-
-# ------------------------------------------------------------------ Halaman 4: Detail Data
 def tabel(data, kolom_cari, opsi_urut, nama_file, key, column_config=None):
     with card():
         c0, c1, c2 = st.columns([2.2, 1.6, 1.2])
@@ -827,7 +780,6 @@ def tabel(data, kolom_cari, opsi_urut, nama_file, key, column_config=None):
     with card():
         st.dataframe(rapi(tampil), hide_index=True, width="stretch", height=520, row_height=38, column_config=column_config)
 
-
 def halaman_detail():
     kol = [
         "Tanggal", "Waktu", "ID_Transaksi", "Nama_Produk", "Kategori", "Varian", "Jumlah",
@@ -847,11 +799,8 @@ def halaman_detail():
         },
     )
 
-
-# ------------------------------------------------------------------ Navigasi horizontal dan transisi geser
 def ganti_halaman(nama):
     st.session_state["hal"] = nama
-
 
 def render_nav():
     cur = st.session_state.get("hal", NAMA_HAL[0])
@@ -869,7 +818,6 @@ def render_nav():
             )
     return cur
 
-
 def kunci_halaman(cur):
     ss = st.session_state
     prev = ss.get("_hal_prev")
@@ -881,11 +829,8 @@ def kunci_halaman(cur):
     ss["_hal_prev"] = cur
     return f"pg_{ss['_arah']}_{'ab'[ss['_par']]}"
 
-
-# ------------------------------------------------------------------ Susun dashboard
 df_all = get_data()
 ada_data = not df_all.empty
-# render_header()
 
 HAL = render_nav()
 
@@ -900,7 +845,6 @@ if not ada_data:
 
 FILTER_KEYS = ["f_rentang", "f_tahun", "f_bulan", "f_kat", "f_prod", "f_bayar", "f_tipe"]
 
-
 def reset_filter():
     for k in FILTER_KEYS:
         st.session_state.pop(k, None)
@@ -909,7 +853,6 @@ def reset_filter():
 def _bersihkan(key, opsi):
     if key in st.session_state:
         st.session_state[key] = [v for v in st.session_state[key] if v in opsi]
-
 
 tmin = df_all["Tanggal"].min().date()
 tmax = df_all["Tanggal"].max().date()

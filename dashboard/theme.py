@@ -1,5 +1,3 @@
-"""Tema visual Starbud: Warm Coffee Editorial. Palet, CSS, ikon SVG, dan komponen UI.
-Hanya tampilan; tidak ada logika bisnis di file ini."""
 import streamlit as st
 
 PALETTE = {
@@ -250,7 +248,6 @@ footer { visibility: hidden; }
 .callout svg { color: var(--caramel); flex: none; }
 .callout b { color: var(--coffee); font-weight: 600; }
 
-/* ---- Input & Filter lebih terang ---- */
 [data-baseweb="select"] > div,
 [data-baseweb="input"] > div,
 [data-baseweb="base-input"],
@@ -288,7 +285,6 @@ footer { visibility: hidden; }
   color: #7A5640 !important;
 }
 
-/* Tag pilihan multiselect lebih terang & bersih */
 [data-baseweb="tag"], [data-tag] {
   background: #F5ECE0 !important;
   border: 1px solid #E2D1BC !important;
@@ -303,7 +299,6 @@ footer { visibility: hidden; }
   font-size: .84rem !important;
 }
 
-/* Popover / Dropdown menu saat memilih filter & kalender */
 [data-baseweb="popover"],
 [data-baseweb="popover"] > div,
 [data-baseweb="menu"],
