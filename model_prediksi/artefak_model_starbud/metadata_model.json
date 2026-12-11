@@ -1,0 +1,374 @@
+{
+  "dilatih_pada": "2026-12-11T08:58:18",
+  "tanggal_awal_trend": "2026-01-01",
+  "data_terakhir": "2026-10-31",
+  "jumlah_hari_data": 304,
+  "fitur_input": [
+    "Trend_Hari",
+    "Is_Weekend",
+    "Is_Jumat",
+    "Hari_0",
+    "Hari_1",
+    "Hari_2",
+    "Hari_3",
+    "Hari_4",
+    "Hari_5",
+    "Hari_6"
+  ],
+  "model_terpilih": {
+    "Omzet": "Ridge Regression",
+    "Transaksi": "Ridge Regression",
+    "Unit": "Ridge Regression"
+  },
+  "interval_prediksi_80": {
+    "Omzet": {
+      "0": {
+        "bawah": -234537.22912443214,
+        "atas": 291158.19559320604
+      },
+      "1": {
+        "bawah": -251325.17677264003,
+        "atas": 436451.2474982459
+      }
+    },
+    "Transaksi": {
+      "0": {
+        "bawah": -7.667642176957787,
+        "atas": 6.958384779988415
+      },
+      "1": {
+        "bawah": -10.759205942533107,
+        "atas": 13.80928736211678
+      }
+    },
+    "Unit": {
+      "0": {
+        "bawah": -13.069178775075065,
+        "atas": 13.905450196024127
+      },
+      "1": {
+        "bawah": -12.774406341720429,
+        "atas": 23.937735898914077
+      }
+    }
+  },
+  "klasifikasi_ramai": {
+    "model": "Logistic Regression",
+    "batas_omzet_ramai_rp": 1589750.0,
+    "definisi": "hari ramai = omzet harian >= persentil ke-75 histori"
+  },
+  "menu": {
+    "daftar_menu": [
+      "Ci Wa Cing",
+      "Es Jeruk",
+      "Es Melon You C",
+      "Jeruk Hangat",
+      "Kopi Hitam Ori (Besar)",
+      "Kopi Hitam Ori (Kecil)",
+      "Kopi Hitam Ori Es",
+      "Kopi Susu (Besar)",
+      "Kopi Susu (Kecil)",
+      "Kopi Susu Es",
+      "Kopi Telur (1 Telur)",
+      "Kopi Telur (2 Telur)",
+      "Kopi Telur (3 Telur)",
+      "Lemon Tea Es",
+      "Milo Es",
+      "Milo Panas (Besar)",
+      "Milo Panas (Kecil)",
+      "Pempek",
+      "Pisang Goreng",
+      "Pisang Keju",
+      "Roti Bakar Srikaya",
+      "Roti Telur",
+      "Siomay Goreng",
+      "Siomay Rebus",
+      "Tahu Bakso",
+      "Teh Es",
+      "Teh Panas (Besar)",
+      "Teh Panas (Kecil)",
+      "Teh Susu (Besar)",
+      "Teh Susu (Kecil)",
+      "Teh Susu Es",
+      "Telur 1/2 Matang"
+    ],
+    "menu_dikecualikan_hari_aktif": {
+      "Singkong Goreng": 12
+    },
+    "model": "PoissonRegressor(alpha=1e-3) dengan one-hot menu + kalender + tren",
+    "par": "porsi siap = persentil ke-q distribusi Poisson dari prediksi rata-rata (q = tingkat layanan)"
+  },
+  "evaluasi_uji_akhir": [
+    {
+      "Target": "Omzet",
+      "Model": "Gradient Boosting",
+      "Grup": "uji",
+      "MAE": 219998.204,
+      "RMSE": 263354.69,
+      "MAPE_%": 15.27,
+      "WAPE_%": 14.348,
+      "R2": 0.457,
+      "Bias": 75663.088
+    },
+    {
+      "Target": "Omzet",
+      "Model": "Holt-Winters ETS",
+      "Grup": "uji",
+      "MAE": 184370.855,
+      "RMSE": 254822.916,
+      "MAPE_%": 11.138,
+      "WAPE_%": 12.025,
+      "R2": 0.492,
+      "Bias": -147183.449
+    },
+    {
+      "Target": "Omzet",
+      "Model": "Naif musiman (7 hari terakhir)",
+      "Grup": "uji",
+      "MAE": 265958.065,
+      "RMSE": 358339.032,
+      "MAPE_%": 16.92,
+      "WAPE_%": 17.346,
+      "R2": -0.005,
+      "Bias": -156512.903
+    },
+    {
+      "Target": "Omzet",
+      "Model": "Random Forest",
+      "Grup": "uji",
+      "MAE": 174880.96,
+      "RMSE": 234528.469,
+      "MAPE_%": 11.101,
+      "WAPE_%": 11.406,
+      "R2": 0.569,
+      "Bias": -62402.99
+    },
+    {
+      "Target": "Omzet",
+      "Model": "Rata-rata per hari (8 minggu terakhir)",
+      "Grup": "uji",
+      "MAE": 175447.177,
+      "RMSE": 246120.196,
+      "MAPE_%": 10.597,
+      "WAPE_%": 11.443,
+      "R2": 0.526,
+      "Bias": -118264.113
+    },
+    {
+      "Target": "Omzet",
+      "Model": "Rata-rata per hari (semua latih)",
+      "Grup": "uji",
+      "MAE": 203008.685,
+      "RMSE": 281116.386,
+      "MAPE_%": 12.073,
+      "WAPE_%": 13.24,
+      "R2": 0.381,
+      "Bias": -191487.758
+    },
+    {
+      "Target": "Omzet",
+      "Model": "Ridge Regression",
+      "Grup": "uji",
+      "MAE": 160549.828,
+      "RMSE": 215897.386,
+      "MAPE_%": 9.914,
+      "WAPE_%": 10.471,
+      "R2": 0.635,
+      "Bias": -52442.843
+    },
+    {
+      "Target": "Omzet",
+      "Model": "SARIMA(1,0,1)(1,1,1,7)",
+      "Grup": "uji",
+      "MAE": 198521.95,
+      "RMSE": 278795.687,
+      "MAPE_%": 12.044,
+      "WAPE_%": 12.947,
+      "R2": 0.391,
+      "Bias": -148566.598
+    },
+    {
+      "Target": "Transaksi",
+      "Model": "Gradient Boosting",
+      "Grup": "uji",
+      "MAE": 6.71,
+      "RMSE": 8.617,
+      "MAPE_%": 16.933,
+      "WAPE_%": 16.994,
+      "R2": 0.196,
+      "Bias": -1.563
+    },
+    {
+      "Target": "Transaksi",
+      "Model": "Holt-Winters ETS",
+      "Grup": "uji",
+      "MAE": 5.769,
+      "RMSE": 7.423,
+      "MAPE_%": 13.614,
+      "WAPE_%": 14.611,
+      "R2": 0.403,
+      "Bias": -2.992
+    },
+    {
+      "Target": "Transaksi",
+      "Model": "Naif musiman (7 hari terakhir)",
+      "Grup": "uji",
+      "MAE": 8.29,
+      "RMSE": 10.994,
+      "MAPE_%": 20.36,
+      "WAPE_%": 20.997,
+      "R2": -0.309,
+      "Bias": -4.806
+    },
+    {
+      "Target": "Transaksi",
+      "Model": "Random Forest",
+      "Grup": "uji",
+      "MAE": 6.246,
+      "RMSE": 8.205,
+      "MAPE_%": 14.805,
+      "WAPE_%": 15.82,
+      "R2": 0.271,
+      "Bias": -3.633
+    },
+    {
+      "Target": "Transaksi",
+      "Model": "Rata-rata per hari (8 minggu terakhir)",
+      "Grup": "uji",
+      "MAE": 5.895,
+      "RMSE": 7.686,
+      "MAPE_%": 14.256,
+      "WAPE_%": 14.931,
+      "R2": 0.36,
+      "Bias": -2.734
+    },
+    {
+      "Target": "Transaksi",
+      "Model": "Rata-rata per hari (semua latih)",
+      "Grup": "uji",
+      "MAE": 6.188,
+      "RMSE": 8.164,
+      "MAPE_%": 14.308,
+      "WAPE_%": 15.672,
+      "R2": 0.278,
+      "Bias": -4.527
+    },
+    {
+      "Target": "Transaksi",
+      "Model": "Ridge Regression",
+      "Grup": "uji",
+      "MAE": 5.704,
+      "RMSE": 6.942,
+      "MAPE_%": 14.119,
+      "WAPE_%": 14.446,
+      "R2": 0.478,
+      "Bias": -1.05
+    },
+    {
+      "Target": "Transaksi",
+      "Model": "SARIMA(1,0,1)(1,1,1,7)",
+      "Grup": "uji",
+      "MAE": 5.769,
+      "RMSE": 7.438,
+      "MAPE_%": 13.602,
+      "WAPE_%": 14.611,
+      "R2": 0.401,
+      "Bias": -3.031
+    },
+    {
+      "Target": "Unit",
+      "Model": "Gradient Boosting",
+      "Grup": "uji",
+      "MAE": 9.478,
+      "RMSE": 12.753,
+      "MAPE_%": 12.428,
+      "WAPE_%": 12.116,
+      "R2": 0.525,
+      "Bias": -0.257
+    },
+    {
+      "Target": "Unit",
+      "Model": "Holt-Winters ETS",
+      "Grup": "uji",
+      "MAE": 9.732,
+      "RMSE": 13.155,
+      "MAPE_%": 11.413,
+      "WAPE_%": 12.44,
+      "R2": 0.494,
+      "Bias": -8.42
+    },
+    {
+      "Target": "Unit",
+      "Model": "Naif musiman (7 hari terakhir)",
+      "Grup": "uji",
+      "MAE": 13.097,
+      "RMSE": 17.769,
+      "MAPE_%": 16.536,
+      "WAPE_%": 16.742,
+      "R2": 0.077,
+      "Bias": -9.935
+    },
+    {
+      "Target": "Unit",
+      "Model": "Random Forest",
+      "Grup": "uji",
+      "MAE": 9.009,
+      "RMSE": 12.256,
+      "MAPE_%": 10.876,
+      "WAPE_%": 11.517,
+      "R2": 0.561,
+      "Bias": -6.435
+    },
+    {
+      "Target": "Unit",
+      "Model": "Rata-rata per hari (8 minggu terakhir)",
+      "Grup": "uji",
+      "MAE": 8.806,
+      "RMSE": 12.309,
+      "MAPE_%": 10.517,
+      "WAPE_%": 11.258,
+      "R2": 0.557,
+      "Bias": -6.669
+    },
+    {
+      "Target": "Unit",
+      "Model": "Rata-rata per hari (semua latih)",
+      "Grup": "uji",
+      "MAE": 10.759,
+      "RMSE": 14.222,
+      "MAPE_%": 12.628,
+      "WAPE_%": 13.754,
+      "R2": 0.409,
+      "Bias": -10.003
+    },
+    {
+      "Target": "Unit",
+      "Model": "Ridge Regression",
+      "Grup": "uji",
+      "MAE": 7.643,
+      "RMSE": 10.806,
+      "MAPE_%": 9.182,
+      "WAPE_%": 9.771,
+      "R2": 0.659,
+      "Bias": -3.344
+    },
+    {
+      "Target": "Unit",
+      "Model": "SARIMA(1,0,1)(1,1,1,7)",
+      "Grup": "uji",
+      "MAE": 9.904,
+      "RMSE": 13.319,
+      "MAPE_%": 11.61,
+      "WAPE_%": 12.661,
+      "R2": 0.481,
+      "Bias": -8.777
+    }
+  ],
+  "keterbatasan": [
+    "Data hasil simulasi 10 bulan (Jan-Okt 2026): belum memuat pola tahunan seperti Ramadan, Lebaran, atau libur akhir tahun.",
+    "Model memakai kalender dan tren linear sehingga tidak mengenal cuaca, acara lokal, atau promo besar; tren diekstrapolasi, jadi akurasi menurun untuk horizon di atas 30 hari.",
+    "Penjualan hanya mencatat permintaan yang terlayani; pada hari stok habis, permintaan sebenarnya bisa lebih tinggi dari yang tercatat.",
+    "Permintaan per menu sangat berisik (galat relatif tinggi); gunakan untuk par stok berbasis peluang, bukan sebagai angka pasti.",
+    "Model perlu dilatih ulang berkala (misalnya tiap bulan) saat data baru masuk."
+  ]
+}
