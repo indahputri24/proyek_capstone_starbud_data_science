@@ -14,7 +14,7 @@ Notebook ini menganalisis data penjualan dan stok warung kopi **Starbud** period
 
 ## Data
 
-**Data mentah** (diletakkan di folder yang sama dengan notebook):
+**Data mentah** (diletakkan di folder `data/`):
 
 | File | Isi |
 |---|---|
