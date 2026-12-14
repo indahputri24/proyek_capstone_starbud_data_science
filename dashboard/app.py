@@ -69,7 +69,7 @@ def tgl_id(ts) -> str:
 ADMIN = akses.pastikan_admin()
 
 @st.cache_resource
-def ambil_artefak_prediksi(artefak_dir: str = "artefak"):
+def ambil_artefak_prediksi(artefak_dir: str = "artefak_model_starbud"):
     return muat_artefak(artefak_dir)
     
 @st.cache_data(ttl=300, show_spinner="Memuat data...")
@@ -403,7 +403,7 @@ def _label_periode(ts, gran):
         return f"minggu {tgl_id(ts)}"
     return f"{NAMA_BULAN[ts.month]} {ts.year}"
 
-def halaman_overview(artefak_dir: str = "artefak"):
+def halaman_overview(artefak_dir: str = "artefak_model_starbud"):
     section("Ringkasan penjualan dan produk", "", eyebrow="")
     k = mt.kpi_penjualan(df)
     p = mt.ringkasan_produk(df)
