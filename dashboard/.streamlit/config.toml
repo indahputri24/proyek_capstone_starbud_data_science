@@ -1,12 +1,12 @@
 [theme]
 base = "light"
 primaryColor = "#C2702E"
-backgroundColor = "#F6F2EC"
-secondaryBackgroundColor = "#EFE3D3"
+backgroundColor = "#FAF8F5"
+secondaryBackgroundColor = "#F3EEE6"
 textColor = "#2A1B14"
-borderColor = "#D9C8B2"
-dataframeHeaderBackgroundColor = "#EFE3D3"
-dataframeBorderColor = "#E8DFD3"
+borderColor = "#DDD3C6"
+dataframeHeaderBackgroundColor = "#FAF6F0"
+dataframeBorderColor = "#ECE6DD"
 baseRadius = "12px"
 
 [theme.sidebar]
