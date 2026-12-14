@@ -42,7 +42,7 @@ _P = {
     "layers": "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z|M22 17.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65|M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65",
     "trash": "M3 6h18|M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
     "bulb": "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5|M9 18h6|M10 22h4",
-    "trophy": "M6 9H4.5a2.5 2.5 0 0 1 0-5H6|M18 9h1.5a2.5 2.5 0 0 0 0-5H18|M4 22h16|M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22|M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22|M18 2H6v7a6 6 0 0 0 12 0V2z",
+    "trophy": "M6 9H4.5a2.5 2.5 0 0 1 0-5H6|M18 9h1.5a2.5 2.5 0 0 0 0-5H18|M4 22h16|M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22|M14 14.66V17c0 .55-.47.98-.97 1.21C16.15 18.75 17 20.24 17 22|M18 2H6v7a6 6 0 0 0 12 0V2z",
     "pie": "M21.21 15.89A10 10 0 1 1 8 2.83|M22 12A10 10 0 0 0 12 2v10z",
     "clock": "M12 6v6l4 2|M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
     "down": "M12 5v14|M19 12l-7 7-7-7",
@@ -239,26 +239,25 @@ footer { visibility: hidden; }
 .kpi.featured .kpi-ico { background: rgba(185,130,85,.22); color: #E8BF96; }
 
 .ov-kpi {
-  position: relative; background: var(--white); border: 1px solid var(--line); border-radius: 16px;
-  padding: 18px 20px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+  position: relative; overflow: hidden; background: var(--white); border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 20px; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between;
   box-shadow: var(--shadow); transition: transform .2s var(--ease), box-shadow .2s;
 }
 .ov-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
-.ov-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 16px 0 0 16px; background: var(--accent); }
+.ov-kpi::before {
+  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3.5px;
+  border-radius: 0 4px 4px 0; background: var(--accent);
+}
 .ov-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ov-kpi-title { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #7A6C61; }
 .ov-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 999px; background: #EFE6DA; color: #5C3A21; font-size: 10px; font-weight: 800; cursor: help; }
 .ov-tip-box {
-  visibility: hidden; opacity: 0; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px);
-  width: 225px; background: #3B2313; color: #FAF7F2; font-size: .74rem; font-weight: 400; line-height: 1.45;
-  padding: 9px 11px; border-radius: 10px; box-shadow: 0 10px 25px rgba(59,35,19,.28); z-index: 99; pointer-events: none;
+  visibility: hidden; opacity: 0; position: absolute; top: calc(100% + 6px); left: 0;
+  width: 215px; background: #3B2313; color: #FAF7F2; font-size: .73rem; font-weight: 400; line-height: 1.42;
+  padding: 8px 10px; border-radius: 10px; box-shadow: 0 10px 25px rgba(59,35,19,.28); z-index: 99; pointer-events: none;
   text-transform: none; letter-spacing: normal; transition: all .16s ease;
 }
-.ov-tip:hover .ov-tip-box { visibility: visible; opacity: 1; transform: translateX(-50%) translateY(0); }
-.ov-pill { padding: 2px 8px; border-radius: 6px; font-size: .66rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.ov-pill-sales { background: #F3ECE2; color: #5C3A21; }
-.ov-pill-prod { background: #F7EDE2; color: #B98255; }
-.ov-pill-mix { background: #FAF7F2; color: #7A6C61; border: 1px solid #EAE2D6; }
+.ov-tip:hover .ov-tip-box { visibility: visible; opacity: 1; }
 .ov-kpi-val { font-size: 1.55rem; font-weight: 800; color: #3B2313; line-height: 1.2; margin: 10px 0 4px; overflow-wrap: anywhere; }
 .ov-kpi-val.sm { font-size: 1.15rem; }
 .ov-kpi-sub { font-size: .8rem; font-weight: 600; color: #7A6C61; }
@@ -271,7 +270,6 @@ footer { visibility: hidden; }
 .ov-mini-pct { color: #C88A55; font-weight: 800; }
 .ov-mini-val { font-size: .82rem; font-weight: 700; color: #5C3A21; margin-top: 4px; }
 .ov-mini-sub { font-size: .71rem; color: #7A6C61; margin-top: 2px; }
-.ov-card-foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid #EFE6DA; display: flex; justify-content: space-between; font-size: .75rem; color: #7A6C61; }
 
 .icard {
   display: flex; gap: 14px; align-items: flex-start; background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
@@ -490,13 +488,10 @@ def apply_theme():
 def ov_kpi_card(judul: str, nilai: str, sub_html: str, foot_kiri: str, foot_kanan: str,
                 sisi: str = "sales", tip: str = "", kecil: bool = False):
     accent = {"sales": "#5C3A21", "prod": "#C88A55", "mix": "#899487"}.get(sisi, "#5C3A21")
-    pill_cls = {"sales": "ov-pill-sales", "prod": "ov-pill-prod", "mix": "ov-pill-mix"}.get(sisi, "ov-pill-sales")
-    pill_txt = {"sales": "Penjualan", "prod": "Produk", "mix": "Penjualan & Produk"}.get(sisi, "Penjualan")
     tip_html = f'<span class="ov-tip">i<span class="ov-tip-box">{html.escape(tip)}</span></span>' if tip else ""
     st.markdown(
         f'<div class="ov-kpi" style="--accent:{accent}">'
-        f'<div><div class="ov-kpi-head"><span class="ov-kpi-title">{html.escape(judul)}{tip_html}</span>'
-        f'<span class="ov-pill {pill_cls}">{pill_txt}</span></div>'
+        f'<div><div class="ov-kpi-head"><span class="ov-kpi-title">{html.escape(judul)}{tip_html}</span></div>'
         f'<div class="ov-kpi-val{" sm" if kecil else ""}">{nilai}</div>'
         f'<div class="ov-kpi-sub">{sub_html}</div></div>'
         f'<div class="ov-kpi-foot"><span>{html.escape(foot_kiri)}</span><b>{html.escape(foot_kanan)}</b></div>'
@@ -517,7 +512,7 @@ def prediction_banner(rentang_teks: str, jml_hari: int, data_terakhir: str = "",
         f'<div class="pred-banner-left">'
         f'<span class="pred-badge-ico">{icon("chart", 20)}</span>'
         f'<div><div class="pred-title">Proyeksi Penjualan &amp; Kebutuhan Operasional</div>'
-        f'<div class="pred-sub">Estimasi rentang omzet, transaksi, unit terjual, dan par stok harian</div></div>'
+        f'<div class="pred-sub">Estimasi rentang omzet, transaksi, porsi terjual, dan par stok harian</div></div>'
         f'</div>'
         f'<div class="pred-pills">{"".join(pills)}</div>'
         f'</div>',
