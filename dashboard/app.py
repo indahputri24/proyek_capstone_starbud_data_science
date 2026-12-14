@@ -24,7 +24,6 @@ from theme import (
     kpi_card,
     langkah,
     ov_kpi_card,
-    prediction_banner,
     section,
     style_fig,
 )
@@ -546,6 +545,8 @@ def halaman_overview():
     if df_ov.empty:
         df_ov = df_all.copy()
 
+    st.caption(f"Kondisi 30 hari terakhir ({tgl_id(tgl_min_30)} – {tgl_id(tgl_max)})")
+
     k = mt.kpi_penjualan(df_ov)
     p = mt.ringkasan_produk(df_ov)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
@@ -557,13 +558,13 @@ def halaman_overview():
     c = st.columns(4, gap="medium")
     with c[0]:
         ov_kpi_card(
-            judul="Total Omzet (30 Hari)",
+            judul="Total Omzet",
             nilai=mt.rp(k["omzet"]),
-            sub_html=f'<span style="color:#3E6B52;font-weight:700">{k["hari"]} hari aktif</span> · {tgl_id(tgl_min_30)} – {tgl_id(tgl_max)}',
+            sub_html=f'<span style="color:#3E6B52;font-weight:700">{k["hari"]} hari aktif</span> tercatat',
             foot_kiri="Rata-rata harian",
             foot_kanan=f"{mt.rp(k['avg_hari'])} / hari",
             sisi="sales",
-            tip="Total pendapatan kotor pada 30 hari terakhir hingga tanggal transaksi paling akhir.",
+            tip="Total pendapatan kotor pada periode ringkasan berjalan.",
         )
     with c[1]:
         ov_kpi_card(
@@ -573,7 +574,7 @@ def halaman_overview():
             foot_kiri="Rata-rata keranjang",
             foot_kanan=f"{mt.angka(k['item_per_trx'], 2)} item / trx",
             sisi="mix",
-            tip="Menghubungkan volume struk transaksi dengan total porsi atau gelas menu pada 30 hari terakhir.",
+            tip="Volume transaksi struk dan total porsi menu yang keluar.",
         )
     with c[2]:
         if top_unit is not None:
@@ -584,7 +585,7 @@ def halaman_overview():
                 foot_kiri="Porsi dari total terjual",
                 foot_kanan=f"{mt.persen(top_unit['Unit'] / total_unit * 100)} total terjual",
                 sisi="prod",
-                tip="Menu dengan jumlah pembelian terbanyak selama 30 hari terakhir.",
+                tip="Menu dengan jumlah unit terjual terbanyak.",
                 kecil=True,
             )
         else:
@@ -598,7 +599,7 @@ def halaman_overview():
                 foot_kiri="Kontribusi ke omzet",
                 foot_kanan=f"{mt.persen(top_omzet['Kontribusi'], 1)} total omzet",
                 sisi="prod",
-                tip="Menu dengan nilai pendapatan Rupiah tertinggi pada kondisi 30 hari terakhir.",
+                tip="Menu penyumbang pendapatan Rupiah terbesar.",
                 kecil=True,
             )
         else:
@@ -614,7 +615,7 @@ def halaman_overview():
             hdr_l, hdr_r = st.columns([1.35, 1])
             with hdr_l:
                 st.markdown("**Tren Omzet Harian**")
-                st.caption("Pergerakan pendapatan harian (30 hari terakhir) vs rata-rata")
+                st.caption("Pergerakan pendapatan harian dibandingkan rata-rata")
             with hdr_r:
                 if puncak_h is not None:
                     st.markdown(
@@ -633,7 +634,7 @@ def halaman_overview():
             hdr_l, hdr_r = st.columns([1.15, 1.2])
             with hdr_l:
                 st.markdown("**Peringkat Produk Terlaris**")
-                st.caption("Perbandingan 6 menu teratas (30 hari terakhir)")
+                st.caption("Perbandingan 6 menu teratas & kontribusinya")
             with hdr_r:
                 pilihan_rank = st.radio(
                     "Urutan",
@@ -659,7 +660,7 @@ def halaman_overview():
     with b3_kiri:
         with card():
             st.markdown("**Komposisi Metode Bayar & Tipe Pesanan**")
-            st.caption("Sebaran pendapatan berdasarkan saluran transaksi & pembayaran (30 hari terakhir)")
+            st.caption("Sebaran pendapatan berdasarkan metode bayar dan tipe pesanan")
             pie_col1, pie_col2 = st.columns(2, gap="small")
             with pie_col1:
                 st.markdown(
@@ -689,7 +690,7 @@ def halaman_overview():
     with b3_kanan:
         with card():
             st.markdown("**Kontribusi Kategori & Ringkasan Menu Utama**")
-            st.caption("Porsi omzet per kategori & rincian 5 menu teratas (30 hari terakhir)")
+            st.caption("Porsi omzet per kategori dan rincian 5 menu teratas")
             kat_boxes = []
             for row in kat.head(3).itertuples():
                 kat_boxes.append(
@@ -741,11 +742,10 @@ def halaman_overview():
     )
     default_mulai = (pd.Timestamp(tgl_akhir_data) + pd.Timedelta(days=1)).date()
 
-    prediction_banner(
-        rentang_teks=f"Mulai {default_mulai.strftime('%Y-%m-%d')}",
-        jml_hari=int(st.session_state.get("ov_jml_hari", 7)),
-        data_terakhir=tgl_akhir_data,
-        status_model="Proyeksi Pola Historis" if pakai_fallback else "Aktif",
+    section(
+        "Model Prediksi Penjualan & Operasional",
+        f"Simulasi harian omzet, transaksi, porsi terjual, dan par stok · Basis data s.d. {tgl_akhir_data}",
+        besar=True,
     )
 
     with card():
@@ -790,7 +790,7 @@ def halaman_overview():
             foot_kiri="Rentang prediksi",
             foot_kanan=rentang_pred,
             sisi="sales",
-            tip="Akumulasi estimasi pendapatan kotor selama horizon hari yang dipilih pada slider.",
+            tip="Akumulasi estimasi pendapatan kotor selama horizon hari yang dipilih.",
         )
     with p2:
         ov_kpi_card(
@@ -800,7 +800,7 @@ def halaman_overview():
             foot_kiri="Status hari ramai",
             foot_kanan=f"{hari_ramai} dari {len(df_p)} hari",
             sisi="mix",
-            tip="Perkiraan volume kunjungan/struk harian beserta jumlah hari berstatus Ramai.",
+            tip="Perkiraan jumlah transaksi harian beserta frekuensi hari berstatus Ramai.",
         )
     with p3:
         ov_kpi_card(
@@ -810,7 +810,7 @@ def halaman_overview():
             foot_kiri="Rekomendasi stok",
             foot_kanan="Aktif per menu" if pakai_menu else "Nonaktif",
             sisi="prod",
-            tip="Total porsi menu yang diperkirakan keluar untuk acuan persiapan bahan baku.",
+            tip="Total porsi menu yang diperkirakan keluar untuk persiapan operasional.",
         )
 
     st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
@@ -1251,7 +1251,7 @@ if st.session_state.get("_versi_data") != versi_data:
     reset_filter()
     st.session_state["_versi_data"] = versi_data
 
-if HAL == "Overview":
+if HAL in ("Overview", "Detail Data"):
     d0, d1 = pd.Timestamp(tmin), pd.Timestamp(tmax)
     f_kat = sorted(df_all["Kategori"].unique())
     f_prod = []
