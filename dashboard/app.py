@@ -733,22 +733,29 @@ def halaman_overview():
         with card():
             st.markdown('<div class="ios-box-head">Komposisi Metode Bayar & Tipe Pesanan</div>', unsafe_allow_html=True)
             st.markdown('<div class="ios-box-sub">Sebaran pendapatan berdasarkan metode bayar dan tipe pesanan</div>', unsafe_allow_html=True)
-            pie_col1, pie_col2 = st.columns(2, gap="small")
+            pie_col1, pie_col2 = st.columns([5, 7], gap="medium", vertical_alignment="center")
             with pie_col1:
-                st.markdown('<div class="ios-mini-lbl">Metode Pembayaran</div>', unsafe_allow_html=True)
                 st.plotly_chart(
-                    _donut_komposisi(bayar, "Metode_Pembayaran", mt.rp_singkat(bayar["Omzet"].sum()), tinggi=220),
+                    _donut_komposisi(bayar, "Metode_Pembayaran", mt.rp_singkat(bayar["Omzet"].sum()), tinggi=210),
                     width="stretch",
                     config=PLOT_CONFIG,
                 )
             with pie_col2:
-                st.markdown('<div class="ios-mini-lbl">Tipe Pesanan</div>', unsafe_allow_html=True)
-                st.plotly_chart(
-                    _donut_komposisi(tipe, "Tipe_Pesanan", mt.rp_singkat(tipe["Omzet"].sum()), tinggi=220),
-                    width="stretch",
-                    config=PLOT_CONFIG,
-                )
+                warna_bayar = (WARNA_URUT * (len(bayar) // len(WARNA_URUT) + 1))[: len(bayar)]
+                baris_bayar = []
+                for warna, row in zip(warna_bayar, bayar.itertuples()):
+                    baris_bayar.append(
+                        f'<div class="pay-row"><span class="pay-dot" style="background:{warna}"></span>'
+                        f'<div class="pay-nama"><span>{html.escape(str(row.Metode_Pembayaran))}</span>'
+                        f'<small>{mt.rp_singkat(row.Omzet)} · {mt.angka(row.Transaksi)} transaksi</small></div>'
+                        f'<span class="pay-pct">{mt.persen(row.Persen, 1)}</span></div>'
+                    )
+                st.markdown(f'<div class="pay-list">{"".join(baris_bayar)}</div>', unsafe_allow_html=True)
 
+            st.markdown(
+                f'<div class="pay-sep"><span>Tipe Pesanan</span><span>{mt.rp_singkat(tipe["Omzet"].sum())}</span></div>',
+                unsafe_allow_html=True,
+            )
             tipe_boxes = []
             for row in tipe.itertuples():
                 tipe_boxes.append(
