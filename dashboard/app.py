@@ -16,6 +16,7 @@ import metrics as mt
 from data_loader import BASE, NAMA_BULAN, siapkan_penjualan
 from theme import (
     PALETTE,
+    WARNA_URUT,
     apply_theme,
     chip,
     header_html,
@@ -104,14 +105,7 @@ def _path_artefak_prediksi() -> str | None:
 
 
 def _donut_komposisi(df_komp: pd.DataFrame, kolom_label: str, pusat_teks: str, tinggi: int = 225):
-    warna_list = [
-        PALETTE["primary"],
-        PALETTE["accent"],
-        PALETTE["secondary"],
-        "#C8A47E",
-        PALETTE["sage"],
-        "#8D6E63",
-    ]
+    warna_list = (WARNA_URUT * (len(df_komp) // len(WARNA_URUT) + 1))[: max(len(df_komp), 1)]
     fig = go.Figure(
         data=[
             go.Pie(
@@ -133,7 +127,7 @@ def _donut_komposisi(df_komp: pd.DataFrame, kolom_label: str, pusat_teks: str, t
                 text=f"<b>{html.escape(pusat_teks)}</b><br><span style='font-size:10px;color:#8C8178'>Omzet</span>",
                 x=0.5,
                 y=0.5,
-                font=dict(size=13, color=PALETTE["text"], family="Inter, -apple-system, BlinkMacSystemFont, sans-serif"),
+                font=dict(size=13, color=PALETTE["ink"], family="Inter, -apple-system, BlinkMacSystemFont, sans-serif"),
                 showarrow=False,
             )
         ],
@@ -232,6 +226,20 @@ def get_data():
         st.stop()
 
 
+_KOLOM_PIL = {"kategori", "metode pembayaran", "tipe pesanan", "mode", "status"}
+
+
+def _tabel_unggah(data, tinggi=320):
+    """Tabel halaman Unggah Data dengan tampilan yang sama seperti tabel lain."""
+    d = data.rename(columns=lambda c: str(c).replace("_", " "))
+    tabel_hidup(
+        d,
+        rupiah=[c for c in d.columns if c.endswith(" Rp") and str(d[c].dtype)[:1] in "iuf"],
+        pil=[c for c in d.columns if c.lower() in _KOLOM_PIL],
+        tinggi=tinggi,
+    )
+
+
 def _ringkasan_cleaning(prev):
     lap, kls, mode = prev["lap"], prev["kls"], prev["mode"]
     st.markdown("##### Hasil pemrosesan")
@@ -247,26 +255,13 @@ def _ringkasan_cleaning(prev):
         st.warning(w)
     if lap.perbaikan:
         with st.expander("Perbaikan otomatis", expanded=True):
-            st.dataframe(
-                pd.DataFrame({"Jenis perbaikan": list(lap.perbaikan), "Jumlah baris": list(lap.perbaikan.values())}),
-                hide_index=True,
-                width="stretch",
-            )
+            _tabel_unggah(pd.DataFrame({"Jenis perbaikan": list(lap.perbaikan), "Jumlah baris": list(lap.perbaikan.values())}))
     if lap.alasan_tolak:
         with st.expander("Baris ditolak", expanded=True):
-            st.dataframe(
-                pd.DataFrame({"Alasan": list(lap.alasan_tolak), "Jumlah baris": list(lap.alasan_tolak.values())}),
-                hide_index=True,
-                width="stretch",
-            )
+            _tabel_unggah(pd.DataFrame({"Alasan": list(lap.alasan_tolak), "Jumlah baris": list(lap.alasan_tolak.values())}))
             if len(lap.ditolak):
                 st.caption(f"Contoh baris ditolak (maks. {cleaning.MAKS_BARIS_DITOLAK_TAMPIL})")
-                st.dataframe(
-                    lap.ditolak.head(cleaning.MAKS_BARIS_DITOLAK_TAMPIL),
-                    hide_index=True,
-                    width="stretch",
-                    height=260,
-                )
+                _tabel_unggah(lap.ditolak.head(cleaning.MAKS_BARIS_DITOLAK_TAMPIL), tinggi=300)
                 st.download_button(
                     "Unduh baris ditolak (CSV)",
                     lap.ditolak.to_csv(index=False).encode("utf-8"),
@@ -288,7 +283,7 @@ def _ringkasan_cleaning(prev):
             st.info("Tidak ada baris baru.")
     if lap.valid:
         with st.expander("Pratinjau data bersih (20 baris)"):
-            st.dataframe(prev["bersih"].head(20), hide_index=True, width="stretch")
+            _tabel_unggah(prev["bersih"].head(20), tinggi=420)
 
 
 def _simpan(prev):
@@ -390,7 +385,7 @@ def _form_unggah():
 
     if raw is not None:
         with st.expander(f"Pratinjau: {f.name} ({mt.angka(len(raw))} baris, {len(raw.columns)} kolom)", expanded=prev is None):
-            st.dataframe(raw.head(8), hide_index=True, width="stretch")
+            _tabel_unggah(raw.head(8), tinggi=380)
     if st.button(
         "Periksa file",
         type="primary",
@@ -460,7 +455,7 @@ def halaman_unggah():
         with t1:
             _form_unggah()
         with t2:
-            st.dataframe(db.riwayat_upload(db.get_engine()), hide_index=True, width="stretch")
+            _tabel_unggah(db.riwayat_upload(db.get_engine()), tinggi=520)
 
 
 def card():
@@ -586,8 +581,8 @@ def _chart_prediksi_ios(df_pred: pd.DataFrame, tampil_interval: bool) -> go.Figu
             y=grafik_df["omzet_prediksi"],
             mode="lines+markers",
             name="Proyeksi Omzet",
-            line=dict(color=PALETTE["primary"], width=2.6),
-            marker=dict(size=6, color=PALETTE["accent"], line=dict(color=PALETTE["primary"], width=1.4)),
+            line=dict(color=PALETTE["espresso"], width=2.6),
+            marker=dict(size=6, color=PALETTE["amber"], line=dict(color=PALETTE["espresso"], width=1.4)),
             hovertemplate="<b>Proyeksi Omzet · %{x|%d %b %Y}</b><br>Rp %{y:,.0f}<extra></extra>",
         )
     )
@@ -1301,7 +1296,7 @@ def halaman_detail():
     """, unsafe_allow_html=True)
     with st.container(key="detail_data"):
         st.markdown('<div class="detail-title">Detail Data</div>', unsafe_allow_html=True)
-        with st.container(border=True):
+        with st.container(border=True, key="kotak_dd_filter"):
             a, b = st.columns([3, 1], vertical_alignment="bottom")
             cari = a.text_input("Cari transaksi atau menu", placeholder="ID transaksi, menu, kategori, pembayaran…", key="dd_cari")
             b.button("Reset filter", icon=":material/restart_alt:", on_click=_reset_detail, width="stretch", key="dd_reset")
@@ -1337,7 +1332,7 @@ def halaman_detail():
         s3.metric("Subtotal hasil filter", mt.rp(hasil["Subtotal_Rp"].sum()))
         s4.metric("Porsi hasil filter", mt.angka(hasil["Jumlah"].sum()))
         kol = [c for c in ["Tanggal", "Waktu", "ID_Transaksi", "Nama_Produk", "Kategori", "Varian", "Jumlah", "Harga_Satuan_Rp", "Subtotal_Rp", "Is_Promo", "Metode_Pembayaran", "Tipe_Pesanan", "Hari", "Slot_Waktu"] if c in sumber.columns]
-        with st.container(border=True):
+        with st.container(border=True, key="kotak_dd_tabel"):
             c1, c2, c3 = st.columns([1.5, 1, 1], vertical_alignment="bottom")
             urutan = {"Terbaru": ("Tanggal", False), "Terlama": ("Tanggal", True), "Subtotal terbesar": ("Subtotal_Rp", False), "Porsi terbanyak": ("Jumlah", False), "Menu A–Z": ("Nama_Produk", True)}
             mode = c1.selectbox("Urutkan hasil", list(urutan), key="dd_urut")
@@ -1401,7 +1396,7 @@ def halaman_detail():
             event = st.dataframe(tampilan, hide_index=True, width="stretch", height=min(560, 50 + 42 * len(bagian)), row_height=42, column_config=konfigurasi, on_select="rerun", selection_mode="single-row", key=f"detail_rows_{token}")
             if event.selection.rows:
                 baris = bagian.iloc[event.selection.rows[0]]
-                with st.container(border=True):
+                with st.container(border=True, key="kotak_dd_rincian"):
                     st.markdown("#### Rincian baris terpilih")
                     st.write(f"**{baris['Nama_Produk']}** · ID {baris['ID_Transaksi']}")
                     r1, r2, r3 = st.columns(3)
