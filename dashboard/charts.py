@@ -1,292 +1,334 @@
 import pandas as pd
+import plotly.express as px
 import plotly.graph_objects as go
-import metrics as mt
-from theme import CHART_COLORS, PALETTE, style_fig
+from plotly.subplots import make_subplots
+from theme import PALETTE as P, WARNA_KATEGORI, WARNA_TIPE_HARI, style_fig
+from data_loader import URUT_HARI, URUT_SLOT
+
+RP_TICK = dict(tickprefix="Rp", tickformat=",.0f")
+LABEL = dict(size=12, color=P["ink"])
 
 
-def _title(fig, text: str):
-    if text:
-        fig.update_layout(
-            title=dict(
-                text=text,
-                x=0,
-                xanchor="left",
-                font=dict(size=14.5, color=PALETTE["text"], family="Inter, -apple-system, BlinkMacSystemFont, sans-serif"),
-            )
-        )
+def rp_singkat(v) -> str:
+    """Rp ringkas untuk label di dalam grafik: Rp1,2 jt / Rp850 rb."""
+    v = float(v)
+    a = abs(v)
+    for batas, satuan in ((1e9, " M"), (1e6, " jt"), (1e3, " rb")):
+        if a >= batas:
+            n = v / batas
+            angka = f"{n:.0f}" if abs(n) >= 100 or satuan == " rb" else f"{n:.1f}"
+            return "Rp" + angka.replace(".0", "").replace(".", ",") + satuan
+    return f"Rp{v:.0f}"
 
 
-def tren_omzet(h: pd.DataFrame) -> go.Figure:
-    avg_val = float(h["Omzet"].mean()) if not h.empty else 0.0
-    fig = go.Figure()
-    fig.add_trace(
-        go.Scatter(
-            x=h["Tanggal"],
-            y=h["Omzet"],
-            mode="lines+markers",
-            name="Omzet Harian",
-            line=dict(color=PALETTE["primary"], width=2.5),
-            marker=dict(size=5.5, color=PALETTE["primary"], line=dict(color="#FFFEFC", width=1.4)),
-            fill="tozeroy",
-            fillcolor="rgba(232, 216, 197, 0.36)",
-            hovertemplate="<b>%{x|%d %b %Y}</b><br>Omzet: Rp %{y:,.0f}<extra></extra>",
-        )
-    )
-    if avg_val > 0:
-        fig.add_hline(
-            y=avg_val,
-            line_dash="dot",
-            line_color=PALETTE["accent"],
-            line_width=1.6,
-            annotation_text=f"Rata-rata {mt.rp_singkat(avg_val)}",
-            annotation_position="top left",
-            annotation_font=dict(size=11, color=PALETTE["secondary"]),
-        )
-    fig = style_fig(fig, height=350, legend=False)
-    _title(fig, "Tren Omzet Harian")
-    fig.update_yaxes(tickprefix="Rp ")
-    return fig
+def _persen(v, d=1) -> str:
+    return f"{float(v):.{d}f}%".replace(".", ",")
 
 
-def donut_kategori(kat: pd.DataFrame) -> go.Figure:
-    fig = go.Figure(
-        data=[
-            go.Pie(
-                labels=kat["Kategori"],
-                values=kat["Omzet"],
-                hole=0.58,
-                marker=dict(colors=CHART_COLORS[: len(kat)], line=dict(color="#FFFEFC", width=2.5)),
-                textinfo="percent",
-                textfont=dict(color="#FFFEFC", size=11.5),
-                hovertemplate="<b>%{label}</b><br>Omzet: Rp %{value:,.0f}<br>Porsi: %{percent}<extra></extra>",
-            )
-        ]
-    )
-    fig = style_fig(fig, height=350, legend=True)
-    _title(fig, "Omzet per Kategori")
-    return fig
+def _catatan(f, x, y, teks, warna, atas=True):
+    f.add_annotation(x=x, y=y, text=f"<b>{teks}</b>", showarrow=True, arrowhead=0, arrowwidth=1.5, arrowcolor=warna,
+                     ax=0, ay=-26 if atas else 26, font=dict(size=11.5, color="#FFFFFF"),
+                     bgcolor=warna, borderpad=4, bordercolor=warna)
 
 
-def omzet_bulanan(b: pd.DataFrame) -> go.Figure:
-    fig = go.Figure(
-        go.Bar(
-            x=b["Bulan"],
-            y=b["Total"],
-            marker=dict(color=PALETTE["primary"], cornerradius=8),
-            hovertemplate="<b>%{x}</b><br>Total Omzet: Rp %{y:,.0f}<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=340, legend=False)
-    _title(fig, "Perbandingan Omzet Bulanan")
-    fig.update_yaxes(tickprefix="Rp ")
-    return fig
+def tren_omzet(h, height=380):
+    f = go.Figure()
+    f.add_trace(go.Scatter(x=h["Tanggal"], y=h["Omzet"], name="Omzet harian", mode="lines",
+                           line=dict(color=P["amber"], width=1.6), fill="tozeroy", fillcolor="rgba(194,112,46,.13)",
+                           hovertemplate="%{x|%d %b %Y}<br>Omzet: Rp%{y:,.0f}<extra></extra>"))
+    f.add_trace(go.Scatter(x=h["Tanggal"], y=h["MA7"], name="Rata-rata 7 hari", mode="lines",
+                           line=dict(color=P["espresso"], width=3.2),
+                           hovertemplate="%{x|%d %b %Y}<br>Rata-rata 7 hari: Rp%{y:,.0f}<extra></extra>"))
+    f.update_layout(title="Tren Omzet Harian", hovermode="x unified")
+    f.update_yaxes(**RP_TICK, rangemode="tozero")
+    if len(h):
+        maks, mins = h.loc[h["Omzet"].idxmax()], h.loc[h["Omzet"].idxmin()]
+        f.add_trace(go.Scatter(x=[maks["Tanggal"], mins["Tanggal"]], y=[maks["Omzet"], mins["Omzet"]], mode="markers",
+                               marker=dict(size=10, color=[P["teal"], P["danger"]], line=dict(color="#FFFFFF", width=2)),
+                               showlegend=False, hoverinfo="skip"))
+        _catatan(f, maks["Tanggal"], maks["Omzet"], f"Tertinggi {rp_singkat(maks['Omzet'])}", P["teal"])
+        if len(h) > 1:
+            _catatan(f, mins["Tanggal"], mins["Omzet"], f"Terendah {rp_singkat(mins['Omzet'])}", P["danger"], atas=False)
+        f.update_yaxes(range=[0, float(maks["Omzet"]) * 1.22 or 1])
+    return style_fig(f, height=height)
 
 
-def omzet_hari(r_hari: pd.Series, rata_all: float) -> go.Figure:
-    colors = [PALETTE["primary"] if v >= rata_all else PALETTE["soft_accent"] for v in r_hari.values]
-    fig = go.Figure(
-        go.Bar(
-            x=r_hari.index.tolist(),
-            y=r_hari.values,
-            marker=dict(color=colors, cornerradius=8),
-            hovertemplate="<b>%{x}</b><br>Rata-rata Omzet: Rp %{y:,.0f}<extra></extra>",
-        )
-    )
-    fig.add_hline(y=rata_all, line_dash="dot", line_color=PALETTE["accent"], line_width=1.5)
-    fig = style_fig(fig, height=340, legend=False)
-    _title(fig, "Rata-rata Omzet per Hari")
-    fig.update_yaxes(tickprefix="Rp ")
-    return fig
+def omzet_bulanan(b):
+    total = b["Minuman"] + b["Makanan"]
+    f = make_subplots(specs=[[{"secondary_y": True}]])
+    f.add_bar(x=b["Bulan"], y=b["Minuman"], name="Minuman", marker_color=P["espresso"],
+              hovertemplate="%{x}<br>Minuman: Rp%{y:,.0f}<extra></extra>")
+    f.add_bar(x=b["Bulan"], y=b["Makanan"], name="Makanan", marker_color=P["amber"],
+              hovertemplate="%{x}<br>Makanan: Rp%{y:,.0f}<extra></extra>")
+    f.add_trace(go.Scatter(x=b["Bulan"], y=total, mode="text", text=[rp_singkat(v) for v in total],
+                           textposition="top center", textfont=dict(size=12, color=P["ink"]),
+                           showlegend=False, hoverinfo="skip", cliponaxis=False))
+    f.add_trace(go.Scatter(x=b["Bulan"], y=b["Omzet_per_Hari"], name="Rata-rata omzet/hari (sumbu kanan)", mode="lines+markers",
+                           line=dict(color=P["teal"], width=2.8), marker=dict(size=8, line=dict(color="#FFFFFF", width=1.5)),
+                           hovertemplate="%{x}<br>Rata-rata/hari: Rp%{y:,.0f}<extra></extra>"), secondary_y=True)
+    f.update_layout(barmode="stack", title="Omzet Bulanan: Minuman vs Makanan")
+    # Batang memakai 2/3 tinggi grafik, garis rata-rata/hari di atasnya, supaya label total tidak tertimpa.
+    f.update_yaxes(**RP_TICK, secondary_y=False, range=[0, (float(total.max()) if len(total) else 1) * 1.5 or 1])
+    f.update_yaxes(**RP_TICK, secondary_y=True, showgrid=False, tickmode="auto", nticks=6,
+                   range=[0, (float(b["Omzet_per_Hari"].max()) if len(b) else 1) * 1.06 or 1])
+    return style_fig(f)
 
 
-def unit_kategori(kat: pd.DataFrame) -> go.Figure:
-    d = kat.sort_values("Unit", ascending=True)
-    fig = go.Figure(
-        go.Bar(
-            x=d["Unit"],
-            y=d["Kategori"],
-            orientation="h",
-            marker=dict(color=PALETTE["accent"], cornerradius=7),
-            hovertemplate="<b>%{y}</b><br>Terjual: %{x:,} porsi<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=340, legend=False)
-    _title(fig, "Porsi Terjual per Kategori")
-    return fig
+def top_menu(m, n=10, height=420):
+    t = m.head(n).iloc[::-1].copy()
+    t["Label"] = [f"{rp_singkat(o)} · {_persen(p)}" for o, p in zip(t["Omzet"], t["Persen"])]
+    f = px.bar(t, x="Omzet", y="Nama_Produk", orientation="h", color="Kategori", text="Label",
+               color_discrete_map=WARNA_KATEGORI, custom_data=["Persen", "Unit"],
+               title=f"{len(t)} Menu dengan Omzet Tertinggi")
+    f.update_traces(textposition="outside", textfont=LABEL, cliponaxis=False,
+                    hovertemplate="%{y}<br>Omzet: Rp%{x:,.0f}<br>Kontribusi: %{customdata[0]:.2f}%<br>Unit: %{customdata[1]:,}<extra></extra>")
+    mx = float(t["Omzet"].max()) if len(t) else 0
+    f.update_xaxes(**RP_TICK, title="", nticks=5, range=[0, mx * 1.38 if mx > 0 else 1])
+    f.update_yaxes(title="", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())
+    return style_fig(f, height=height)
 
 
-def komposisi_bar(df_k: pd.DataFrame, col: str, title: str) -> go.Figure:
-    d = df_k.sort_values("Omzet", ascending=True)
-    fig = go.Figure(
-        go.Bar(
-            x=d["Omzet"],
-            y=d[col],
-            orientation="h",
-            marker=dict(color=PALETTE["secondary"], cornerradius=7),
-            text=[f"{mt.persen(p, 1)}" for p in d["Persen"]],
-            textposition="outside",
-            hovertemplate="<b>%{y}</b><br>Omzet: Rp %{x:,.0f}<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=310, legend=False)
-    _title(fig, title)
-    fig.update_xaxes(tickprefix="Rp ")
-    return fig
+def pareto(m):
+    n80 = int((m["Kumulatif"] < 80).sum()) + 1 if len(m) else 0
+    n80 = min(n80, len(m))
+    warna = [P["espresso"] if r <= n80 else P["sand"] for r in range(1, len(m) + 1)]
+    f = make_subplots(specs=[[{"secondary_y": True}]])
+    f.add_bar(x=m["Rank"], y=m["Persen"], name="Kontribusi per menu (%)", marker_color=warna,
+              customdata=m["Nama_Produk"], hovertemplate="#%{x} %{customdata}<br>%{y:.2f}%<extra></extra>")
+    f.add_trace(go.Scatter(x=m["Rank"], y=m["Kumulatif"], name="Kumulatif (%)", mode="lines+markers",
+                           line=dict(color=P["amber"], width=2.8), marker=dict(size=6), customdata=m["Nama_Produk"],
+                           hovertemplate="s.d. #%{x} %{customdata}<br>Kumulatif %{y:.1f}%<extra></extra>"),
+                secondary_y=True)
+    f.add_hline(y=80, line_dash="dash", line_color=P["danger"], secondary_y=True,
+                annotation_text="<b>80% omzet</b>", annotation_position="top left",
+                annotation_font=dict(size=12, color=P["danger"]))
+    if n80:
+        f.add_vline(x=n80 + 0.5, line_dash="dot", line_color=P["muted"])
+    f.update_layout(title=f"Pareto: {n80} dari {len(m)} menu menghasilkan 80% omzet")
+    f.update_xaxes(title="Peringkat menu (gelap = penyumbang 80% omzet)")
+    f.update_yaxes(title="Kontribusi (%)", secondary_y=False)
+    f.update_yaxes(title="Kumulatif (%)", range=[0, 105], secondary_y=True, showgrid=False, tickmode="linear", tick0=0, dtick=20)
+    return style_fig(f, height=420)
 
 
-def heatmap(hm: pd.DataFrame) -> go.Figure:
-    fig = go.Figure(
-        go.Heatmap(
-            z=hm.values,
-            x=hm.columns.tolist(),
-            y=hm.index.tolist(),
-            colorscale=[[0.0, "#FAF7F2"], [0.35, "#E8D8C5"], [0.7, "#B98555"], [1.0, "#4A3025"]],
-            hovertemplate="<b>%{y} · %{x}</b><br>Transaksi: %{z}<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=340, legend=False)
-    _title(fig, "Kepadatan Transaksi (Hari & Jam)")
-    return fig
+def donut_kategori(k, height=380):
+    f = px.pie(k, names="Kategori", values="Omzet", hole=0.6, color="Kategori", color_discrete_map=WARNA_KATEGORI,
+               title="Kontribusi Kategori terhadap Omzet")
+    f.update_traces(textinfo="percent", sort=False, textfont=dict(size=13), insidetextorientation="horizontal",
+                    marker=dict(line=dict(color="#FFFFFF", width=2)),
+                    hovertemplate="%{label}<br>Rp%{value:,.0f} (%{percent})<extra></extra>")
+    f.add_annotation(x=0.5, y=0.5, showarrow=False, align="center",
+                     text=f"<span style='font-size:11.5px;color:{P['text2']}'>Total omzet</span><br>"
+                          f"<b style='font-size:17px;color:{P['coffee']}'>{rp_singkat(k['Omzet'].sum())}</b>")
+    return style_fig(f, height=height)
 
 
-def bar_produk(df_p: pd.DataFrame, col: str, title: str = "", height: int = 340) -> go.Figure:
-    d = df_p.sort_values(col, ascending=True)
-    prefix = "Rp " if col == "Omzet" else ""
-    suffix = "" if col == "Omzet" else " porsi"
-    fig = go.Figure(
-        go.Bar(
-            x=d[col],
-            y=d["Nama_Produk"],
-            orientation="h",
-            marker=dict(color=PALETTE["accent"], cornerradius=7),
-            hovertemplate=f"<b>%{{y}}</b><br>{col}: {prefix}%{{x:,.0f}}{suffix}<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=height, legend=False)
-    _title(fig, title)
-    if col == "Omzet":
-        fig.update_xaxes(tickprefix="Rp ")
-    return fig
+def unit_kategori(k, height=380):
+    t = k.sort_values("Unit")
+    f = px.bar(t, x="Unit", y="Kategori", orientation="h", color="Kategori", color_discrete_map=WARNA_KATEGORI,
+               text="Unit", title="Unit Terjual per Kategori")
+    f.update_traces(texttemplate="%{x:,.0f}", textposition="outside", textfont=LABEL, cliponaxis=False,
+                    hovertemplate="%{y}<br>%{x:,} unit<extra></extra>")
+    mx = float(t["Unit"].max()) if len(t) else 0
+    f.update_xaxes(title="Unit", range=[0, mx * 1.18 if mx > 0 else 1])
+    f.update_yaxes(title="")
+    return style_fig(f, height=height, legend=False)
 
 
-def treemap_kontribusi(p: pd.DataFrame, height: int = 480) -> go.Figure:
-    d = p[p["Omzet"] > 0].copy()
-    fig = go.Figure(
-        go.Treemap(
-            labels=d["Nama_Produk"],
-            parents=d["Kategori"],
-            values=d["Omzet"],
-            marker=dict(colorscale=[[0, "#EFE7DC"], [0.5, "#B98555"], [1, "#4A3025"]]),
-            textinfo="label+percent parent",
-            hovertemplate="<b>%{label}</b><br>Omzet: Rp %{value:,.0f}<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=height, legend=False)
-    _title(fig, "Peta Kontribusi Omzet per Kategori & Menu")
-    return fig
+def omzet_hari(r, rata_all):
+    warna = [P["amber"] if h in ("Sabtu", "Minggu") else P["espresso"] for h in r.index]
+    f = go.Figure(go.Bar(x=r.index, y=r.values, marker_color=warna, text=[rp_singkat(v) for v in r.values],
+                         textposition="outside", textfont=LABEL, cliponaxis=False,
+                         hovertemplate="%{x}<br>Rata-rata: Rp%{y:,.0f}<extra></extra>"))
+    f.add_hline(y=rata_all, line_dash="dash", line_color=P["teal"],
+                annotation_text=f"<b>Rata-rata Rp{rata_all:,.0f}</b>".replace(",", "."), annotation_position="top left",
+                annotation_font=dict(size=12, color=P["teal"]))
+    f.update_layout(title="Rata-rata Omzet per Hari (oranye = akhir pekan)")
+    f.update_yaxes(**RP_TICK, range=[0, (float(max(r.values)) if len(r) else 1) * 1.18 or 1])
+    return style_fig(f, legend=False)
 
 
-def bar_kontribusi(p: pd.DataFrame, height: int = 480) -> go.Figure:
-    d = p[p["Omzet"] > 0].sort_values("Kontribusi", ascending=True).tail(15)
-    fig = go.Figure(
-        go.Bar(
-            x=d["Kontribusi"],
-            y=d["Nama_Produk"],
-            orientation="h",
-            marker=dict(color=PALETTE["primary"], cornerradius=6),
-            hovertemplate="<b>%{y}</b><br>Kontribusi: %{x:.2f}%<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=height, legend=False)
-    _title(fig, "Kontribusi Omzet (%)")
-    fig.update_xaxes(ticksuffix="%")
-    return fig
+def sebaran_tipe_hari(h):
+    f = px.box(h, x="Tipe_Hari", y="Omzet", color="Tipe_Hari", color_discrete_map=WARNA_TIPE_HARI,
+               points="all", category_orders={"Tipe_Hari": ["Hari Kerja", "Akhir Pekan"]},
+               title="Sebaran Omzet Harian: Hari Kerja vs Akhir Pekan")
+    f.update_traces(marker=dict(opacity=0.5, size=5))
+    f.update_yaxes(**RP_TICK, title="")
+    f.update_xaxes(title="")
+    return style_fig(f, legend=False)
 
 
-def tren_produk_chart(w: pd.DataFrame, metrik: str, gran: str) -> go.Figure:
-    fig = go.Figure()
-    for i, col in enumerate(w.columns):
-        fig.add_trace(
-            go.Scatter(
-                x=w.index,
-                y=w[col],
-                mode="lines+markers",
-                name=str(col),
-                line=dict(color=CHART_COLORS[i % len(CHART_COLORS)], width=2.3),
-                marker=dict(size=5),
-            )
-        )
-    fig = style_fig(fig, height=360, legend=True)
-    _title(fig, f"Tren {metrik} ({gran})")
-    if metrik == "Omzet":
-        fig.update_yaxes(tickprefix="Rp ")
-    return fig
+def slot_grouped(rata):
+    f = go.Figure()
+    for tipe in rata.columns:
+        f.add_bar(x=rata.index, y=rata[tipe], name=tipe, marker_color=WARNA_TIPE_HARI.get(tipe),
+                  text=rata[tipe].round(1), textposition="outside", textfont=LABEL, cliponaxis=False,
+                  hovertemplate="%{x}<br>" + tipe + ": %{y:.1f} transaksi/hari<extra></extra>")
+    f.update_layout(barmode="group", title="Rata-rata Transaksi per Hari menurut Slot Jam")
+    f.update_xaxes(categoryorder="array", categoryarray=URUT_SLOT)
+    f.update_yaxes(title="Transaksi/hari")
+    return style_fig(f)
 
 
-def kategori_gabungan(k: pd.DataFrame) -> go.Figure:
-    fig = go.Figure()
-    fig.add_trace(
-        go.Bar(
-            x=k["Kategori"],
-            y=k["Omzet"],
-            name="Total Omzet",
-            marker=dict(color=PALETTE["primary"], cornerradius=8),
-        )
-    )
-    fig = style_fig(fig, height=350, legend=False)
-    _title(fig, "Total Omzet per Kategori")
-    fig.update_yaxes(tickprefix="Rp ")
-    return fig
+def heatmap(m):
+    f = px.imshow(m, aspect="auto", text_auto=".1f", color_continuous_scale=["#FBF6EE", "#F0D2A8", "#C2702E", "#3B2416"],
+                  labels=dict(x="Jam", y="Hari", color="Transaksi"), title="Rata-rata Transaksi per Hari dan Jam")
+    f.update_traces(hovertemplate="%{y}, jam %{x}:00<br>%{z:.1f} transaksi<extra></extra>", textfont=dict(size=10.5),
+                    xgap=2, ygap=2)
+    f.update_xaxes(dtick=1, showgrid=False)
+    f.update_yaxes(showgrid=False)
+    return style_fig(f, legend=False)
 
 
-def sebaran_kategori(p: pd.DataFrame, urutan: list[str]) -> go.Figure:
-    fig = go.Figure()
-    for i, kat_nama in enumerate(urutan):
-        sub = p[p["Kategori"] == kat_nama]
-        fig.add_trace(
-            go.Box(
-                y=sub["Omzet"],
-                name=kat_nama,
-                marker_color=CHART_COLORS[i % len(CHART_COLORS)],
-            )
-        )
-    fig = style_fig(fig, height=350, legend=False)
-    _title(fig, "Sebaran Omzet Produk per Kategori")
-    fig.update_yaxes(tickprefix="Rp ")
-    return fig
+def scatter_menu(s, top_nama):
+    s = s.assign(Kelompok=s["Nama_Produk"].isin(top_nama).map({True: "10 menu teratas", False: "Menu lainnya"}))
+    f = px.scatter(s, x="Rata2_Unit", y="StdDev_Unit", color="Kelompok", hover_name="Nama_Produk",
+                   color_discrete_map={"10 menu teratas": P["amber"], "Menu lainnya": P["sand"]},
+                   hover_data={"Rata2_Unit": ":.2f", "StdDev_Unit": ":.2f", "CV": ":.2f", "Kelompok": False},
+                   title="Permintaan vs Fluktuasi Harian per Menu")
+    f.update_traces(marker=dict(size=12, line=dict(color=P["espresso"], width=1.2)))
+    f.add_vline(x=s["Rata2_Unit"].median(), line_dash="dash", line_color=P["muted"],
+                annotation_text="Median permintaan", annotation_position="top right",
+                annotation_font=dict(size=11, color=P["muted"]))
+    f.add_hline(y=s["StdDev_Unit"].median(), line_dash="dash", line_color=P["muted"],
+                annotation_text="Median fluktuasi", annotation_position="bottom right",
+                annotation_font=dict(size=11, color=P["muted"]))
+    f.update_xaxes(title="Rata-rata unit/hari")
+    f.update_yaxes(title="Simpangan baku unit/hari")
+    return style_fig(f, height=420)
 
 
-def top_prioritas(s: pd.DataFrame, n: int) -> go.Figure:
-    d = s.head(n).sort_values("Rata2_Unit", ascending=True)
-    fig = go.Figure(
-        go.Bar(
-            x=d["Rata2_Unit"],
-            y=d["Nama_Produk"],
-            orientation="h",
-            error_x=dict(type="data", array=d["StdDev_Unit"], color=PALETTE["secondary"]),
-            marker=dict(color=PALETTE["accent"], cornerradius=7),
-            hovertemplate="<b>%{y}</b><br>Rata-rata: %{x:.2f} porsi/hari<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=370, legend=False)
-    _title(fig, f"Rata-rata Permintaan Harian ({n} Menu Teratas)")
-    return fig
+def komposisi_bar(k, kolom, judul):
+    teratas = k["Persen"].max() if len(k) else 0
+    warna = [P["espresso"] if v == teratas else P["sand"] for v in k["Persen"]]
+    f = px.bar(k, x=kolom, y="Persen", text=[_persen(v) for v in k["Persen"]], title=judul,
+               hover_data={"Omzet": ":,.0f", "Transaksi": ":,"})
+    f.update_traces(marker_color=warna, textposition="outside", textfont=dict(size=13, color=P["ink"]), cliponaxis=False)
+    f.update_yaxes(title="% omzet", range=[0, float(teratas) * 1.2 if teratas else 1])
+    f.update_xaxes(title="")
+    return style_fig(f, height=320, legend=False)
 
 
-def scatter_menu(s: pd.DataFrame, top_n: list[str]) -> go.Figure:
-    colors = [PALETTE["primary"] if nm in top_n else PALETTE["soft_accent"] for nm in s["Nama_Produk"]]
-    fig = go.Figure(
-        go.Scatter(
-            x=s["Rata2_Unit"],
-            y=s["CV"],
-            mode="markers",
-            text=s["Nama_Produk"],
-            marker=dict(size=10, color=colors, line=dict(color="#FFFEFC", width=1.2)),
-            hovertemplate="<b>%{text}</b><br>Rata-rata: %{x:.2f} porsi/hari<br>CV: %{y:.2f}<extra></extra>",
-        )
-    )
-    fig = style_fig(fig, height=370, legend=False)
-    _title(fig, "Stabilitas vs Volume Permintaan Menu")
-    fig.update_xaxes(title_text="Rata-rata Porsi / Hari")
-    fig.update_yaxes(title_text="Koefisien Variasi (CV)")
-    return fig
+def top_prioritas(s, n=10):
+    t = s.head(n).iloc[::-1]
+    f = go.Figure(go.Bar(x=t["Rata2_Unit"], y=t["Nama_Produk"], orientation="h", marker_color=P["espresso"],
+                         error_x=dict(type="data", array=t["StdDev_Unit"], color=P["amber"], thickness=2),
+                         hovertemplate="%{y}<br>Rata-rata %{x:.2f} unit/hari<extra></extra>"))
+    f.update_layout(title=f"{len(t)} Menu Permintaan Harian Tertinggi (± simpangan baku)")
+    f.update_xaxes(title="Unit terjual per hari")
+    return style_fig(f, height=420, legend=False)
+
+
+PALET_PRODUK = ["#3B2416", "#C2702E", "#2F7D6B", "#4E6E8E", "#E3A72F", "#A8321F", "#9A5B7A", "#7C8A3A"]
+
+
+def bar_produk(t, kolom, judul, height=420):
+    """Bar horizontal peringkat produk. t sudah terurut dari atas ke bawah; warna = kategori."""
+    t = t.copy()
+    t["Label"] = [f"{v:,.0f}".replace(",", ".") for v in t[kolom]] if kolom == "Unit" else [rp_singkat(v) for v in t[kolom]]
+    f = px.bar(t, x=kolom, y="Nama_Produk", orientation="h", color="Kategori", color_discrete_map=WARNA_KATEGORI,
+               text="Label", custom_data=["Kategori", "Unit", "Omzet", "Kontribusi"], title=judul)
+    f.update_traces(
+        hovertemplate="%{y}<br>Kategori: %{customdata[0]}<br>Unit: %{customdata[1]:,}<br>"
+                      "Omzet: Rp%{customdata[2]:,.0f}<br>Kontribusi omzet: %{customdata[3]:.2f}%<extra></extra>",
+        textposition="outside", textfont=LABEL, cliponaxis=False)
+    mx = float(t[kolom].max()) if len(t) else 0
+    f.update_xaxes(title="Unit terjual" if kolom == "Unit" else "Total omzet",
+                   range=[0, mx * 1.22 if mx > 0 else 1],
+                   **({} if kolom == "Unit" else dict(tickprefix="Rp", tickformat=",.0f", nticks=4, tickangle=0)))
+    f.update_yaxes(title="", autorange="reversed", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())
+    return style_fig(f, height=height)
+
+
+def treemap_kontribusi(m, height=480):
+    t = m[m["Omzet"] > 0]
+    f = px.treemap(t, path=[px.Constant("Semua produk"), "Kategori", "Nama_Produk"], values="Omzet", color="Kategori",
+                   color_discrete_map={**WARNA_KATEGORI, "(?)": P["beige"]}, title="Peta Kontribusi Omzet: Kategori dan Produk")
+    f.update_traces(texttemplate="<b>%{label}</b><br>%{percentRoot:.1%}", textfont=dict(size=13),
+                    hovertemplate="%{label}<br>Omzet: Rp%{value:,.0f}<br>%{percentRoot:.2%} dari total omzet<extra></extra>",
+                    marker=dict(line=dict(color="#FFFFFF", width=2)), root_color=P["beige"])
+    return style_fig(f, height=height, legend=False)
+
+
+def bar_kontribusi(m, height=None):
+    t = m[m["Omzet"] > 0].sort_values("Kontribusi", ascending=False)
+    f = px.bar(t, x="Kontribusi", y="Nama_Produk", orientation="h", color="Kategori", color_discrete_map=WARNA_KATEGORI,
+               custom_data=["Kategori", "Omzet"])
+    f.update_traces(hovertemplate="%{y}<br>Kontribusi: %{x:.2f}%<br>Omzet: Rp%{customdata[1]:,.0f}<extra></extra>",
+                    texttemplate="%{x:.2f}%", textposition="outside", textfont=LABEL, cliponaxis=False)
+    rata = 100 / len(t) if len(t) else 0
+    f.add_vline(x=rata, line_dash="dash", line_color=P["teal"])
+    f.update_layout(title="Kontribusi Omzet per Produk (garis putus = rata-rata " + _persen(rata, 2) + ")")
+    mx = float(t["Kontribusi"].max()) if len(t) else 1
+    f.update_xaxes(title="% dari total omzet", range=[0, mx * 1.2])
+    f.update_yaxes(title="", autorange="reversed", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())
+    return style_fig(f, height=height or max(480, 22 * len(t) + 130))
+
+
+def tren_produk_chart(w, metrik, granularitas):
+    long = w.reset_index().melt(id_vars="Periode", var_name="Nama_Produk", value_name="Nilai")
+    f = px.line(long, x="Periode", y="Nilai", color="Nama_Produk", markers=granularitas != "Harian",
+                color_discrete_sequence=PALET_PRODUK, title=f"Tren Penjualan Produk ({granularitas.lower()}, {metrik.lower()})")
+    pre = "Rp" if metrik == "Omzet" else ""
+    f.update_traces(line=dict(width=2.8), marker=dict(size=7),
+                    hovertemplate="%{fullData.name}<br>%{x|%d %b %Y}<br>" + metrik + ": " + pre + "%{y:,.0f}<extra></extra>")
+    f.update_xaxes(title="")
+    f.update_yaxes(title="Unit terjual" if metrik == "Unit" else "Omzet",
+                   **({} if metrik == "Unit" else dict(tickprefix="Rp", tickformat=",.0f")))
+    return style_fig(f, height=420)
+
+
+def kategori_gabungan(k):
+    f = make_subplots(specs=[[{"secondary_y": True}]])
+    f.add_bar(x=k["Kategori"], y=k["Omzet"], name="Omzet", marker_color=[WARNA_KATEGORI.get(x, P["muted"]) for x in k["Kategori"]],
+              customdata=k[["Kontribusi", "Jumlah_Produk"]],
+              hovertemplate="%{x}<br>Omzet: Rp%{y:,.0f}<br>Kontribusi: %{customdata[0]:.1f}%<br>%{customdata[1]} produk<extra></extra>")
+    f.add_trace(go.Scatter(x=k["Kategori"], y=k["Unit"], name="Unit terjual (sumbu kanan)", mode="lines+markers",
+                           line=dict(color=P["teal"], width=2.8), marker=dict(size=10, color=P["teal"], line=dict(color="#FFFFFF", width=1.5)),
+                           hovertemplate="%{x}<br>Unit: %{y:,.0f}<extra></extra>"), secondary_y=True)
+    f.update_layout(title="Omzet dan Unit Terjual per Kategori")
+    f.update_yaxes(tickprefix="Rp", tickformat=",.0f", secondary_y=False, rangemode="tozero")
+    f.update_yaxes(title="Unit", tickformat=",.0f", secondary_y=True, showgrid=False, rangemode="tozero", tickmode="auto")
+    return style_fig(f, height=420)
+
+
+def sebaran_kategori(p, urut):
+    t = p[p["Unit"] > 0]
+    f = px.box(t, x="Kategori", y="Unit", color="Kategori", color_discrete_map=WARNA_KATEGORI, points="all",
+               hover_name="Nama_Produk", hover_data={"Kategori": False, "Unit": ":,", "Omzet": ":,.0f"},
+               category_orders={"Kategori": urut}, title="Sebaran Unit Terjual antarproduk dalam Kategori")
+    f.update_traces(marker=dict(size=7, opacity=0.85))
+    f.update_xaxes(title="")
+    f.update_yaxes(title="Unit terjual per produk")
+    return style_fig(f, height=420, legend=False)
+
+
+WARNA_KERAMAIAN = {"Ramai": P["amber"], "Normal": P["espresso"], "Sepi": P["sand"]}
+
+
+def proyeksi_omzet(df_p, interval=True, height=300):
+    """Proyeksi omzet harian: garis tengah, pita min-maks, titik berwarna menurut keramaian."""
+    x = pd.to_datetime(df_p["tanggal"])
+    f = go.Figure()
+    if interval and {"omzet_bawah", "omzet_atas"} <= set(df_p.columns):
+        f.add_trace(go.Scatter(x=x, y=df_p["omzet_atas"], mode="lines", line=dict(width=0), showlegend=False,
+                               hovertemplate="Maks: Rp%{y:,.0f}<extra></extra>"))
+        f.add_trace(go.Scatter(x=x, y=df_p["omzet_bawah"], mode="lines", line=dict(width=0), fill="tonexty",
+                               fillcolor="rgba(194,112,46,.18)", name="Rentang min–maks",
+                               hovertemplate="Min: Rp%{y:,.0f}<extra></extra>"))
+    f.add_trace(go.Scatter(x=x, y=df_p["omzet_prediksi"], mode="lines", name="Proyeksi omzet",
+                           line=dict(color=P["espresso"], width=3),
+                           hovertemplate="Proyeksi: Rp%{y:,.0f}<extra></extra>"))
+    if "kategori_keramaian" in df_p.columns:
+        for status, warna in WARNA_KERAMAIAN.items():
+            d = df_p["kategori_keramaian"] == status
+            if d.any():
+                f.add_trace(go.Scatter(x=x[d], y=df_p.loc[d, "omzet_prediksi"], mode="markers", name=status,
+                                       marker=dict(size=10, color=warna, line=dict(color="#FFFFFF", width=2)),
+                                       hoverinfo="skip"))
+    f.update_layout(hovermode="x unified")
+    f.update_xaxes(tickformat="%d %b")
+    f.update_yaxes(**RP_TICK, rangemode="tozero")
+    f = style_fig(f, height=height)
+    f.update_layout(title_text="", margin=dict(t=40, b=8, l=8, r=8))
+    return f
