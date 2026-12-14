@@ -490,7 +490,7 @@ def halaman_overview():
     top5 = menu.head(5).copy()
     if "Jumlah" not in top5.columns and "Unit" in top5.columns:
         top5["Jumlah"] = top5["Unit"]
-    kol_top5 = [c for c in ["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"] if c in top5.columns]
+    kol_top5 = [col for col in ["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"] if col in top5.columns]
     top5 = top5[kol_top5].rename(
         columns={
             "Nama_Produk": "Nama Menu",
@@ -578,12 +578,19 @@ def halaman_overview():
         st.warning(p_warn)
 
     df_p = ke_tabel(hasil)
+    rentang_pred = f"{df_p['tanggal'].iloc[0]} s.d. {df_p['tanggal'].iloc[-1]}"
+    prediction_banner(
+        rentang_teks=rentang_pred,
+        jml_hari=int(jml_hari),
+        data_terakhir=str(meta.get("data_terakhir", "")),
+    )
+
     p1, p2, p3 = st.columns(3)
     with p1:
         kpi_card(
             "Prediksi Omzet",
             mt.rp(df_p["omzet_prediksi"].sum()),
-            f"Rentang {df_p['tanggal'].iloc[0]} s.d. {df_p['tanggal'].iloc[-1]}",
+            f"Rentang {rentang_pred}",
             "banknote",
             "caramel",
         )
