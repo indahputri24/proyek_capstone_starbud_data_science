@@ -1,1571 +1,1117 @@
-import base64
 import html
-import math
-from datetime import date
-
-import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
-from prediksi import ke_tabel, muat_artefak, prediksi_harian
 
-import akses
-import charts as ch
-import cleaning
-import db
-import metrics as mt
-from data_loader import BASE, NAMA_BULAN, siapkan_penjualan
-from theme import (
-    PALETTE,
-    WARNA_URUT,
-    apply_theme,
-    chip,
-    header_html,
-    insight,
-    insight_card,
-    kartu_rincian,
-    kpi_card,
-    langkah,
-    ov_kpi_card,
-    section,
-    style_fig,
-    tabel_hidup,
-)
-
-_ICON = BASE / "assets" / "icon.svg"
-_LOGO = BASE / "assets" / "logo.svg"
-st.set_page_config(
-    page_title="Dashboard Analitik | Starbud",
-    page_icon=str(_ICON) if _ICON.exists() else "☕",
-    layout="wide",
-    initial_sidebar_state="collapsed",
-)
-apply_theme()
-_card_n = 0
-
-PLOT_CONFIG = {"displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
-NAMA_BULAN_PANJANG = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-]
-JUDUL = "Dashboard Analitik"
-DESKRIPSI = ""
-HALAMAN = [
-    ("Overview", ":material/dashboard:"),
-    ("Penjualan", ":material/monitoring:"),
-    ("Produk", ":material/local_cafe:"),
-    ("Detail Data", ":material/table_rows:"),
-    ("Unggah Data", ":material/upload_file:"),
-]
-NAMA_HAL = [h[0] for h in HALAMAN]
-LANGKAH = ["Pilih file", "Periksa", "Konfirmasi", "Hasil"]
-
-st.markdown(
-    """
-    <style>
-    footer,
-    [data-testid="stStatusWidget"],
-    .stDeployButton,
-    a[href*="streamlit.io"] {
-        display: none !important;
-    }
-
-    button[title="View fullscreen"],
-    button[aria-label="View fullscreen"],
-    [data-testid="stElementToolbarButton"][title*="fullscreen" i],
-    [data-testid="StyledFullScreenButton"] {
-        display: none !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+PALETTE = {
+    "espresso": "#3B2416",
+    "coffee": "#2A1B14",
+    "latte": "#7A4E33",
+    "cream": "#F6F2EC",
+    "white": "#FFFFFF",
+    "beige": "#EFE8DE",
+    "sand": "#CDB08C",
+    "amber": "#C2702E",
+    "gold": "#E3A72F",
+    "teal": "#2F7D6B",
+    "danger": "#C2412D",
+    "muted": "#6B5B4E",
+    "ink": "#2A1B14",
+    "line": "#E8DFD3",
+    "text2": "#5A4A3E",
+}
+# Nama lama yang masih dipakai app.py dipetakan ke palet baru, supaya tidak ada KeyError.
+PALETTE.update({
+    "primary": PALETTE["espresso"], "dark": PALETTE["coffee"], "text": PALETTE["ink"],
+    "accent": PALETTE["amber"], "secondary": PALETTE["gold"], "sage": PALETTE["teal"],
+    "caramel": PALETTE["amber"], "ivory": PALETTE["cream"], "brown": PALETTE["espresso"],
+    "success": PALETTE["teal"], "warning": PALETTE["gold"], "red": PALETTE["danger"],
+    "border": PALETTE["line"], "background": PALETTE["cream"], "bg": PALETTE["cream"],
+})
 
 
-def tgl_id(ts) -> str:
-    return f"{ts.day} {NAMA_BULAN[ts.month]} {ts.year}"
+class _Palet(dict):
+    """Kunci warna yang tidak dikenal jatuh ke espresso, bukan menghentikan halaman."""
+
+    def __missing__(self, kunci):
+        return self["espresso"]
 
 
-ADMIN = akses.pastikan_admin()
+PALETTE = _Palet(PALETTE)
+# Urutan warna untuk grafik komposisi: tiap irisan beda rona.
+WARNA_URUT = ["#3B2416", "#C2702E", "#2F7D6B", "#E3A72F", "#4E6E8E", "#8A4B6B", "#7A4E33", "#CDB08C"]
+# Tiap kategori punya rona berbeda (bukan sesama cokelat) supaya langsung terbedakan di grafik.
+WARNA_KATEGORI = {"Kopi": "#3B2416", "Makanan": "#C2702E", "Teh": "#2F7D6B", "Milo": "#4E6E8E", "Jeruk": "#E3A72F"}
+WARNA_TIPE_HARI = {"Hari Kerja": "#3B2416", "Akhir Pekan": "#C2702E"}
+
+TONE = {
+    "brown": ("#3B2416", "#F1E8DD"),
+    "caramel": ("#C2702E", "#FBEBDC"),
+    "sage": ("#2F7D6B", "#E3F1EC"),
+    "red": ("#C2412D", "#FBE6E1"),
+    "amber": ("#B98312", "#FBF0D4"),
+    "teal": ("#2F7D6B", "#E3F1EC"),
+}
+
+_P = {
+    "banknote": "M2 6h20v12H2z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M6 12h.01|M18 12h.01",
+    "receipt": "M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z|M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8|M12 17.5v-11",
+    "bag": "M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z|M3 6h18|M16 10a4 4 0 0 1-8 0",
+    "trend": "M22 7l-8.5 8.5-5-5L2 17|M16 7h6v6",
+    "calendar": "M8 2v4|M16 2v4|M3 10h18|M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+    "alert": "M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z|M12 9v4|M12 17h.01",
+    "xcircle": "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z|M15 9l-6 6|M9 9l6 6",
+    "shield": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z|M9 12l2 2 4-4",
+    "layers": "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z|M22 17.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65|M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65",
+    "trash": "M3 6h18|M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+    "bulb": "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5|M9 18h6|M10 22h4",
+    "trophy": "M6 9H4.5a2.5 2.5 0 0 1 0-5H6|M18 9h1.5a2.5 2.5 0 0 0 0-5H18|M4 22h16|M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22|M14 14.66V17c0 .55-.47.98-.97 1.21C16.15 18.75 17 20.24 17 22|M18 2H6v7a6 6 0 0 0 12 0V2z",
+    "pie": "M21.21 15.89A10 10 0 1 1 8 2.83|M22 12A10 10 0 0 0 12 2v10z",
+    "clock": "M12 6v6l4 2|M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
+    "down": "M12 5v14|M19 12l-7 7-7-7",
+    "cup": "M10 2v2|M14 2v2|M6 2v2|M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1",
+}
 
 
-@st.cache_resource
-def ambil_artefak_prediksi(artefak_dir: str):
-    return muat_artefak(artefak_dir)
-
-
-def _path_artefak_prediksi() -> str | None:
-    for nama_folder in ("artefak_model_starbud", "artefak"):
-        lokal = BASE / nama_folder
-        if (lokal / "metadata_model.json").exists():
-            return str(lokal)
-        induk = BASE.parent / nama_folder
-        if (induk / "metadata_model.json").exists():
-            return str(induk)
-    return None
-
-
-def _donut_komposisi(df_komp: pd.DataFrame, kolom_label: str, pusat_teks: str, tinggi: int = 225):
-    warna_list = (WARNA_URUT * (len(df_komp) // len(WARNA_URUT) + 1))[: max(len(df_komp), 1)]
-    fig = go.Figure(
-        data=[
-            go.Pie(
-                labels=df_komp[kolom_label],
-                values=df_komp["Omzet"],
-                hole=0.62,
-                marker=dict(colors=warna_list[: len(df_komp)], line=dict(color="#FFFEFC", width=2.5)),
-                textinfo="none",
-                hovertemplate="<b>%{label}</b><br>Omzet: Rp %{value:,.0f}<br>Porsi: %{percent}<extra></extra>",
-            )
-        ]
-    )
-    fig = style_fig(fig, height=tinggi, legend=False)
-    fig.update_layout(
-        title_text="",
-        margin=dict(l=6, r=6, t=10, b=10),
-        annotations=[
-            dict(
-                text=f"<b>{html.escape(pusat_teks)}</b><br><span style='font-size:10px;color:#8C8178'>Omzet</span>",
-                x=0.5,
-                y=0.5,
-                font=dict(size=13, color=PALETTE["ink"], family="Inter, -apple-system, BlinkMacSystemFont, sans-serif"),
-                showarrow=False,
-            )
-        ],
-    )
-    return fig
-
-
-def _simulasi_prediksi_empiris(df_sumber: pd.DataFrame, mulai_dt: pd.Timestamp, hari: int, sertakan_menu: bool):
-    harian_hist = mt.harian(df_sumber).sort_values("Tanggal").copy()
-    harian_hist["dow"] = pd.to_datetime(harian_hist["Tanggal"]).dt.dayofweek
-    avg_omzet = float(harian_hist["Omzet"].mean()) if not harian_hist.empty else 0.0
-    avg_trx = float(harian_hist["Transaksi"].mean()) if not harian_hist.empty else 0.0
-    avg_unit = float(harian_hist["Unit"].mean()) if not harian_hist.empty else 0.0
-    std_omzet = float(harian_hist["Omzet"].std(ddof=0)) if len(harian_hist) > 1 else avg_omzet * 0.12
-
-    dow_factor = {}
-    if avg_omzet > 0:
-        for dow, grp in harian_hist.groupby("dow"):
-            dow_factor[int(dow)] = float(grp["Omzet"].mean()) / avg_omzet
-
-    porsi_menu = mt.ringkasan_produk(df_sumber)
-    total_unit_hist = max(float(porsi_menu["Unit"].sum()), 1.0)
-    porsi_menu["rasio"] = porsi_menu["Unit"] / total_unit_hist
-
-    batas_ramai = float(harian_hist["Omzet"].quantile(0.75)) if len(harian_hist) >= 4 else avg_omzet * 1.1
-
-    rows = []
-    for i in range(int(hari)):
-        tgl = mulai_dt + pd.Timedelta(days=i)
-        f_hari = dow_factor.get(int(tgl.dayofweek), 1.0)
-        omzet_p = max(0.0, round((avg_omzet * f_hari) / 1000.0) * 1000.0)
-        trx_p = max(1, int(round(avg_trx * f_hari)))
-        unit_p = max(1, int(round(avg_unit * f_hari)))
-        margin = max(std_omzet * 0.75, omzet_p * 0.1)
-
-        daftar_menu = []
-        if sertakan_menu and not porsi_menu.empty:
-            for m_row in porsi_menu.itertuples():
-                est_unit = round(unit_p * float(m_row.rasio), 2)
-                par_stok = int(math.ceil(max(1.0, est_unit) * 1.15))
-                daftar_menu.append(
-                    {
-                        "menu": m_row.Nama_Produk,
-                        "prediksi_unit": est_unit,
-                        "porsi_siap": par_stok,
-                    }
-                )
-
-        rows.append(
-            {
-                "tanggal": tgl.strftime("%Y-%m-%d"),
-                "omzet_bawah": int(round(max(0.0, omzet_p - margin) / 1000.0) * 1000.0),
-                "omzet_prediksi": int(omzet_p),
-                "omzet_atas": int(round((omzet_p + margin) / 1000.0) * 1000.0),
-                "transaksi_prediksi": trx_p,
-                "unit_prediksi": unit_p,
-                "kategori_keramaian": "Ramai" if omzet_p >= batas_ramai else "Tidak ramai",
-                "menu": daftar_menu,
-            }
-        )
-
-    df_out = pd.DataFrame([{k: v for k, v in r.items() if k != "menu"} for r in rows])
-    return {"data": rows, "meta": {"peringatan": ["Menggunakan fallback historis karena artefak model tidak dimuat."]}}, df_out
-
-
-@st.cache_data(ttl=300, show_spinner="Memuat data...")
-def _muat():
-    raw = db.muat_transaksi(db.get_engine())
-    return raw if raw.empty else siapkan_penjualan(raw)
-
-
-def _logo_uri():
-    if not _LOGO.exists():
-        return None
-    return "data:image/svg+xml;base64," + base64.b64encode(_LOGO.read_bytes()).decode()
-
-
-def render_header(status=None):
-    meta = [chip(status, "alert")] if status else []
-    with st.container(key="header"):
-        st.markdown(header_html(JUDUL, DESKRIPSI, meta, _logo_uri()), unsafe_allow_html=True)
-
-
-def get_data():
-    try:
-        return _muat()
-    except db.KonfigurasiError as e:
-        render_header(status="Database belum dikonfigurasi")
-        st.error(str(e))
-        st.stop()
-    except Exception as e:
-        render_header(status="Database tidak terhubung")
-        st.error(f"Gagal memuat data ({type(e).__name__}). Periksa SUPABASE_DB_URL dan jaringan.")
-        for t in db.diagnosa_url(db.secret("SUPABASE_DB_URL")):
-            st.warning(t)
-        st.stop()
-
-
-_KOLOM_PIL = {"kategori", "metode pembayaran", "tipe pesanan", "mode", "status"}
-
-
-def _tabel_unggah(data, tinggi=320):
-    """Tabel halaman Unggah Data dengan tampilan yang sama seperti tabel lain."""
-    d = data.rename(columns=lambda c: str(c).replace("_", " "))
-    tabel_hidup(
-        d,
-        rupiah=[c for c in d.columns if c.endswith(" Rp") and str(d[c].dtype)[:1] in "iuf"],
-        pil=[c for c in d.columns if c.lower() in _KOLOM_PIL],
-        tinggi=tinggi,
+def icon(nama: str, size: int = 20) -> str:
+    paths = "".join(f'<path d="{d}"/>' for d in _P[nama].split("|"))
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+        f'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{paths}</svg>'
     )
 
 
-def _ringkasan_cleaning(prev):
-    lap, kls, mode = prev["lap"], prev["kls"], prev["mode"]
-    st.markdown("##### Hasil pemrosesan")
-    c = st.columns(5)
-    c[0].metric("Baris awal", mt.angka(lap.n_awal))
-    c[1].metric("Baris bersih", mt.angka(lap.n_akhir))
-    c[2].metric("Duplikat file", mt.angka(lap.n_duplikat))
-    c[3].metric("Diperbaiki", mt.angka(lap.n_diperbaiki))
-    c[4].metric("Ditolak", mt.angka(lap.n_ditolak))
-    for g in lap.galat:
-        st.error(g)
-    for w in lap.peringatan:
-        st.warning(w)
-    if lap.perbaikan:
-        with st.expander("Perbaikan otomatis", expanded=True):
-            _tabel_unggah(pd.DataFrame({"Jenis perbaikan": list(lap.perbaikan), "Jumlah baris": list(lap.perbaikan.values())}))
-    if lap.alasan_tolak:
-        with st.expander("Baris ditolak", expanded=True):
-            _tabel_unggah(pd.DataFrame({"Alasan": list(lap.alasan_tolak), "Jumlah baris": list(lap.alasan_tolak.values())}))
-            if len(lap.ditolak):
-                st.caption(f"Contoh baris ditolak (maks. {cleaning.MAKS_BARIS_DITOLAK_TAMPIL})")
-                _tabel_unggah(lap.ditolak.head(cleaning.MAKS_BARIS_DITOLAK_TAMPIL), tinggi=300)
-                st.download_button(
-                    "Unduh baris ditolak (CSV)",
-                    lap.ditolak.to_csv(index=False).encode("utf-8"),
-                    file_name=f"ditolak_{str(prev['periode']).replace(' ', '_')}.csv",
-                    mime="text/csv",
-                    key="d_tolak",
-                )
-    if kls:
-        st.markdown("##### Perbandingan data tersimpan")
-        c = st.columns(3)
-        c[0].metric("Baris baru", mt.angka(kls["baru"]))
-        c[1].metric("Identik", mt.angka(kls["sama"]))
-        c[2].metric("Nilai berbeda", mt.angka(kls["berbeda"]))
-        if kls["berbeda"] and mode == "tambah":
-            st.warning(f"{kls['berbeda']} baris berbeda nilai dilewati pada mode Tambah data baru.")
-        if kls["berbeda"] and mode == "koreksi":
-            st.info(f"{kls['berbeda']} baris akan diperbarui pada mode Koreksi data sebelumnya.")
-        if not kls["baru"] and not (mode == "koreksi" and kls["berbeda"]):
-            st.info("Tidak ada baris baru.")
-    if lap.valid:
-        with st.expander("Pratinjau data bersih (20 baris)"):
-            _tabel_unggah(prev["bersih"].head(20), tinggi=420)
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --ivory: #F6F2EC; --espresso: #3B2416; --coffee: #2A1B14; --caramel: #C2702E; --sage: #2F7D6B; --latte: #7A4E33;
+  --white: #FFFFFF; --line: #E8DFD3; --line-strong: #D6C5B0; --muted: #6B5B4E; --field: #FFFFFF;
+  --text2: #5A4A3E; --up: #1F6B58; --up-bg: #E3F1EC; --down: #A8321F; --down-bg: #FBE6E1;
+  --r: 16px; --r-sm: 10px;
+  --shadow: 0 1px 2px rgba(53,39,31,.05), 0 10px 26px rgba(53,39,31,.14);
+  --shadow-up: 0 2px 6px rgba(53,39,31,.07), 0 18px 34px rgba(53,39,31,.20);
+  --ease: cubic-bezier(.22,.8,.3,1);
+}
+
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
+.stApp p, .stApp label, .stApp li, .stApp div,
+.stApp span:not([translate="no"]):not([data-testid="stIconMaterial"]):not([class*="material"]),
+.stApp button, .stApp input, .stApp textarea, .stApp select,
+.stApp [data-baseweb="tab"], .stApp [data-testid="stMarkdownContainer"],
+[data-testid="stDataFrame"], [data-testid="stTable"], [data-testid="stMetric"],
+div[role="dialog"], div[role="dialog"] p, div[role="dialog"] label, div[role="dialog"] button,
+div[role="dialog"] h1, div[role="dialog"] h2, div[role="dialog"] h3, div[role="dialog"] h4, div[role="dialog"] h5,
+[data-baseweb="popover"], [data-baseweb="menu"], [data-baseweb="tag"],
+.sb-head, .kpi, .icard, .callout, .sec, .stp, .sb-chip, .hasil, .ov-kpi {
+  font-family: var(--font) !important;
+}
+
+.stApp, .stApp p, .stApp li, .sb-desc, .sec-sub, .kpi-sub, .icard-d, .callout, .hasil-d,
+[data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] {
+  font-weight: 400;
+  line-height: 1.6;
+}
+.stApp { background: var(--ivory); color: var(--espresso); font-size: 15px; }
+
+.stApp label, [data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label,
+.stApp button, .stApp input, .stApp textarea, .stApp select,
+.stApp [data-baseweb="tab"], [data-baseweb="popover"] li, [data-baseweb="menu"] li, [data-baseweb="tag"],
+.sb-chip, .stp, [data-testid="stDataFrame"] th, [data-testid="stDataFrame"] td, [data-testid="stTable"] th, [data-testid="stTable"] td {
+  font-weight: 500;
+  line-height: 1.5;
+}
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label {
+  font-size: .84rem !important;
+  color: #6E5F52 !important;
+}
+
+[data-testid="stHorizontalBlock"] {
+  align-items: stretch !important;
+}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+  display: flex !important;
+  flex-direction: column !important;
+}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > [data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > div > [data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] [data-testid="stElementContainer"],
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] [data-testid="stMarkdownContainer"] {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.sec { margin: 26px 0 12px; }
+.sec.big { margin: 18px 0 16px; }
+.sec-sub { font-size: .9rem; color: #6E5F52; margin-top: 4px; line-height: 1.55; }
+.sec.big .sec-sub { font-size: .95rem; margin-top: 6px; }
+.sec-eye {
+  display: flex; align-items: center; gap: 10px;
+  font-size: .75rem; font-weight: 500; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--latte); margin-bottom: 6px; line-height: 1.3;
+}
+.sec-eye::before { content: ""; width: 20px; height: 1.5px; background: var(--caramel); flex: none; }
+.sec-title {
+  display: flex; align-items: center;
+  font-size: 1.15rem; font-weight: 600; color: var(--coffee);
+  letter-spacing: .005em; line-height: 1.35;
+}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"],
+[data-testid="collapsedControl"] { display: none !important; }
+header[data-testid="stHeader"] { background: transparent; }
+footer { visibility: hidden; }
+[data-testid="stMainBlockContainer"], .block-container { max-width: 1280px; padding: 2.3rem 2rem 4rem; overflow-x: clip; }
+::selection { background: #E9D3BC; color: var(--coffee); }
+
+.st-key-header { position: relative; overflow: hidden; border-radius: 18px; padding: 24px 30px; margin-bottom: 16px;
+  background: #2B1E17; border: 1px solid #4A3528; box-shadow: var(--shadow); }
+.st-key-header::before { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 85% 20%, rgba(185,130,85,.22), transparent 55%),
+              linear-gradient(180deg, rgba(255,252,247,.03) 0%, rgba(20,13,9,.28) 100%); pointer-events: none; }
+.st-key-header [data-testid="stHorizontalBlock"] { position: relative; z-index: 1; align-items: center; }
+.sb-brand { display: flex; align-items: center; gap: 9px; font-size: .78rem; font-weight: 500; letter-spacing: .13em;
+  text-transform: uppercase; color: #D8B48E; line-height: 1.3; }
+.sb-brand .mk { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px;
+  background: rgba(185,130,85,.2); border: 1px solid rgba(216,180,142,.28); color: #E8BF96; }
+.sb-brand .dot { width: 3px; height: 3px; border-radius: 50%; background: #9C7E62; }
+
+.sb-title { font-size: 2.15rem; font-weight: 700; line-height: 1.16; letter-spacing: .002em; margin: 10px 0 8px; color: #FFFCF7; }
+.sb-desc { color: #D7C7B5; font-size: .95rem; max-width: 650px; line-height: 1.6; font-weight: 400; margin: 0; }
+.sb-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.sb-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 12px;
+  font-size: .82rem; font-weight: 500; line-height: 1.35;
+  background: rgba(255,252,247,.08); color: #EADFCF; border: 1px solid rgba(255,252,247,.14); }
+.sb-chip svg { color: #D6A67A; }
+.sb-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.st-key-btn_unggah button { background: var(--caramel) !important; border: 0 !important; border-radius: 10px !important;
+  padding: .72rem 1.2rem !important; box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .2s var(--ease), box-shadow .2s, background .2s; }
+.st-key-btn_unggah button, .st-key-btn_unggah button p, .st-key-btn_unggah button span { color: #241812 !important; font-weight: 500 !important; font-size: .9rem !important; }
+.st-key-btn_unggah button:hover { background: #C99467 !important; transform: translateY(-2px); box-shadow: 0 14px 26px rgba(0,0,0,.45); }
+.st-key-btn_unggah button:active { transform: translateY(0) scale(.98); }
+
+.st-key-navbar { position: sticky; top: .6rem; z-index: 60; margin: 4px 0 14px; }
+.st-key-navbar [data-testid="stHorizontalBlock"] { display: inline-flex !important; width: auto !important; flex-wrap: nowrap !important; gap: 4px !important;
+  padding: 5px; border-radius: 999px; background: rgba(255,252,247,.94); border: 1px solid var(--line);
+  box-shadow: var(--shadow); backdrop-filter: blur(8px); }
+.st-key-navbar [data-testid="stColumn"] { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+.st-key-navbar button { border: 0 !important; background: transparent !important; color: var(--muted) !important; border-radius: 999px !important;
+  padding: .52rem 1.15rem !important; font-weight: 500 !important; font-size: .9rem !important; white-space: nowrap;
+  transition: background .25s var(--ease), color .25s, box-shadow .25s, transform .15s; }
+.st-key-navbar button p { color: inherit !important; font-weight: 500 !important; font-size: .9rem !important; }
+.st-key-navbar button:hover { background: #EFE5D6 !important; color: var(--espresso) !important; }
+.st-key-navbar button:active { transform: scale(.97); }
+[class*="st-key-navon_"] button { background: var(--espresso) !important; color: #FFFCF7 !important; font-weight: 500 !important;
+  box-shadow: 0 6px 14px rgba(73,51,38,.45) !important; }
+[class*="st-key-navon_"] button p { font-weight: 500 !important; }
+[class*="st-key-navon_"] button:hover { background: var(--coffee) !important; color: #FFFCF7 !important; }
+
+@keyframes sbInRA { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes sbInRB { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes sbInLA { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+@keyframes sbInLB { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+@keyframes sbInFA { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sbInFB { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.st-key-pg_r_a { animation: sbInRA .38s var(--ease) backwards; }
+.st-key-pg_r_b { animation: sbInRB .38s var(--ease) backwards; }
+.st-key-pg_l_a { animation: sbInLA .38s var(--ease) backwards; }
+.st-key-pg_l_b { animation: sbInLB .38s var(--ease) backwards; }
+.st-key-pg_f_a { animation: sbInFA .45s var(--ease) backwards; }
+.st-key-pg_f_b { animation: sbInFB .45s var(--ease) backwards; }
+@media (prefers-reduced-motion: reduce) { [class*="st-key-pg_"] { animation: none !important; } }
+
+[class*="st-key-card_"] {
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 20px 22px !important; box-shadow: var(--shadow); margin-bottom: 10px;
+  height: 100% !important; display: flex !important; flex-direction: column !important;
+  justify-content: space-between !important;
+  transition: box-shadow .25s var(--ease), border-color .25s;
+}
+[class*="st-key-card_"] > [data-testid="stVerticalBlock"] {
+  flex: 1 1 auto !important;
+  justify-content: space-between !important;
+  gap: 0.85rem !important;
+}
+[class*="st-key-card_"] [data-testid="stPlotlyChart"] { margin: 0 !important; }
+[class*="st-key-card_"]:hover { box-shadow: var(--shadow-up); border-color: var(--line-strong); }
+
+.kpi {
+  position: relative; overflow: visible; display: flex; flex-direction: column; justify-content: space-between;
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 20px 22px; width: 100%; height: 100%; min-height: 154px; box-shadow: var(--shadow);
+  transition: transform .25s var(--ease), box-shadow .25s;
+}
+.kpi::before { content: ""; position: absolute; left: 0; top: 20px; bottom: 20px; width: 3px; border-radius: 0 2px 2px 0; background: var(--c); }
+.kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
+.kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.kpi-lbl { font-size: .78rem; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; color: #6E5F52; line-height: 1.35; }
+.kpi-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; color: var(--c); background: var(--bg); }
+
+.kpi-val { font-weight: 700; font-size: 2rem; color: var(--coffee); letter-spacing: .002em; line-height: 1.18; margin-top: 14px;
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.kpi.txt .kpi-val { font-size: 1.32rem; font-weight: 600; line-height: 1.3; letter-spacing: .002em; }
+.kpi-sub { font-size: .86rem; font-weight: 400; color: #6E5F52; margin-top: 8px; line-height: 1.45; }
+.kpi.featured { background: #2B1E17; border-color: #4A3528; }
+.kpi.featured::before { background: var(--caramel); }
+.kpi.featured .kpi-lbl { color: #D8B48E; } .kpi.featured .kpi-sub { color: #D4C3B0; }
+.kpi.featured .kpi-val { color: #FFFCF7; font-size: 2.3rem; font-weight: 700; }
+.kpi.featured.txt .kpi-val { font-size: 1.65rem; font-weight: 600; }
+.kpi.featured .kpi-ico { background: rgba(185,130,85,.22); color: #E8BF96; }
+
+.ov-kpi {
+  position: relative; overflow: visible; z-index: 2; background: var(--white); border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 20px; width: 100%; height: 100%; min-height: 158px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: var(--shadow); transition: transform .2s var(--ease), box-shadow .2s;
+}
+.ov-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); z-index: 30; }
+.ov-kpi::before {
+  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3.5px;
+  border-radius: 0 4px 4px 0; background: var(--accent);
+}
+.ov-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; z-index: 40; }
+.ov-kpi-title { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #7A6C61; }
+.ov-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 999px; background: #EFE6DA; color: #5C3A21; font-size: 10px; font-weight: 700; cursor: help; z-index: 50; }
+.ov-tip-box {
+  visibility: hidden; opacity: 0; position: fixed; top: auto; left: auto;
+  width: 225px; background: #3B2313; color: #FAF7F2; font-size: .74rem; font-weight: 400; line-height: 1.45;
+  padding: 9px 11px; border-radius: 10px; box-shadow: 0 12px 28px rgba(36,24,18,.35); z-index: 9999; pointer-events: none;
+  text-transform: none; letter-spacing: normal; transition: opacity .15s ease;
+}
+.ov-tip:hover .ov-tip-box {
+  visibility: visible; opacity: 1;
+  transform: translate(-24px, 24px);
+}
+.ov-kpi-val { font-size: 1.5rem; font-weight: 700; color: #3B2313; line-height: 1.22; margin: 10px 0 4px; overflow-wrap: anywhere; }
+.ov-kpi-val.sm { font-size: 1.18rem; }
+.ov-kpi-sub { font-size: .8rem; font-weight: 500; color: #7A6C61; }
+.ov-kpi-foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid #EFE6DA; display: flex; justify-content: space-between; gap: 8px; font-size: .76rem; color: #7A6C61; }
+.ov-kpi-foot b { color: #3B2313; font-weight: 600; text-align: right; }
+
+.ov-mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; margin-bottom: 6px; }
+.ov-mini-box {
+  background: #FAF7F2; border: 1px solid #EAE2D6; border-radius: 12px; padding: 11px 12px;
+  display: flex; flex-direction: column; justify-content: space-between; min-height: 82px;
+}
+.ov-mini-top { display: flex; justify-content: space-between; align-items: center; font-size: .76rem; font-weight: 600; color: #3B2313; }
+.ov-mini-pct { color: #C88A55; font-weight: 700; }
+.ov-mini-val { font-size: .82rem; font-weight: 600; color: #5C3A21; margin-top: 4px; }
+.ov-mini-sub { font-size: .71rem; color: #7A6C61; margin-top: 2px; }
+
+.icard {
+  display: flex; gap: 14px; align-items: flex-start; background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 18px 20px; width: 100%; height: 100%; min-height: 112px; box-shadow: var(--shadow);
+  transition: transform .25s var(--ease), box-shadow .25s;
+}
+.icard:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
+.icard-ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none; color: var(--c); background: var(--bg); }
+.icard-t { font-size: .75rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #6E5F52; line-height: 1.35; }
+.icard-b { font-size: 1.12rem; font-weight: 600; color: var(--coffee); line-height: 1.3; margin-top: 4px; }
+.icard-d { font-size: .85rem; font-weight: 400; color: #6E5F52; margin-top: 4px; line-height: 1.45; }
+
+.callout {
+  display: flex; gap: 10px; align-items: center; background: #F8F0E2; border: 1px solid #EBDDC6; border-left: 3px solid var(--caramel);
+  border-radius: 10px; padding: 12px 16px; font-size: .9rem; font-weight: 400; color: var(--espresso); line-height: 1.5; margin: 10px 0 20px;
+}
+.callout svg { color: var(--caramel); flex: none; }
+.callout b { color: var(--coffee); font-weight: 500; }
+
+[data-baseweb="select"] > div,
+[data-baseweb="input"] > div,
+[data-baseweb="base-input"],
+[data-testid="stDateInput"] [data-baseweb="input"] {
+  background: #FFFDF9 !important;
+  border: 1px solid #DFD2C2 !important;
+  border-radius: var(--r-sm) !important;
+  color: var(--coffee) !important;
+  font-size: .9rem !important;
+  font-weight: 500 !important;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+[data-baseweb="select"] > div:hover,
+[data-baseweb="input"] > div:hover {
+  background: #FFFFFF !important;
+  border-color: #C9B296 !important;
+}
+[data-baseweb="select"] > div:focus-within,
+[data-baseweb="input"] > div:focus-within {
+  background: #FFFFFF !important;
+  border-color: var(--caramel) !important;
+  box-shadow: 0 0 0 3px rgba(185,130,85,.18) !important;
+}
+[data-baseweb="select"] input,
+[data-baseweb="input"] input {
+  color: var(--coffee) !important;
+  background: transparent !important;
+}
+[data-baseweb="select"] input::placeholder,
+[data-baseweb="input"] input::placeholder {
+  color: #9A8A7B !important;
+  opacity: 1 !important;
+}
+[data-baseweb="select"] svg {
+  color: #7A5640 !important;
+}
+
+[data-baseweb="tag"], [data-tag] {
+  background: var(--espresso) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding-left: 10px !important;
+  box-shadow: 0 2px 6px rgba(59,36,22,.28);
+  transition: background .18s, transform .18s var(--ease);
+}
+[data-baseweb="tag"]:hover, [data-tag]:hover {
+  background: #A85A1F !important;
+  transform: translateY(-1px);
+}
+[data-baseweb="tag"], [data-baseweb="tag"] span, [data-tag], [data-tag] span, [data-tag] button {
+  color: #FFF8EE !important;
+  font-weight: 500 !important;
+  font-size: .82rem !important;
+}
+[data-baseweb="select"] [data-baseweb="tag"] svg, [data-baseweb="tag"] [role="presentation"] svg {
+  color: #F1C99B !important; fill: #F1C99B !important;
+}
+[data-baseweb="tag"] [role="presentation"]:hover svg { color: #FFFFFF !important; fill: #FFFFFF !important; }
+
+[data-baseweb="popover"],
+[data-baseweb="popover"] > div,
+[data-baseweb="menu"],
+[role="listbox"] {
+  background: #FFFDF9 !important;
+  color: var(--coffee) !important;
+  border: 1px solid #DFD2C2 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 14px 34px rgba(53,39,31,.16) !important;
+}
+[data-baseweb="menu"] li,
+[role="option"] {
+  background: #FFFDF9 !important;
+  color: var(--coffee) !important;
+  font-size: .9rem !important;
+  transition: background .15s ease;
+}
+[data-baseweb="menu"] li:hover,
+[role="option"]:hover {
+  background: #F4E9DA !important;
+  color: var(--coffee) !important;
+}
+[role="option"][aria-selected="true"] {
+  background: #F3D9BC !important;
+  color: var(--coffee) !important;
+  font-weight: 600 !important;
+  box-shadow: inset 4px 0 0 var(--caramel);
+}
+[data-baseweb="calendar"],
+[data-baseweb="calendar"] * {
+  background-color: #FFFDF9 !important;
+  color: var(--coffee) !important;
+}
+[data-baseweb="calendar"] [aria-selected="true"] {
+  background-color: var(--caramel) !important;
+  color: #FFFCF7 !important;
+}
+
+.stButton > button, .stDownloadButton > button { border-radius: var(--r-sm); font-weight: 500; font-size: .9rem;
+  border: 1px solid var(--line); background: var(--white); color: var(--espresso);
+  transition: transform .2s var(--ease), box-shadow .2s, border-color .2s, background .2s; }
+.stButton > button:hover, .stDownloadButton > button:hover { border-color: var(--caramel); background: #FBF4E9; transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(73,51,38,.32); color: var(--espresso); }
+.stButton > button:active, .stDownloadButton > button:active { transform: translateY(0) scale(.98); box-shadow: none; }
+.stButton > button[kind="primary"], [data-testid="stBaseButton-primary"] { background: var(--espresso); color: #FFFCF7; border-color: var(--espresso); font-weight: 500; }
+.stButton > button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover { background: var(--coffee); color: #FFFCF7; border-color: var(--coffee); }
+.stButton > button[kind="primary"] p { color: #FFFCF7; font-weight: 500; }
+button:disabled { opacity: .45 !important; transform: none !important; box-shadow: none !important; }
+[data-testid="stExpander"] { background: var(--white); border: 1px solid var(--line) !important; border-radius: var(--r) !important; box-shadow: var(--shadow); overflow: hidden; }
+[data-testid="stExpander"] summary { font-weight: 500; font-size: .95rem; padding: .75rem 1rem; background: #FFFDF9; }
+[data-testid="stExpander"] summary:hover { background: #FBF4E9; }
+.stTabs [data-baseweb="tab-list"] { gap: 8px; border-bottom: 1px solid var(--line-strong); }
+.stTabs [data-baseweb="tab"] { font-weight: 500; font-size: .92rem; color: #6E5F52; padding: .6rem 1rem; }
+.stTabs [aria-selected="true"] { color: var(--coffee); font-weight: 500; }
+.stTabs [data-baseweb="tab-highlight"] { background-color: var(--caramel) !important; height: 2px; border-radius: 2px; }
+[data-testid="stMetric"] { background: #F8F2E8; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+[data-testid="stMetricLabel"] p { font-size: .78rem !important; font-weight: 500 !important; letter-spacing: .06em; text-transform: uppercase; line-height: 1.35; }
+[data-testid="stMetricValue"] { font-weight: 600 !important; font-size: 1.45rem !important; color: var(--coffee); line-height: 1.25; }
+[data-testid="stAlert"] { border-radius: 12px; border: 1px solid var(--line); font-weight: 400; line-height: 1.55; }
+
+[data-testid="stDataFrame"] th, [data-testid="stTable"] th {
+  font-size: .86rem !important; font-weight: 500 !important; color: var(--coffee) !important; line-height: 1.45 !important;
+}
+[data-testid="stDataFrame"] td, [data-testid="stTable"] td {
+  font-size: .88rem !important; font-weight: 500 !important; color: var(--espresso) !important;
+  line-height: 1.5 !important; font-variant-numeric: tabular-nums;
+}
+
+div[role="dialog"] { background: var(--white) !important; border-radius: 20px !important; border: 1px solid var(--line-strong);
+  box-shadow: 0 36px 90px rgba(36,24,18,.48) !important; animation: sbPop .28s var(--ease); }
+div[role="dialog"] h2 { font-size: 1.55rem; font-weight: 600; color: var(--coffee); line-height: 1.25; }
+div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffee); line-height: 1.35; }
+@keyframes sbPop { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+[data-testid="stFileUploaderDropzone"] { background: #F8F2E8; border: 1.5px dashed #CDB79C; border-radius: 14px; padding: 22px; transition: background .2s, border-color .2s; }
+[data-testid="stFileUploaderDropzone"]:hover { background: #F4E9D8; border-color: var(--caramel); }
+.stp-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 14px; }
+.stp { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 500; color: #6E5F52; padding: 5px 12px 5px 6px;
+  border-radius: 999px; background: #F3EDE3; border: 1px solid var(--line); }
+.stp i { font-style: normal; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: .75rem; font-weight: 500;
+  background: #E4D9CC; color: var(--espresso); }
+.stp.on { background: var(--espresso); border-color: var(--espresso); color: #FFFCF7; font-weight: 500; }
+.stp.on i { background: var(--caramel); color: #241812; }
+.stp.done { color: var(--espresso); } .stp.done i { background: #899487; color: #fff; }
+.hasil { border-radius: 14px; padding: 18px 20px; margin: 6px 0 12px; border: 1px solid var(--line); background: #F8F2E8; }
+.hasil.ok { border-left: 4px solid #899487; } .hasil.gagal { border-left: 4px solid #B5564B; }
+.hasil-t { font-size: 1.25rem; font-weight: 600; color: var(--coffee); line-height: 1.3; }
+.hasil-d { font-size: .9rem; font-weight: 400; color: #6E5F52; margin-top: 5px; line-height: 1.5; }
+
+/* ===== Kejelasan informasi: angka besar, label kontras, aksen tegas ===== */
+.sec { margin: 30px 0 12px; }
+.sec-title { font-size: 1.22rem; font-weight: 700; gap: 10px; }
+.sec-title:not(:empty)::before { content: ""; width: 5px; height: 1.1em; border-radius: 3px; background: var(--caramel); flex: none; }
+.kpi::before, .ov-kpi::before { width: 5px; }
+.kpi-lbl, .ov-kpi-title, .icard-t { color: var(--text2); font-weight: 600; }
+.kpi-val { font-size: 2.15rem; color: var(--coffee); }
+.kpi-sub { font-size: .88rem; font-weight: 500; color: var(--text2); }
+.ov-kpi-val { font-size: 1.85rem; color: var(--coffee); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.ov-kpi-val.sm { font-size: 1.3rem; }
+.ov-kpi-sub { font-size: .84rem; color: var(--text2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ov-kpi-foot { font-size: .8rem; color: var(--text2); border-top-color: var(--line); }
+.ov-kpi-foot b { color: var(--coffee); }
+.delta { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 2px 9px; font-size: .78rem;
+  font-weight: 700; line-height: 1.5; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.delta.up { background: var(--up-bg); color: var(--up); }
+.delta.down { background: var(--down-bg); color: var(--down); }
+.delta-note { font-size: .78rem; font-weight: 500; color: var(--muted); }
+.icard-b { font-size: 1.2rem; font-weight: 700; color: var(--coffee); }
+.icard-d { font-size: .88rem; font-weight: 500; color: var(--text2); }
+.callout { background: var(--white); border: 1px solid var(--line); border-left: 4px solid var(--caramel);
+  font-size: .93rem; font-weight: 500; color: var(--text2); }
+.callout b { color: var(--coffee); font-weight: 700; }
+.ov-mini-box { background: var(--ivory); border-color: var(--line); }
+.ov-mini-top { font-size: .8rem; color: var(--coffee); }
+.ov-mini-pct { color: #A85A1F; }
+.ov-mini-val { font-size: .98rem; font-weight: 700; color: var(--coffee); }
+.ov-mini-sub { font-size: .76rem; color: var(--text2); }
+.chart-head { font-size: 1rem; font-weight: 700; color: var(--coffee); line-height: 1.3; }
+.chart-fact { font-size: .84rem; font-weight: 500; color: var(--text2); margin-top: 2px; line-height: 1.45; }
+.chart-fact b { color: var(--coffee); font-weight: 700; }
 
 
-def _simpan(prev):
-    admin = akses.wajib_admin()
-    return db.simpan(
-        db.get_engine(),
-        prev["bersih"],
-        prev["lap"],
-        prev["nama"],
-        prev["mode"],
-        admin["email"],
-        prev["cs"],
-    )
+/* ===== Blok iOS: banner, judul kotak, pil ===== */
+.ios-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 18px 22px; border-radius: 20px; margin: 4px 0 16px; color: #FFF8EE;
+  background: linear-gradient(120deg, #2A1B14 0%, #4A2D1C 55%, #8A5327 130%);
+  box-shadow: 0 14px 30px rgba(42,27,20,.28); }
+.ios-eyebrow { display: block; font-size: .72rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: #F1C99B; }
+.ios-banner-title { font-size: 1.4rem; font-weight: 700; color: #FFFFFF; line-height: 1.25; margin-top: 3px; }
+.ios-pill { display: inline-flex; align-items: center; padding: 7px 14px; border-radius: 999px; font-size: .84rem; font-weight: 600;
+  color: #2A1B14; background: #F6D9A8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ios-box-head { font-size: 1.04rem; font-weight: 700; color: var(--coffee); line-height: 1.3; }
+.ios-box-sub { font-size: .82rem; font-weight: 500; color: var(--text2); line-height: 1.4; margin-top: -6px; }
+.ios-peak-pill { margin-left: auto; width: fit-content; text-align: right; padding: 8px 13px; border-radius: 12px; font-size: .78rem; line-height: 1.6;
+  color: var(--text2); background: var(--ivory); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.ios-peak-pill b { color: var(--coffee); font-weight: 700; }
+.ios-peak-pill b.caramel, .caramel { color: #A85A1F; }
+.ios-mini-lbl { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text2); text-align: center; }
+.ov-kpi-bar { height: 6px; border-radius: 999px; background: #EFE6DA; overflow: hidden; margin-top: 12px; }
+.ov-kpi-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); animation: tbGrow .7s var(--ease) backwards; transform-origin: left; }
+.ov-kpi-bar + .ov-kpi-foot { margin-top: 9px; border-top: 0; padding-top: 0; }
+
+/* ===== Filter: kolom isian jelas terpisah dari latar ===== */
+[data-testid="stExpander"] details { background: var(--white); }
+[data-testid="stExpander"] summary svg, [data-testid="stExpander"] summary [data-testid="stIconMaterial"] { color: var(--caramel) !important; }
+[data-testid="stExpander"] [data-baseweb="select"] > div,
+[data-testid="stExpander"] [data-baseweb="input"] > div,
+[data-testid="stExpander"] [data-testid="stDateInput"] [data-baseweb="input"] {
+  background: #FBF7F1 !important; border: 1.5px solid #D9C8B2 !important; border-radius: 12px !important; min-height: 44px;
+}
+[data-testid="stExpander"] [data-baseweb="select"] > div:focus-within,
+[data-testid="stExpander"] [data-baseweb="input"] > div:focus-within {
+  background: #FFFFFF !important; border-color: var(--caramel) !important; box-shadow: 0 0 0 4px rgba(194,112,46,.18) !important;
+}
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label { color: var(--coffee) !important; font-weight: 600 !important; }
+
+/* Kolom isian Streamlit versi baru (react-aria) dan lama (baseweb): putih, garis tegas, cincin fokus karamel */
+.react-aria-ComboBox > [role="group"],
+[data-testid="stDateInputField"],
+[data-testid="stTextInputRootElement"],
+[data-testid="stNumberInputContainer"] {
+  background: #FFFFFF !important; border: 1.5px solid #D9C8B2 !important; border-radius: 12px !important;
+  min-height: 44px; transition: border-color .2s, box-shadow .2s;
+}
+.react-aria-ComboBox > [role="group"]:hover, [data-testid="stDateInputField"]:hover,
+[data-testid="stTextInputRootElement"]:hover, [data-testid="stNumberInputContainer"]:hover { border-color: #B99673 !important; }
+.react-aria-ComboBox > [role="group"]:focus-within, [data-testid="stDateInputField"]:focus-within,
+[data-testid="stTextInputRootElement"]:focus-within, [data-testid="stNumberInputContainer"]:focus-within {
+  border-color: var(--caramel) !important; box-shadow: 0 0 0 4px rgba(194,112,46,.18) !important;
+}
+.react-aria-ComboBox input, [data-testid="stTextInputRootElement"] input, [data-testid="stNumberInputContainer"] input,
+[data-testid="stTextInputRootElement"] [data-baseweb="base-input"], [data-testid="stNumberInputContainer"] [data-baseweb="base-input"],
+[data-testid="stTextInputRootElement"] [data-baseweb="input"] > div {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--coffee) !important; font-weight: 500 !important;
+}
+.react-aria-ComboBox input::placeholder, [data-testid="stTextInputRootElement"] input::placeholder { color: #9A8A7B !important; opacity: 1 !important; font-weight: 500 !important; }
+.react-aria-ComboBox button svg, [data-testid="stDateInputField"] svg { color: #7A5640 !important; }
+[data-tag] button svg { color: #F1C99B !important; fill: #F1C99B !important; }
+[data-tag] button:hover svg { color: #FFFFFF !important; fill: #FFFFFF !important; }
+[data-testid="stSelectboxVirtualDropdown"] { border-radius: 14px !important; overflow: hidden; box-shadow: 0 18px 40px rgba(53,39,31,.22) !important; border: 1px solid #DFD2C2 !important; }
+[data-testid="stSelectboxVirtualDropdown"] [role="listbox"] { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+[role="option"][data-focused="true"] { background: #F4E9DA !important; }
+[role="option"][data-selected="true"] { background: #F3D9BC !important; font-weight: 600 !important; box-shadow: inset 4px 0 0 var(--caramel); }
+
+/* ===== Tabel hidup (HTML) ===== */
+.tb-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: auto; background: var(--white);
+  box-shadow: 0 1px 2px rgba(53,39,31,.04); scrollbar-width: thin; scrollbar-color: #D6C5B0 transparent; }
+.tb { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .88rem; color: var(--espresso); }
+.tb thead th { position: sticky; top: 0; z-index: 2; background: #EFE3D3; color: var(--coffee); text-align: left;
+  font-size: .71rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap;
+  padding: 11px 14px; border-bottom: 1.5px solid #D9C8B2; }
+.tb, .tb thead, .tb tbody, .tb tr { border: 0 !important; margin: 0 !important; }
+.tb th, .tb td { border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; }
+.tb th.rk, .tb td.rk { width: 1%; padding-right: 4px; }
+.tb-wrap { margin: 2px 0 12px; }
+.tb th.num, .tb td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tb tbody td { padding: 10px 14px; border-bottom: 1px solid #F1E9DE; font-weight: 500; vertical-align: middle; white-space: nowrap;
+  transition: background .18s; }
+.tb tbody tr:last-child td { border-bottom: 0; }
+.tb tbody tr:nth-child(even) td { background: #FDFAF6; }
+.tb tbody tr { animation: tbIn .4s var(--ease) backwards; }
+.tb tbody tr:nth-child(2) { animation-delay: .03s; } .tb tbody tr:nth-child(3) { animation-delay: .06s; }
+.tb tbody tr:nth-child(4) { animation-delay: .09s; } .tb tbody tr:nth-child(5) { animation-delay: .12s; }
+.tb tbody tr:nth-child(6) { animation-delay: .15s; } .tb tbody tr:nth-child(7) { animation-delay: .18s; }
+.tb tbody tr:nth-child(n+8) { animation-delay: .21s; }
+.tb tbody tr:hover td { background: #FBEBDC; }
+.tb tbody tr:hover td:first-child { box-shadow: inset 4px 0 0 var(--caramel); }
+.tb td.utama { font-weight: 600; color: var(--coffee); white-space: normal; min-width: 150px; }
+.tb td.kuat { font-weight: 700; color: var(--coffee); }
+.tb-rank { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px;
+  font-size: .8rem; font-weight: 700; background: #F1E8DD; color: var(--text2); font-variant-numeric: tabular-nums; }
+.tb-rank.r1 { background: #E3A72F; color: #2A1B14; box-shadow: 0 3px 8px rgba(227,167,47,.45); }
+.tb-rank.r2 { background: #3B2416; color: #FFF8EE; }
+.tb-rank.r3 { background: #C2702E; color: #FFFFFF; }
+.tb-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, #FFFFFF); white-space: nowrap; }
+.tb-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.tb-bar { display: flex; align-items: center; gap: 10px; min-width: 150px; }
+.tb-bar span { flex: none; width: 54px; text-align: right; font-weight: 700; color: var(--coffee); font-variant-numeric: tabular-nums; }
+.tb-bar i { flex: 1; height: 8px; border-radius: 999px; background: #F1E8DD; overflow: hidden; }
+.tb-bar b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #C2702E, #E3A72F);
+  transform-origin: left; animation: tbGrow .7s var(--ease) backwards; }
+.tb-kosong { padding: 22px; text-align: center; color: var(--text2); font-weight: 500; }
+.tb-info { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .8rem; font-weight: 500; color: var(--text2); margin: 8px 2px 0; }
+.tb-info b { color: var(--coffee); font-weight: 700; }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.kv { background: var(--ivory); border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; }
+.kv span { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text2); }
+.kv b { display: block; font-size: .95rem; font-weight: 700; color: var(--coffee); margin-top: 2px; overflow-wrap: anywhere; }
+@keyframes tbIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes tbGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .tb tbody tr, .tb-bar b, .ov-kpi-bar i { animation: none !important; } }
+
+/* Tabel bawaan Streamlit (st.dataframe): bingkai membulat dan bayangan */
+[data-testid="stDataFrame"] { border-radius: 16px; overflow: hidden; border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 18px rgba(53,39,31,.10); transition: box-shadow .25s var(--ease); }
+[data-testid="stDataFrame"]:hover { box-shadow: 0 12px 26px rgba(53,39,31,.16); }
+[data-testid="stMetric"] { background: var(--white); border-color: var(--line); box-shadow: 0 1px 2px rgba(53,39,31,.05); border-left: 4px solid var(--caramel); }
+[data-testid="stMetricLabel"] p { color: var(--text2) !important; }
+
+/* ===== Kartu sebaris selalu sama tinggi ===== */
+[data-testid="stHorizontalBlock"]:has(.ov-kpi, .kpi, .icard, [data-testid="stMetric"]) { align-items: stretch !important; }
+[data-testid="stColumn"]:has(> [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] :is(.ov-kpi, .kpi, .icard)) > [data-testid="stVerticalBlock"] { height: 100%; }
+[data-testid="stElementContainer"]:has(.ov-kpi, .kpi, .icard) { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; }
+[data-testid="stElementContainer"]:has(.ov-kpi, .kpi, .icard) [data-testid="stMarkdown"],
+[data-testid="stElementContainer"]:has(.ov-kpi, .kpi, .icard) [data-testid="stMarkdown"] > div,
+[data-testid="stElementContainer"]:has(.ov-kpi, .kpi, .icard) [data-testid="stMarkdownContainer"] {
+  flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; align-items: stretch !important;
+  height: auto !important; margin-bottom: 0 !important; }
+.ov-kpi, .kpi, .icard { flex: 1 1 auto !important; height: auto !important; box-sizing: border-box; }
+.ov-kpi { min-height: 176px; }
+.kpi { min-height: 160px; }
+.icard { min-height: 112px; }
+.ov-kpi > div:last-child, .ov-kpi-foot { margin-top: auto; }
+.ov-kpi-val, .kpi-val { overflow-wrap: break-word; }
+.ov-kpi-val.sm, .kpi.txt .kpi-val, .icard-b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ov-kpi-val.sm { min-height: 2.5em; line-height: 1.25; }
+.ov-kpi-sub, .kpi-sub, .icard-d { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ov-kpi-sub { display: flex; max-height: 3em; }
+.ov-kpi-foot { align-items: center; }
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] > [data-testid="stMetric"]) { height: 100%; }
+[data-testid="stElementContainer"]:has(> [data-testid="stMetric"]) { flex: 1 1 auto !important; }
+[data-testid="stMetric"] { height: 100%; box-sizing: border-box; min-height: 92px; border-color: #D9C8B2 !important; border-left: 5px solid var(--caramel) !important;
+  box-shadow: 0 1px 2px rgba(53,39,31,.06), 0 8px 20px rgba(53,39,31,.10) !important; transition: transform .2s var(--ease), box-shadow .2s; }
+[data-testid="stMetric"]:hover { transform: translateY(-2px); box-shadow: 0 2px 6px rgba(53,39,31,.08), 0 14px 28px rgba(53,39,31,.16) !important; }
+
+/* Kotak grafik/tabel yang berjajar: kotak terakhir di tiap kolom mengisi sisa tinggi baris */
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:last-child:has(> [class*="st-key-card_"]) {
+  flex: 1 1 auto !important; }
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:last-child > [class*="st-key-card_"] {
+  flex: 1 1 auto !important; height: auto !important; justify-content: flex-start !important; }
+
+[class*="st-key-card_"] > [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"]) { flex: 0 0 auto !important; }
+
+[class*="st-key-card_"] .tb-wrap { margin-top: 12px; }
+
+/* ===== Kotak berbingkai: putih, terangkat dari latar ===== */
+[class*="st-key-kotak_"] { background: var(--white) !important; border: 1px solid #D9C8B2 !important; border-radius: 18px !important;
+  box-shadow: var(--shadow) !important; padding: 18px 20px !important; }
+[class*="st-key-kotak_"] [data-testid="stExpander"] { box-shadow: none; border-color: #D9C8B2 !important; }
+[class*="st-key-kotak_"] [data-testid="stExpander"] details { background: #FBF6EE; }
+[class*="st-key-kotak_"] [data-testid="stExpander"] summary { background: #F3E8D8; font-weight: 600; color: var(--coffee); }
+[class*="st-key-kotak_"] [data-testid="stExpander"] summary:hover { background: #EEDFC9; }
+.st-key-kotak_dd_rincian { border-left: 5px solid var(--caramel) !important; background: #FFFCF7 !important; }
+.kv { background: #FBF1E3; border-color: #E6D3BA; }
+[data-testid="stCaptionContainer"] p { color: var(--text2) !important; }
 
 
-def _tampil_hasil(h):
-    st.markdown(langkah(4, LANGKAH), unsafe_allow_html=True)
-    if h["ok"]:
-        st.markdown(
-            f'<div class="hasil ok"><div class="hasil-t">Periode {h["periode"]} tersimpan</div>'
-            f'<div class="hasil-d">{html.escape(h["nama"])}</div></div>',
-            unsafe_allow_html=True,
-        )
-        c = st.columns(5)
-        c[0].metric("Diproses", mt.angka(h["awal"]))
-        c[1].metric("Ditambahkan", mt.angka(h["ditambahkan"]))
-        c[2].metric("Diperbarui", mt.angka(h["diperbarui"]))
-        c[3].metric("Duplikat", mt.angka(h["duplikat"]))
-        c[4].metric("Ditolak", mt.angka(h["ditolak"]))
-        a, b = st.columns(2)
-        if a.button("Lihat dashboard", type="primary", icon=":material/check:", width="stretch", key="b_selesai"):
-            st.session_state.pop("hasil_unggah", None)
-            st.session_state["hal"] = "Penjualan"
-            st.rerun()
-        if b.button("Unggah file lain", icon=":material/upload_file:", width="stretch", key="b_lagi"):
-            st.session_state.pop("hasil_unggah", None)
-            st.session_state["u_ver"] = st.session_state.get("u_ver", 0) + 1
-            st.rerun()
-    else:
-        st.markdown(
-            f'<div class="hasil gagal"><div class="hasil-t">Penyimpanan gagal</div>'
-            f'<div class="hasil-d">{html.escape(h["pesan"])}</div></div>',
-            unsafe_allow_html=True,
-        )
-        if st.button("Kembali", icon=":material/arrow_back:", key="b_kembali"):
-            st.session_state.pop("hasil_unggah", None)
-            st.rerun()
+/* ===== Tema bersih: latar terang, garis tipis, bayangan lembut ===== */
+:root {
+  --ivory: #FAF8F5; --line: #ECE6DD; --line-strong: #DDD3C6; --r: 20px; --r-sm: 12px;
+  --shadow: 0 1px 2px rgba(42,27,20,.04), 0 6px 20px rgba(42,27,20,.06);
+  --shadow-up: 0 2px 4px rgba(42,27,20,.05), 0 14px 30px rgba(42,27,20,.10);
+}
+.stApp { background: var(--ivory); }
+.st-key-header { background: #2A1B14; border: 0; border-radius: 24px; padding: 26px 30px; box-shadow: var(--shadow); }
+.st-key-header::before { background: radial-gradient(circle at 92% 0%, rgba(194,112,46,.28), transparent 52%); }
+.sb-title { font-size: 2rem; letter-spacing: -.02em; }
+
+/* Tab utama: selebar halaman, tiap tab sama lebar */
+.st-key-navbar { margin: 4px 0 18px; }
+.st-key-navbar [data-testid="stHorizontalBlock"] { display: flex !important; width: 100% !important; gap: 4px !important; padding: 5px;
+  border-radius: 16px; background: rgba(239,234,226,.92); border: 1px solid var(--line); box-shadow: none; backdrop-filter: blur(14px); }
+.st-key-navbar [data-testid="stColumn"] { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; }
+.st-key-navbar [data-testid="stColumn"] *, .st-key-navbar .stButton { width: 100% !important; }
+.st-key-navbar [data-testid="stColumn"] button * { width: auto !important; }
+.st-key-navbar button { width: 100% !important; justify-content: center !important; border-radius: 12px !important; padding: .6rem .6rem !important; }
+.st-key-navbar button:hover { background: rgba(255,255,255,.75) !important; }
+[class*="st-key-navon_"] button { box-shadow: 0 4px 12px rgba(42,27,20,.28) !important; }
+[class*="st-key-navon_"] button:hover { background: var(--coffee) !important; }
+.stTabs [data-baseweb="tab-list"] { gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: #EFEAE2; }
+.stTabs [data-baseweb="tab"] { flex: 1 1 0; justify-content: center; border-radius: 10px; padding: .55rem 1rem; }
+.stTabs [data-baseweb="tab"][aria-selected="true"] { background: var(--white); color: var(--coffee); font-weight: 600; box-shadow: 0 1px 3px rgba(42,27,20,.14); }
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none !important; }
+[data-testid="stTabs"] [role="tablist"] { display: flex; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: #EFEAE2; }
+[data-testid="stTabs"] [role="tab"] { flex: 1 1 0; justify-content: center; text-align: center; border-radius: 10px; padding: .55rem 1rem;
+  color: var(--muted); font-weight: 500; border: 0 !important; transition: background .2s, color .2s; }
+[data-testid="stTabs"] [role="tab"] p { font-weight: inherit; color: inherit; }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"], [data-testid="stTabs"] [role="tab"][data-selected="true"] {
+  background: var(--white); color: var(--coffee); font-weight: 600; box-shadow: 0 1px 3px rgba(42,27,20,.14); }
+[data-testid="stTabs"] [role="tablist"] > :not([role="tab"]), [data-testid="stTabs"] [role="tablist"]::after,
+[data-testid="stTabs"] [role="tab"]::after, [data-testid="stTabs"] [role="tab"]::before { display: none !important; }
+[data-testid="stTabs"] .react-aria-SelectionIndicator { display: none !important; }
+[data-testid="stPopoverBody"], [data-testid="stPopoverBody"] div, [data-testid="stPopoverBody"] p, [data-testid="stPopoverBody"] label,
+[data-testid="stPopoverBody"] input, [data-testid="stPopoverBody"] button { font-family: var(--font) !important; }
+[data-testid="stPopoverBody"] .ios-box-head { margin-bottom: 8px; }
+
+/* Kartu: tanpa garis tebal di sisi, penanda warna jadi titik kecil */
+[class*="st-key-card_"], .kpi, .ov-kpi, .icard { border-color: var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+[class*="st-key-card_"] { padding: 22px 24px !important; }
+.kpi::before, .ov-kpi::before { display: none; }
+.kpi, .ov-kpi { padding: 20px 22px; }
+.kpi:hover, .ov-kpi:hover, .icard:hover { transform: translateY(-1px); box-shadow: var(--shadow-up); }
+.ov-kpi-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.kpi-lbl, .ov-kpi-title, .icard-t, [data-testid="stMetricLabel"] p { font-size: .72rem !important; letter-spacing: .06em; font-weight: 600 !important; color: var(--muted) !important; }
+.kpi-val, .ov-kpi-val { letter-spacing: -.02em; }
+.kpi-ico, .icard-ico { border-radius: 12px; }
+.kpi.featured { background: #2A1B14; border-color: #2A1B14; }
+.kpi.featured .kpi-lbl { color: #E8C9A6 !important; }
+.ov-kpi-bar { height: 5px; background: #F1ECE4; }
+.sec-title { font-size: 1.18rem; letter-spacing: -.01em; }
+.sec-title:not(:empty)::before { width: 4px; }
+.callout { border-radius: 14px; border-left-width: 1px; border-color: var(--line); background: var(--white); box-shadow: var(--shadow); }
+.ios-banner { background: #2A1B14; border-radius: var(--r); box-shadow: var(--shadow); padding: 20px 24px; }
+.ios-banner-title { margin-top: 0; letter-spacing: -.01em; }
+.ios-pill { background: rgba(255,255,255,.12); color: #FFF8EE; border: 1px solid rgba(255,255,255,.18); font-weight: 500; }
+.ios-peak-pill { background: #FAF8F5; border-color: var(--line); }
+
+[data-testid="stMetric"] { border: 1px solid var(--line) !important; border-left: 1px solid var(--line) !important; border-radius: 18px;
+  padding: 16px 18px; box-shadow: var(--shadow) !important; }
+[data-testid="stMetric"]:hover { transform: translateY(-1px); box-shadow: var(--shadow-up) !important; }
+[data-testid="stMetricValue"] { letter-spacing: -.02em; }
+
+/* Kolom isian & tombol: tinggi sama, garis tipis */
+.react-aria-ComboBox > [role="group"], [data-testid="stDateInputField"], [data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"],
+[data-testid="stExpander"] [data-baseweb="select"] > div, [data-testid="stExpander"] [data-baseweb="input"] > div {
+  border-width: 1px !important; border-color: var(--line-strong) !important; border-radius: 12px !important; background: #FFFFFF !important; }
+.react-aria-ComboBox > [role="group"]:focus-within, [data-testid="stDateInputField"]:focus-within,
+[data-testid="stTextInputRootElement"]:focus-within, [data-testid="stNumberInputContainer"]:focus-within {
+  border-color: var(--caramel) !important; box-shadow: 0 0 0 3px rgba(194,112,46,.16) !important; }
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label { font-size: .8rem !important; font-weight: 500 !important; color: var(--text2) !important; }
+.stButton > button, .stDownloadButton > button, [data-testid="stPopover"] button {
+  min-height: 44px; border-radius: 12px !important; border: 1px solid var(--line-strong) !important; background: var(--white) !important;
+  color: var(--coffee) !important; font-weight: 500 !important; box-shadow: none; }
+.stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stPopover"] button:hover {
+  border-color: var(--caramel) !important; background: #FDF6EE !important; transform: none; box-shadow: 0 4px 12px rgba(42,27,20,.08); }
+.stButton > button[kind="primary"], [data-testid="stBaseButton-primary"] { background: var(--coffee) !important; border-color: var(--coffee) !important; color: #FFF8EE !important; }
+.stButton > button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover { background: var(--espresso) !important; }
+.st-key-navbar button, .st-key-navbar button:hover { border: 0 !important; min-height: 0; box-shadow: none; }
+.st-key-navbar button { background: transparent !important; color: var(--muted) !important; }
+[class*="st-key-navon_"] button, [class*="st-key-navon_"] button:hover { background: var(--coffee) !important; color: #FFF8EE !important; }
+.st-key-btn_unggah button { border: 0 !important; background: var(--caramel) !important; }
+.stDownloadButton > button { background: var(--coffee) !important; border-color: var(--coffee) !important; color: #FFF8EE !important; }
+.stDownloadButton > button p, .stDownloadButton > button span { color: #FFF8EE !important; }
+.stDownloadButton > button:hover { background: #A85A1F !important; border-color: #A85A1F !important; }
+[data-testid="stPopover"] button [data-testid="stIconMaterial"]:first-child { color: var(--caramel); }
+[data-testid="stPopoverBody"] { min-width: min(560px, 92vw); border-radius: 20px !important; border: 1px solid var(--line) !important;
+  box-shadow: 0 24px 60px rgba(42,27,20,.20) !important; padding: 20px 22px !important; background: var(--white) !important; }
+[data-testid="stExpander"] { border-color: var(--line) !important; box-shadow: var(--shadow); border-radius: 18px !important; }
+[data-testid="stExpander"] summary { background: var(--white); }
+[data-testid="stExpander"] summary:hover { background: #FAF6F0; }
+[data-testid="stAlert"] { border-radius: 14px; }
+[data-testid="stFileUploaderDropzone"] { background: var(--white); border-color: var(--line-strong); border-radius: 18px; }
+
+/* Tabel: kepala terang, garis halus */
+.tb-wrap { border-color: var(--line); border-radius: 16px; box-shadow: none; }
+.tb thead th { background: #FAF6F0; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); padding: 12px 16px; }
+.tb tbody td { padding: 12px 16px; border-bottom-color: #F3EEE7; }
+.tb tbody tr:nth-child(even) td { background: #FFFFFF; }
+.tb tbody tr:hover td { background: #FCF3E8; }
+.tb tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--caramel); }
+.tb-bar i { height: 6px; background: #F1ECE4; }
+[data-testid="stDataFrame"] { border-color: var(--line); box-shadow: none; }
+[data-testid="stDataFrame"]:hover { box-shadow: var(--shadow); }
+
+/* Kotak & Detail Data */
+[class*="st-key-kotak_"] { border-color: var(--line) !important; border-radius: var(--r) !important; padding: 22px 24px !important; }
+.st-key-kotak_dd_rincian { border-left: 1px solid var(--line) !important; background: var(--white) !important; }
+.st-key-dd_bar { background: var(--white); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow); }
+.st-key-dd_bar [data-testid="stPopover"], .st-key-dd_bar [data-testid="stPopover"] > div { width: 100%; }
+.st-key-dd_bar [data-testid="stColumn"], .st-key-dd_aksi [data-testid="stColumn"] { justify-content: flex-end !important; }
+.st-key-dd_bar [data-testid="stColumn"] > [data-testid="stVerticalBlock"], .st-key-dd_bar [data-testid="stColumn"] [data-testid="stElementContainer"],
+.st-key-dd_aksi [data-testid="stColumn"] > [data-testid="stVerticalBlock"], .st-key-dd_aksi [data-testid="stColumn"] [data-testid="stElementContainer"],
+.st-key-dd_aksi [data-testid="stMarkdownContainer"] { flex: 0 0 auto !important; }
+.st-key-dd_aksi [data-testid="stColumn"] { justify-content: center !important; }
+.st-key-dd_aksi [data-testid="stMarkdownContainer"] p { margin: 0; }
+.dd-info { display: flex; align-items: center; gap: 10px; font-size: .86rem; font-weight: 500; color: var(--text2); line-height: 1.45; }
+.dd-info i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-style: normal;
+  font-size: .78rem; font-weight: 700; background: #FBEBDC; color: #A85A1F; }
+.dd-info b { color: var(--coffee); font-weight: 600; }
+.kv-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.kv { flex: 1 1 150px; min-width: 0; background: #FAF8F5; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.kv span { font-size: .68rem; font-weight: 600; color: var(--muted); }
+.kv b { font-weight: 600; margin-top: 3px; }
+.kv.on { background: #FBEBDC; border-color: #F0D5B8; }
+.kv.on b { color: #A85A1F; font-weight: 700; }
+
+@media (max-width: 1100px) {
+  [data-testid="stMainBlockContainer"], .block-container { padding: 2.2rem 1.2rem 3rem; }
+  .sb-title { font-size: 1.85rem; }
+}
+@media (max-width: 900px) {
+  [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; row-gap: .9rem; }
+  [data-testid="stColumn"] { min-width: calc(50% - 1rem) !important; flex: 1 1 calc(50% - 1rem) !important; }
+  .st-key-navbar [data-testid="stHorizontalBlock"] { max-width: 100%; overflow-x: auto; }
+  .st-key-navbar [data-testid="stColumn"] { min-width: 0 !important; flex: 0 0 auto !important; }
+  .sb-side { align-items: flex-start; }
+  .st-key-header { padding: 18px 20px; }
+}
+@media (max-width: 640px) {
+  [data-testid="stColumn"] { min-width: 100% !important; }
+  .st-key-navbar [data-testid="stColumn"] { min-width: 0 !important; }
+  .st-key-navbar button { padding: .48rem .85rem !important; font-size: .86rem !important; }
+  .sb-title { font-size: 1.6rem; } .kpi { min-height: 0; } .kpi-val, .kpi.featured .kpi-val { font-size: 1.65rem; }
+  .sec-title {
+    display: flex; align-items: center;
+    font-size: 1.15rem; font-weight: 600; color: var(--coffee);
+    letter-spacing: .005em; line-height: 1.35;
+  }
+  .ov-mini-grid { grid-template-columns: 1fr; }
+}
+
+/* ===== Tema v6: huruf lebih ringan, jarak judul lega, tab putih lembut ===== */
+.stApp b, .stApp strong, .tb b, .tb strong { font-weight: 600; }
+.stApp .sb-title, .stApp .sec-title, .stApp .ios-box-head, .stApp .chart-head, .stApp .kpi-val, .stApp .ov-kpi-val, .stApp .ios-banner-title, .stApp .hasil-t,
+.stApp [data-testid="stMetricValue"], .stApp [data-testid="stMetricValue"] div, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5 {
+  font-family: var(--font-display) !important; letter-spacing: -.015em; }
+.sb-title { font-weight: 700; }
+.sec { margin: 34px 0 16px; }
+.sec-title { font-size: 1.18rem; font-weight: 700; }
+.sec-sub, .sec.big .sec-sub { margin-top: 8px; font-size: .9rem; }
+.ios-box-head, .chart-head { font-size: 1.02rem; font-weight: 700; line-height: 1.35; padding-top: 2px; }
+.ios-box-sub { font-weight: 400; font-size: .84rem; line-height: 1.5; margin-top: 5px; margin-bottom: 12px; }
+.chart-fact { font-weight: 400; margin-top: 8px; margin-bottom: 6px; line-height: 1.5; }
+.chart-fact b, .ios-peak-pill b { font-weight: 600; }
+.kpi-val, .ov-kpi-val { font-weight: 700; }
+.stApp [data-testid="stMetricValue"], .stApp [data-testid="stMetricValue"] div { font-weight: 600; }
+.kpi-lbl, .ov-kpi-title, .icard-t, .ios-mini-lbl, .ios-eyebrow { font-weight: 500; }
+.ov-mini-val { font-weight: 600; } .ov-mini-top { font-weight: 500; } .ov-mini-pct { font-weight: 600; }
+.tb th { font-weight: 500; } .tb td { font-weight: 400; } .tb-pill, .tb-rank { font-weight: 500; }
+.stApp label p, [data-testid="stWidgetLabel"] p { font-weight: 500; }
+.stApp button p, .stApp button { font-weight: 500; }
+
+/* Kartu: isi mulai dari atas, tidak direnggangkan */
+[class*="st-key-card_"], [class*="st-key-card_"] > [data-testid="stVerticalBlock"] { justify-content: flex-start !important; }
+/* Kartu komposisi: donat berada di tengah antara judul dan kotak ringkas */
+[class*="st-key-card_"]:has(.pay-list) > [data-testid="stLayoutWrapper"],
+[class*="st-key-card_"]:has(.pay-list) > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] { margin-top: auto; margin-bottom: auto; }
+[class*="st-key-card_"]:has(.pay-list) .ov-mini-grid { margin: 0; }
+.ios-mini-lbl { margin-bottom: -4px; }
+
+/* Pilihan Jumlah Terjual / Total Omzet: berdampingan kiri-kanan */
+.st-key-ov_rank_mode [role="radiogroup"] { display: flex; flex-direction: row !important; flex-wrap: nowrap !important; justify-content: flex-end;
+  gap: 3px; padding: 4px; margin-left: auto; width: fit-content; border-radius: 12px; background: #F6F5F3; border: 1px solid var(--line); }
+.st-key-ov_rank_mode [role="radiogroup"] label { margin: 0 !important; padding: 6px 11px !important; border-radius: 9px; white-space: nowrap; cursor: pointer;
+  transition: background .2s; }
+.st-key-ov_rank_mode [role="radiogroup"] label > div:first-child { display: none !important; }
+.st-key-ov_rank_mode [role="radiogroup"] label > div > div:first-child:not([data-testid]) { display: none !important; }
+.st-key-ov_rank_mode [role="radiogroup"] label[data-selected="true"] { background: var(--coffee); }
+.st-key-ov_rank_mode [role="radiogroup"] label[data-selected="true"] p { color: #FFF8EE; }
+.st-key-ov_rank_mode [role="radiogroup"] label > div { gap: 0; }
+.ios-box-sub.rapat { margin-top: -14px; }
+[class*="st-key-card_"] .tb th, [class*="st-key-card_"] .tb td { padding-left: 8px; padding-right: 8px; }
+[class*="st-key-card_"] .tb th:first-child, [class*="st-key-card_"] .tb td:first-child { padding-left: 16px; }
+[class*="st-key-card_"] .tb-bar { min-width: 76px; gap: 6px; }
+[class*="st-key-card_"] .tb td.utama { min-width: 104px; }
+[class*="st-key-card_"] .tb th:last-child, [class*="st-key-card_"] .tb td:last-child { padding-right: 14px; } [class*="st-key-card_"] .tb-bar span { width: 42px; }
+[class*="st-key-card_"] .tb-pill { padding: 3px 8px; }
+.tb-bar { min-width: 104px; gap: 8px; } .tb-bar span { width: 46px; }
+.tb td.utama { min-width: 120px; }
+.st-key-ov_rank_mode [role="radiogroup"] label p { font-size: .8rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.st-key-ov_rank_mode [role="radiogroup"] label:has(input:checked) { background: var(--coffee); }
+.st-key-ov_rank_mode [role="radiogroup"] label:has(input:checked) p { color: #FFF8EE; }
+.st-key-ov_rank_mode, .st-key-ov_rank_mode > div { width: 100%; display: flex; justify-content: flex-end; }
+
+/* Latar tab: putih lembut, bukan krem */
+.st-key-navbar [data-testid="stHorizontalBlock"] { background: #F6F5F3; border-color: #E9E7E3; }
+.stTabs [data-baseweb="tab-list"], [data-testid="stTabs"] [role="tablist"] { background: #F6F5F3; border-color: #E9E7E3; }
+[data-testid="stTabs"] [role="tab"] { font-weight: 500; }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"], [data-testid="stTabs"] [role="tab"][data-selected="true"],
+.stTabs [data-baseweb="tab"][aria-selected="true"] { font-weight: 600; box-shadow: 0 1px 2px rgba(42,27,20,.10), 0 0 0 1px #E9E7E3; }
+
+/* ===== v7: kartu tanpa garis progress, kartu Komposisi ala referensi ===== */
+.ov-kpi-bar { display: none !important; }
+.ov-kpi-foot { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); }
+.sec-badge { display: inline-flex; align-items: center; margin-left: 4px; padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 600;
+  letter-spacing: 0; color: #A85A1F; background: #F7EDE2; font-family: var(--font) !important; }
+.pay-list { display: flex; flex-direction: column; gap: 8px; }
+.pay-row { display: flex; align-items: center; gap: 11px; padding: 9px 13px; border-radius: 12px; background: #FAF8F5; border: 1px solid var(--line); }
+.pay-dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.pay-nama { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.pay-nama span { font-size: .84rem; font-weight: 600; color: var(--coffee); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pay-nama small { font-size: .74rem; color: var(--text2); }
+.pay-pct { font-size: .92rem; font-weight: 700; color: var(--coffee); font-variant-numeric: tabular-nums; }
+.pay-sep { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line);
+  font-size: .74rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text2); }
+.pay-sep span:last-child { letter-spacing: 0; text-transform: none; font-weight: 500; }
+[class*="st-key-card_"]:has(.pay-list) .ov-mini-grid { margin: 8px 0 0; }
+</style>
+"""
 
 
-def _form_unggah():
-    eng = db.get_engine()
-    ss = st.session_state
-    ver = ss.setdefault("u_ver", 0)
-    if ss.get("hasil_unggah"):
-        _tampil_hasil(ss["hasil_unggah"])
-        return
-    slot_langkah = st.empty()
-    c1, c2, c3 = st.columns([1, 1.2, 2])
-    tahun = c1.selectbox(
-        "Tahun",
-        list(range(date.today().year + 1, date.today().year - 8, -1)),
-        index=None,
-        placeholder="Semua / otomatis",
-        key="u_tahun",
-    )
-    bulan = c2.selectbox("Bulan", NAMA_BULAN_PANJANG, index=None, placeholder="Semua / otomatis", key="u_bulan")
-    mode_label = c3.radio("Mode", ["Tambah data baru", "Koreksi data sebelumnya"], horizontal=True, key="u_mode")
-    mode = "tambah" if mode_label.startswith("Tambah") else "koreksi"
-    f = st.file_uploader(
-        "Pilih atau seret file CSV.",
-        type="csv",
-        key=f"u_file_{ver}",
-        help=(
-            "CSV bisa satu bulan atau gabungan beberapa bulan. "
-            "Tambah data baru: hanya baris baru yang disimpan. "
-            "Koreksi data sebelumnya: baris berbeda diperbarui."
-        ),
-    )
-    periode = f"{tahun}-{NAMA_BULAN_PANJANG.index(bulan) + 1:02d}" if tahun and bulan else None
-    sig, raw = None, None
-    if f is not None:
-        isi = f.getvalue()
-        cs = cleaning.checksum(isi)
-        sig = (f.name, cs, periode, mode)
-        cache = ss.get("_raw")
-        if cache and cache[0] == cs:
-            raw = cache[1]
-        else:
-            try:
-                raw = cleaning.baca_csv(isi)
-                ss["_raw"] = (cs, raw)
-            except cleaning.DataError as e:
-                st.error(str(e))
-    prev = ss.get("prev")
-    if prev and prev["sig"] != sig:
-        ss.pop("prev")
-        prev = None
-    slot_langkah.markdown(langkah(3 if prev else (2 if f is not None else 1), LANGKAH), unsafe_allow_html=True)
-
-    if raw is not None:
-        with st.expander(f"Pratinjau: {f.name} ({mt.angka(len(raw))} baris, {len(raw.columns)} kolom)", expanded=prev is None):
-            _tabel_unggah(raw.head(8), tinggi=380)
-    if st.button(
-        "Periksa file",
-        type="primary",
-        icon=":material/fact_check:",
-        disabled=raw is None,
-        key="b_periksa",
-    ):
-        try:
-            with st.spinner("Memeriksa data..."):
-                bersih, lap = cleaning.bersihkan(raw, db.ambil_referensi(eng))
-                kls = db.pratinjau(eng, bersih) if lap.valid else None
-            p_aktif = periode or getattr(lap, "periode", None) or ""
-            prev = ss["prev"] = dict(
-                sig=sig, bersih=bersih, lap=lap, kls=kls, nama=f.name, cs=cs, periode=p_aktif, mode=mode
-            )
-            slot_langkah.markdown(langkah(3, LANGKAH), unsafe_allow_html=True)
-        except cleaning.DataError as e:
-            ss.pop("prev", None)
-            st.error(str(e))
-            prev = None
-    if not prev:
-        return
-    if prev["periode"]:
-        st.info(f"Periode: **{prev['periode']}**")
-    pernah = db.cari_checksum(eng, prev["cs"])
-    if len(pernah):
-        st.warning(
-            f"File sama pernah diunggah ({len(pernah)}x, terakhir {pernah.iloc[0]['waktu_upload']:%d/%m/%Y %H:%M})."
-        )
-    _ringkasan_cleaning(prev)
-    kls, lap = prev["kls"], prev["lap"]
-    ada_isi = bool(kls) and (kls["baru"] > 0 or (mode == "koreksi" and kls["berbeda"] > 0))
-    if st.button(
-        "Simpan ke database",
-        type="primary",
-        icon=":material/database:",
-        disabled=not (lap.valid and ada_isi),
-        key="b_simpan",
-    ):
-        try:
-            with st.spinner("Menyimpan data..."):
-                hasil = _simpan(prev)
-        except PermissionError as e:
-            ss["hasil_unggah"] = dict(ok=False, pesan=str(e))
-        except Exception as e:
-            ss["hasil_unggah"] = dict(
-                ok=False,
-                pesan=f"Penyimpanan dibatalkan ({type(e).__name__}).",
-            )
-        else:
-            st.cache_data.clear()
-            ss["hasil_unggah"] = dict(
-                ok=True,
-                periode=prev["periode"],
-                nama=prev["nama"],
-                awal=lap.n_awal,
-                **{k: hasil[k] for k in ("ditambahkan", "diperbarui", "duplikat", "ditolak")},
-            )
-            ss.pop("prev", None)
-            ss["u_ver"] = ver + 1
-        st.rerun()
+def apply_theme():
+    st.markdown(CSS, unsafe_allow_html=True)
 
 
-def halaman_unggah():
-    with card():
-        t1, t2 = st.tabs(["Unggah data", "Riwayat unggahan"])
-        with t1:
-            _form_unggah()
-        with t2:
-            _tabel_unggah(db.riwayat_upload(db.get_engine()), tinggi=520)
-
-
-def card():
-    global _card_n
-    _card_n += 1
-    return st.container(key=f"card_{_card_n}")
-
-
-def plot(fig):
-    with card():
-        st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
-
-
-def rapi(d):
-    return d.rename(columns=lambda c: str(c).replace("_", " "))
-
-
-def tbl(data, rupiah=(), **kw):
-    d = rapi(data)
-    cfg = kw.get("column_config") or {}
-    with card():
-        tabel_hidup(
-            d,
-            rupiah=[c for c in rupiah if c in d.columns],
-            bar=[c for c in cfg if c in d.columns],
-            pil=[c for c in ["Kategori"] if c in d.columns],
-            tinggi=kw.get("height", 460),
-        )
-
-
-def pilih_n(label, total, default, maks, key):
-    if total <= 3:
-        return total
-    return st.slider(label, 3, min(maks, total), min(default, total), key=key)
-
-
-def butuh_data(data, nama):
-    if data.empty:
-        st.warning(f"Tidak ada data {nama}.")
-        return False
-    return True
-
-
-def grid_insight(items):
-    cols = st.columns(len(items))
-    for c, it in zip(cols, items):
-        with c:
-            insight_card(*it)
-
-
-def insight_penjualan():
-    menu, kat = mt.omzet_menu(df), mt.omzet_kategori(df)
-    _, r_hari = mt.hari_rata(df)
-    cnt, _, _, _ = mt.slot_jam(df)
-    items = [
-        (
-            "Menu omzet tertinggi",
-            menu.iloc[0]["Nama_Produk"],
-            f"{mt.persen(menu.iloc[0]['Persen'], 2)} ({mt.rp_singkat(menu.iloc[0]['Omzet'])})",
-            "trophy",
-            "caramel",
-        ),
-        (
-            "Kategori terbesar",
-            kat.iloc[0]["Kategori"],
-            f"{mt.persen(kat.iloc[0]['Persen'])} ({len(kat)} kategori)",
-            "pie",
-            "brown",
-        ),
-        (
-            "Hari teramai",
-            r_hari.idxmax(),
-            f"Rata rata {mt.rp(r_hari.max())} per hari",
-            "calendar",
-            "sage",
-        ),
-    ]
-    if cnt.values.sum() > 0:
-        slot = cnt.sum(axis=1).idxmax()
-        items.append(("Jam tersibuk", slot, f"{mt.angka(cnt.sum(axis=1).max())} transaksi", "clock", "amber"))
-    return items
-
-
-def _label_periode(ts, gran):
-    if gran == "Harian":
-        return tgl_id(ts)
-    if gran == "Mingguan":
-        return f"minggu {tgl_id(ts)}"
-    return f"{NAMA_BULAN[ts.month]} {ts.year}"
-
-
-def _chart_prediksi_ios(df_pred: pd.DataFrame, tampil_interval: bool) -> go.Figure:
-    grafik_df = df_pred.assign(tanggal_dt=pd.to_datetime(df_pred["tanggal"]))
-    fig = go.Figure()
-
-    if tampil_interval and {"omzet_bawah", "omzet_atas"}.issubset(grafik_df.columns):
-        fig.add_trace(
-            go.Scatter(
-                x=grafik_df["tanggal_dt"],
-                y=grafik_df["omzet_atas"],
-                mode="lines",
-                name="Batas Atas",
-                line=dict(color="#C8A47E", width=1.5, dash="dot"),
-                hovertemplate="<b>Batas Atas · %{x|%d %b %Y}</b><br>Rp %{y:,.0f}<extra></extra>",
-            )
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=grafik_df["tanggal_dt"],
-                y=grafik_df["omzet_bawah"],
-                mode="lines",
-                name="Batas Bawah",
-                line=dict(color="#8C8178", width=1.5, dash="dot"),
-                fill="tonexty",
-                fillcolor="rgba(232, 216, 197, 0.30)",
-                hovertemplate="<b>Batas Bawah · %{x|%d %b %Y}</b><br>Rp %{y:,.0f}<extra></extra>",
-            )
-        )
-
-    fig.add_trace(
-        go.Scatter(
-            x=grafik_df["tanggal_dt"],
-            y=grafik_df["omzet_prediksi"],
-            mode="lines+markers",
-            name="Proyeksi Omzet",
-            line=dict(color=PALETTE["espresso"], width=2.6),
-            marker=dict(size=6, color=PALETTE["amber"], line=dict(color=PALETTE["espresso"], width=1.4)),
-            hovertemplate="<b>Proyeksi Omzet · %{x|%d %b %Y}</b><br>Rp %{y:,.0f}<extra></extra>",
-        )
-    )
-
-    fig = style_fig(fig, height=300, legend=True)
-    fig.update_layout(margin=dict(l=6, r=8, t=38, b=6))
-    fig.update_xaxes(tickformat="%d %b")
-    fig.update_yaxes(tickprefix="Rp ")
-    return fig
-
-
-def halaman_overview():
-    tgl_max = df_all["Tanggal"].max()
-    tgl_min_30 = max(df_all["Tanggal"].min(), tgl_max - pd.Timedelta(days=29))
-    df_ov = df_all[df_all["Tanggal"].between(tgl_min_30, tgl_max)].copy()
-    if df_ov.empty:
-        df_ov = df_all.copy()
-
+def ov_kpi_card(judul: str, nilai: str, sub_html: str, foot_kiri: str, foot_kanan: str,
+                sisi: str = "sales", tip: str = "", kecil: bool = False, pct: float | None = None, **_):
+    """Kartu KPI. `pct` diterima tetapi tidak digambar (tanpa garis progress)."""
+    accent = {"sales": "#3B2416", "prod": "#C2702E", "mix": "#2F7D6B"}.get(sisi, "#3B2416")
+    tip_html = f'<span class="ov-tip">i<span class="ov-tip-box">{html.escape(tip)}</span></span>' if tip else ""
+    bar = ""  # garis progress tidak ditampilkan; `pct` tetap diterima agar pemanggilan lama aman
     st.markdown(
-        f'<div class="ios-banner">'
-        f'<div>'
-        f'<div class="ios-banner-title">Kondisi 30 hari terakhir</div>'
-        f'</div>'
-        f'<span class="ios-pill">{tgl_id(tgl_min_30)} – {tgl_id(tgl_max)}</span>'
+        f'<div class="ov-kpi" style="--accent:{accent}">'
+        f'<div><div class="ov-kpi-head"><span class="ov-kpi-title">{html.escape(judul)}{tip_html}</span></div>'
+        f'<div class="ov-kpi-val{" sm" if kecil else ""}">{nilai}</div>'
+        f'<div class="ov-kpi-sub">{sub_html}</div></div>'
+        f'<div>{bar}<div class="ov-kpi-foot"><span>{html.escape(foot_kiri)}</span><b>{html.escape(foot_kanan)}</b></div></div>'
         f'</div>',
         unsafe_allow_html=True,
     )
 
-    # A. Ringkasan Penjualan 30 Hari Terakhir
-    k = mt.kpi_penjualan(df_ov)
-    p = mt.ringkasan_produk(df_ov)
-    by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
-    by_omzet = p.sort_values(["Omzet", "Unit"], ascending=False).reset_index(drop=True)
-    top_unit = by_unit.iloc[0] if not by_unit.empty else None
-    top_omzet = by_omzet.iloc[0] if not by_omzet.empty else None
-    total_unit = max(int(p["Unit"].sum()), 1)
 
-    c = st.columns(4, gap="medium")
-    with c[0]:
-        ov_kpi_card(
-            judul="Total Omzet",
-            nilai=mt.rp(k["omzet"]),
-            sub_html=f'<span style="color:#4A3025;font-weight:600">{k["hari"]} hari aktif</span> tercatat',
-            foot_kiri="Rata-rata harian",
-            foot_kanan=f"{mt.rp(k['avg_hari'])} / hari",
-            sisi="sales",
-            tip="Total pendapatan kotor pada 30 hari terakhir.",
-            pct=min(100.0, (k["hari"] / 30.0) * 100.0),
-        )
-    with c[1]:
-        ov_kpi_card(
-            judul="Transaksi & Terjual",
-            nilai=f"{mt.angka(k['transaksi'])} <span style='font-size:.82rem;font-weight:500;color:#8C8178'>transaksi</span>",
-            sub_html=f'<span style="color:#795548;font-weight:600">{mt.angka(k["unit"])} porsi terjual</span>',
-            foot_kiri="Rata-rata keranjang",
-            foot_kanan=f"{mt.angka(k['item_per_trx'], 2)} item / trx",
-            sisi="mix",
-            tip="Volume struk transaksi dan total porsi menu yang keluar.",
-            pct=min(100.0, k["item_per_trx"] * 35.0),
-        )
-    with c[2]:
-        if top_unit is not None:
-            porsi_top_unit = float(top_unit["Unit"] / total_unit * 100.0)
-            ov_kpi_card(
-                judul="Produk Terlaris",
-                nilai=html.escape(str(top_unit["Nama_Produk"])),
-                sub_html=f'<span style="color:#B98555;font-weight:600">{mt.angka(top_unit["Unit"])} terjual</span> · {html.escape(str(top_unit["Kategori"]))}',
-                foot_kiri="Porsi dari total terjual",
-                foot_kanan=f"{mt.persen(porsi_top_unit)} total terjual",
-                sisi="prod",
-                tip="Menu dengan jumlah unit terjual terbanyak.",
-                kecil=True,
-                pct=porsi_top_unit * 3.0,
-            )
-        else:
-            ov_kpi_card("Produk Terlaris", "-", "Tidak ada data", "Porsi terjual", "-", sisi="prod", kecil=True, pct=0)
-    with c[3]:
-        if top_omzet is not None:
-            kontrib_top = float(top_omzet["Kontribusi"])
-            ov_kpi_card(
-                judul="Omzet Produk Terbesar",
-                nilai=html.escape(str(top_omzet["Nama_Produk"])),
-                sub_html=f'<span style="color:#4A3025;font-weight:600">{mt.rp(top_omzet["Omzet"])}</span> pendapatan menu',
-                foot_kiri="Kontribusi ke omzet",
-                foot_kanan=f"{mt.persen(kontrib_top, 1)} total omzet",
-                sisi="sales",
-                tip="Menu penyumbang pendapatan Rupiah terbesar.",
-                kecil=True,
-                pct=kontrib_top * 3.0,
-            )
-        else:
-            ov_kpi_card("Omzet Produk Terbesar", "-", "Tidak ada data", "Kontribusi", "-", sisi="sales", kecil=True, pct=0)
+def header_html(judul: str, deskripsi: str, meta: list[str] | None = None, logo_uri: str | None = None) -> str:
+    mk = f'<img src="{logo_uri}" alt="Starbud" style="width:18px;height:18px"/>' if logo_uri else icon("cup", 15)
+    chips = "".join(meta or [])
+    meta_html = f'<div class="sb-meta">{chips}</div>' if chips else ""
+    desc_html = f'<p class="sb-desc">{deskripsi}</p>' if deskripsi else ""
+    return (
+        f'<div class="sb-head">'
+        f'<div class="sb-brand"><span class="mk">{mk}</span>Starbud</div>'
+        f'<div class="sb-title" role="heading" aria-level="1">{judul}</div>'
+        f'{desc_html}{meta_html}</div>'
+    )
 
-    st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
-    # B. Analisis Tren dan Produk
-    h = mt.harian(df_ov)
-    puncak_h = h.loc[h["Omzet"].idxmax()] if not h.empty else None
-    b2_kiri, b2_kanan = st.columns([1.3, 1], gap="medium")
-    with b2_kiri:
-        with card():
-            hdr_l, hdr_r = st.columns([1.6, 1], vertical_alignment="center")
-            with hdr_l:
-                st.markdown('<div class="ios-box-head">Tren Omzet Harian</div>', unsafe_allow_html=True)
-                st.markdown('<div class="ios-box-sub">Pergerakan pendapatan harian dibandingkan rata-rata</div>', unsafe_allow_html=True)
-            with hdr_r:
-                if puncak_h is not None:
-                    st.markdown(
-                        f'<div class="ios-peak-pill">'
-                        f'<span>Rata-rata:</span> <b class="caramel">{mt.rp_singkat(h["Omzet"].mean())}</b>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-            fig_tren = ch.tren_omzet(h)
-            fig_tren.update_layout(title_text="", height=330, margin=dict(t=28, b=8, l=8, r=8))
-            st.plotly_chart(fig_tren, width="stretch", config=PLOT_CONFIG)
+def chip(teks: str, ikon: str | None = None) -> str:
+    return f'<span class="sb-chip">{icon(ikon, 13) if ikon else ""}{teks}</span>'
 
-    with b2_kanan:
-        with card():
-            hdr_l, hdr_r = st.columns([1.15, 1], vertical_alignment="center")
-            with hdr_l:
-                st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div>', unsafe_allow_html=True)
-            with hdr_r:
-                pilihan_rank = st.radio(
-                    "Urutan",
-                    ["Jumlah Terjual", "Total Omzet"],
-                    horizontal=True,
-                    label_visibility="collapsed",
-                    key="ov_rank_mode",
-                )
-            st.markdown('<div class="ios-box-sub rapat">Perbandingan 6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
-            kol_rank = "Unit" if pilihan_rank == "Jumlah Terjual" else "Omzet"
-            sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
-            fig_rank = ch.bar_produk(sumber_rank, kol_rank, "")
-            fig_rank.update_layout(height=330, margin=dict(t=16, b=8, l=8, r=8))
-            st.plotly_chart(fig_rank, width="stretch", config=PLOT_CONFIG)
 
-    st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
+def section(judul: str, sub: str = "", besar: bool = False, eyebrow: str | None = None, badge: str | None = None, **_):
+    eye = f'<div class="sec-eye">{eyebrow}</div>' if eyebrow else ""
+    s = f'<div class="sec-sub">{sub}</div>' if sub else ""
+    b = f'<span class="sec-badge">{html.escape(str(badge))}</span>' if badge else ""
+    st.markdown(f'<div class="sec{" big" if besar else ""}">{eye}<div class="sec-title">{judul}{b}</div>{s}</div>', unsafe_allow_html=True)
 
-    # C. Komposisi Penjualan
-    kat = mt.omzet_kategori(df_ov)
-    bayar = mt.komposisi(df_ov, "Metode_Pembayaran")
-    tipe = mt.komposisi(df_ov, "Tipe_Pesanan")
-    menu = mt.omzet_menu(df_ov)
 
-    b3_kiri, b3_kanan = st.columns(2, gap="medium")
-    with b3_kiri:
-        with card():
-            st.markdown('<div class="ios-box-head">Komposisi Metode Bayar & Tipe Pesanan</div>', unsafe_allow_html=True)
-            st.markdown('<div class="ios-box-sub">Sebaran pendapatan berdasarkan metode bayar dan tipe pesanan</div>', unsafe_allow_html=True)
-            pie_col1, pie_col2 = st.columns([5, 7], gap="medium", vertical_alignment="center")
-            with pie_col1:
-                st.plotly_chart(
-                    _donut_komposisi(bayar, "Metode_Pembayaran", mt.rp_singkat(bayar["Omzet"].sum()), tinggi=210),
-                    width="stretch",
-                    config=PLOT_CONFIG,
-                )
-            with pie_col2:
-                warna_bayar = (WARNA_URUT * (len(bayar) // len(WARNA_URUT) + 1))[: len(bayar)]
-                baris_bayar = []
-                for warna, row in zip(warna_bayar, bayar.itertuples()):
-                    baris_bayar.append(
-                        f'<div class="pay-row"><span class="pay-dot" style="background:{warna}"></span>'
-                        f'<div class="pay-nama"><span>{html.escape(str(row.Metode_Pembayaran))}</span>'
-                        f'<small>{mt.rp_singkat(row.Omzet)} · {mt.angka(row.Transaksi)} transaksi</small></div>'
-                        f'<span class="pay-pct">{mt.persen(row.Persen, 1)}</span></div>'
-                    )
-                st.markdown(f'<div class="pay-list">{"".join(baris_bayar)}</div>', unsafe_allow_html=True)
+def kpi_card(label: str, value: str, sub: str = "", ikon: str = "banknote", tone: str = "brown", featured: bool = False,
+             teks: bool = False):
+    c, bg = TONE[tone]
+    st.markdown(
+        f'<div class="kpi{" featured" if featured else ""}{" txt" if teks else ""}" style="--c:{c};--bg:{bg}"><div class="kpi-top">'
+        f'<span class="kpi-lbl">{label}</span><span class="kpi-ico">{icon(ikon, 18)}</span></div>'
+        f'<div class="kpi-val">{value}</div><div class="kpi-sub">{sub}</div></div>', unsafe_allow_html=True)
 
-            st.markdown(
-                f'<div class="pay-sep"><span>Tipe Pesanan</span><span>{mt.rp_singkat(tipe["Omzet"].sum())}</span></div>',
-                unsafe_allow_html=True,
-            )
-            tipe_boxes = []
-            for row in tipe.itertuples():
-                tipe_boxes.append(
-                    f'<div class="ov-mini-box">'
-                    f'<div class="ov-mini-top"><span>{html.escape(str(row.Tipe_Pesanan))}</span>'
-                    f'<span class="ov-mini-pct">{mt.persen(row.Persen, 1)}</span></div>'
-                    f'<div class="ov-mini-val">{mt.rp_singkat(row.Omzet)}</div>'
-                    f'<div class="ov-mini-sub">{mt.angka(row.Transaksi)} transaksi</div>'
-                    f'</div>'
-                )
-            st.markdown(f'<div class="ov-mini-grid">{"".join(tipe_boxes)}</div>', unsafe_allow_html=True)
 
-    with b3_kanan:
-        with card():
-            st.markdown('<div class="ios-box-head">Kontribusi Kategori & Ringkasan Menu Utama</div>', unsafe_allow_html=True)
-            st.markdown('<div class="ios-box-sub">Porsi omzet per kategori dan rincian 5 menu teratas</div>', unsafe_allow_html=True)
-            kat_boxes = []
-            for row in kat.head(3).itertuples():
-                kat_boxes.append(
-                    f'<div class="ov-mini-box">'
-                    f'<div class="ov-mini-top"><span>{html.escape(str(row.Kategori))}</span>'
-                    f'<span class="ov-mini-pct">{mt.persen(row.Persen, 1)}</span></div>'
-                    f'<div class="ov-mini-val">{mt.rp_singkat(row.Omzet)}</div>'
-                    f'<div class="ov-mini-sub">{mt.angka(row.Unit)} terjual</div>'
-                    f'</div>'
-                )
-            st.markdown(f'<div class="ov-mini-grid">{"".join(kat_boxes)}</div>', unsafe_allow_html=True)
+def insight_card(judul: str, isi: str, detail: str = "", ikon: str = "bulb", tone: str = "caramel"):
+    c, bg = TONE[tone]
+    d = f'<div class="icard-d">{detail}</div>' if detail else ""
+    st.markdown(
+        f'<div class="icard" style="--c:{c};--bg:{bg}"><span class="icard-ico">{icon(ikon, 19)}</span><div>'
+        f'<div class="icard-t">{judul}</div><div class="icard-b">{isi}</div>{d}</div></div>', unsafe_allow_html=True)
 
-            top5 = menu.head(5).copy()
-            if "Jumlah" not in top5.columns and "Unit" in top5.columns:
-                top5["Jumlah"] = top5["Unit"]
-            kol_top5 = [col for col in ["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"] if col in top5.columns]
-            top5 = top5[kol_top5].rename(
-                columns={
-                    "Nama_Produk": "Nama Menu",
-                    "Jumlah": "Terjual",
-                    "Persen": "Porsi (%)",
-                }
-            )
-            top5.insert(0, "No", range(1, len(top5) + 1))
-            tabel_hidup(
-                top5,
-                rupiah=[c for c in ["Omzet"] if c in top5.columns],
-                bar=[c for c in ["Porsi (%)"] if c in top5.columns],
-                pil=[c for c in ["Kategori"] if c in top5.columns],
-                peringkat="No",
-                desimal=1,
-            )
 
-    # D. Model Prediksi Penjualan & Operasional
-    artefak_dir = _path_artefak_prediksi()
-    pakai_fallback = artefak_dir is None
-    meta = None
-    models = None
-    if artefak_dir is not None:
+def delta_badge(persen: float | None, pembanding: str = "") -> str:
+    """Lencana naik/turun (hijau/merah). `persen` = perubahan dalam persen; None = tidak ada pembanding."""
+    if persen is None:
+        return ""
+    naik = persen >= 0
+    angka = f"{abs(persen):.1f}".replace(".", ",")
+    note = f'<span class="delta-note">{html.escape(pembanding)}</span>' if pembanding else ""
+    return f'<span class="delta {"up" if naik else "down"}">{"&#9650;" if naik else "&#9660;"} {angka}%</span>{note}'
+
+
+def judul_grafik(judul: str, fakta: str = ""):
+    """Judul kartu grafik + satu baris fakta berisi angka (bukan kalimat penjelas)."""
+    f = f'<div class="chart-fact">{fakta}</div>' if fakta else ""
+    st.markdown(f'<div class="chart-head">{html.escape(judul)}</div>{f}', unsafe_allow_html=True)
+
+
+WARNA_STATUS = {
+    "Ramai": "#C2412D", "Normal": "#2F7D6B", "Sepi": "#4E6E8E",
+    "Akhir Pekan": "#C2702E", "Hari Kerja": "#3B2416", "Promo": "#B98312", "Nonpromo": "#6B5B4E",
+}
+_WARNA_PIL = ["#3B2416", "#C2702E", "#2F7D6B", "#4E6E8E", "#B98312", "#8A4B6B"]
+_BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+
+def _ribuan(v: float, desimal: int = 0) -> str:
+    return f"{v:,.{desimal}f}".replace(",", "#").replace(".", ",").replace("#", ".")
+
+
+def _warna_pil(teks: str) -> str:
+    if teks in WARNA_KATEGORI:
+        return WARNA_KATEGORI[teks]
+    if teks in WARNA_STATUS:
+        return WARNA_STATUS[teks]
+    return _WARNA_PIL[sum(map(ord, teks)) % len(_WARNA_PIL)]
+
+
+def _angka(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) or (
+        hasattr(v, "dtype") and getattr(v.dtype, "kind", "") in "iuf")
+
+
+def html_tabel(df, rupiah=(), bar=(), pil=(), peringkat: str | None = None, tinggi: int | None = None,
+               label: dict | None = None, desimal: int = 2) -> str:
+    """Tabel HTML bergaya iOS: lencana peringkat, pil berwarna, batang persen, sorot baris saat disentuh.
+
+    rupiah = kolom uang; bar = kolom persen (0-100) yang digambar sebagai batang; pil = kolom teks jadi pil warna;
+    peringkat = kolom nomor urut; tinggi = tinggi maksimum (px) sebelum digulir.
+    """
+    rupiah, bar, pil, label = set(rupiah), set(bar), set(pil), label or {}
+    kolom = list(df.columns)
+    if df.empty:
+        return '<div class="tb-wrap"><div class="tb-kosong">0 baris</div></div>'
+    numerik = {c: (c in rupiah or c in bar or str(df[c].dtype)[:1].lower() in "iuf") and c not in pil for c in kolom}
+    teks_utama = next((c for c in kolom if not numerik[c] and c != peringkat and c not in pil
+                       and "tanggal" not in str(c).lower()), None)
+    maks_bar = {}
+    for c in bar:
         try:
-            meta, models = ambil_artefak_prediksi(artefak_dir)
-        except Exception:
-            pakai_fallback = True
-
-    tgl_akhir_data = (
-        str(meta["data_terakhir"])
-        if (meta and meta.get("data_terakhir"))
-        else df_all["Tanggal"].max().strftime("%Y-%m-%d")
-    )
-    default_mulai = (pd.Timestamp(tgl_akhir_data) + pd.Timedelta(days=1)).date()
-
-    section(
-        "Model Prediksi Penjualan & Operasional",
-        f"Simulasi harian omzet, transaksi, porsi terjual, dan par stok · Basis data s.d. {tgl_akhir_data}",
-        besar=True,
-        badge=f"{int(st.session_state.get('ov_jml_hari', 7))} Hari",
-    )
-
-    with card():
-        c1, c2, c3, c4 = st.columns([1.4, 1.5, 1.3, 1.1], gap="medium", vertical_alignment="bottom")
-        tgl_mulai = c1.date_input("Tanggal mulai prediksi", value=default_mulai, key="ov_tgl_mulai")
-        jml_hari = c2.slider("Horizon prediksi (hari)", min_value=1, max_value=60, value=7, key="ov_jml_hari")
-        ada_menu = True if pakai_fallback else (models.get("menu") is not None)
-        pakai_menu = c3.checkbox("Hitung par stok per menu", value=ada_menu, disabled=not ada_menu, key="ov_pakai_menu")
-        tampil_interval = c4.checkbox("Tampilkan rentang min–maks", value=True, key="ov_interval")
-
-    if not pakai_fallback:
-        try:
-            hasil = prediksi_harian(
-                mulai=str(tgl_mulai),
-                hari=int(jml_hari),
-                artefak_dir=artefak_dir,
-                sertakan_menu=pakai_menu,
-            )
-            df_p = ke_tabel(hasil)
-        except Exception as err:
-            pakai_fallback = True
-            st.warning(f"Model utama gagal dijalankan ({type(err).__name__}: {err}), memakai simulasi historis.")
-
-    if pakai_fallback:
-        hasil, df_p = _simulasi_prediksi_empiris(
-            df_sumber=df_all,
-            mulai_dt=pd.Timestamp(tgl_mulai),
-            hari=int(jml_hari),
-            sertakan_menu=pakai_menu,
-        )
-
-    for p_warn in hasil["meta"].get("peringatan", []):
-        st.warning(p_warn)
-
-    rentang_pred = f"{df_p['tanggal'].iloc[0]} s.d. {df_p['tanggal'].iloc[-1]}"
-    hari_ramai = int((df_p["kategori_keramaian"] == "Ramai").sum())
-    p1, p2, p3 = st.columns(3, gap="medium")
-    with p1:
-        ov_kpi_card(
-            judul="Proyeksi Total Omzet",
-            nilai=mt.rp(df_p["omzet_prediksi"].sum()),
-            sub_html=f'Rata-rata <span style="color:#4A3025;font-weight:600">{mt.rp(df_p["omzet_prediksi"].mean())}</span> / hari',
-            foot_kiri="Rentang prediksi",
-            foot_kanan=rentang_pred,
-            sisi="sales",
-            tip="Akumulasi estimasi pendapatan kotor selama horizon hari yang dipilih.",
-            pct=80.0,
-        )
-    with p2:
-        ov_kpi_card(
-            judul="Proyeksi Transaksi",
-            nilai=f"{mt.angka(df_p['transaksi_prediksi'].sum())} <span style='font-size:.82rem;font-weight:500;color:#8C8178'>struk</span>",
-            sub_html=f'Rata-rata <span style="color:#795548;font-weight:600">{mt.angka(df_p["transaksi_prediksi"].mean(), 1)}</span> transaksi / hari',
-            foot_kiri="Status hari ramai",
-            foot_kanan=f"{hari_ramai} dari {len(df_p)} hari",
-            sisi="mix",
-            tip="Perkiraan jumlah transaksi harian beserta frekuensi hari berstatus Ramai.",
-            pct=(hari_ramai / max(len(df_p), 1)) * 100.0,
-        )
-    with p3:
-        ov_kpi_card(
-            judul="Proyeksi Kebutuhan Menu",
-            nilai=f"{mt.angka(df_p['unit_prediksi'].sum())} <span style='font-size:.82rem;font-weight:500;color:#8C8178'>porsi</span>",
-            sub_html=f'Rata-rata <span style="color:#B98555;font-weight:600">{mt.angka(df_p["unit_prediksi"].mean(), 1)}</span> porsi / hari',
-            foot_kiri="Rekomendasi stok",
-            foot_kanan="Aktif per menu" if pakai_menu else "Nonaktif",
-            sisi="prod",
-            tip="Total porsi menu yang diperkirakan keluar untuk persiapan operasional.",
-            pct=75.0 if pakai_menu else 25.0,
-        )
-
-    st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
-
-    pr_kiri, pr_kanan = st.columns([1.2, 1], gap="medium")
-    with pr_kiri:
-        with card():
-            st.markdown('<div class="ios-box-head">Kurva Proyeksi Omzet Harian</div>', unsafe_allow_html=True)
-            st.markdown('<div class="ios-box-sub">Garis utama menunjukkan prediksi tengah beserta batas bawah & atas</div>', unsafe_allow_html=True)
-            st.plotly_chart(_chart_prediksi_ios(df_p, tampil_interval), width="stretch", config=PLOT_CONFIG)
-
-    with pr_kanan:
-        with card():
-            st.markdown('<div class="ios-box-head">Rincian Proyeksi Harian</div>', unsafe_allow_html=True)
-            st.markdown('<div class="ios-box-sub">Estimasi omzet, transaksi, porsi terjual, dan tingkat keramaian per hari</div>', unsafe_allow_html=True)
-            df_tampil_p = df_p.rename(
-                columns={
-                    "tanggal": "Tanggal",
-                    "hari": "Hari",
-                    "tipe_hari": "Tipe Hari",
-                    "omzet_bawah": "Omzet Min",
-                    "omzet_prediksi": "Proyeksi Omzet",
-                    "omzet_atas": "Omzet Maks",
-                    "transaksi_prediksi": "Transaksi",
-                    "unit_prediksi": "Porsi Terjual",
-                    "kategori_keramaian": "Keramaian",
-                }
-            )
-            kol_tampil_p = [
-                c for c in [
-                    "Tanggal", "Hari", "Tipe Hari", "Omzet Min", "Proyeksi Omzet",
-                    "Omzet Maks", "Transaksi", "Porsi Terjual", "Pelauang Ramai", "Keramaian"
-                ] if c in df_tampil_p.columns
-            ]
-            if "peluang_ramai" in df_tampil_p.columns:
-                df_tampil_p = df_tampil_p.rename(columns={"peluang_ramai": "Peluang Ramai"})
-                kol_tampil_p = [c if c != "Pelauang Ramai" else "Peluang Ramai" for c in kol_tampil_p]
-            kol_rp = [c for c in ["Omzet Min", "Proyeksi Omzet", "Omzet Maks"] if c in df_tampil_p.columns]
-            tabel_hidup(
-                df_tampil_p[kol_tampil_p],
-                rupiah=kol_rp,
-                pil=[c for c in ["Tipe Hari", "Keramaian"] if c in kol_tampil_p],
-                tinggi=300,
-                desimal=1,
-            )
-
-    if pakai_menu:
-        st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
-        daftar_tgl = [r["tanggal"] for r in hasil["data"]]
-        with card():
-            m_top1, m_top2 = st.columns([1.4, 1.4], vertical_alignment="bottom")
-            with m_top1:
-                st.markdown('<div class="ios-box-head">Rekomendasi Par Stok Harian per Menu</div>', unsafe_allow_html=True)
-                st.markdown('<div class="ios-box-sub">Pilih tanggal dan cari menu untuk melihat kebutuhan persiapan stok</div>', unsafe_allow_html=True)
-            with m_top2:
-                f_col1, f_col2 = st.columns(2)
-                tgl_pilih = f_col1.selectbox("Pilih tanggal", daftar_tgl, key="ov_tgl_menu")
-                cari_menu = f_col2.text_input("Cari menu", placeholder="Ketik nama menu...", key="ov_cari_menu")
-
-            item_tgl = next(r for r in hasil["data"] if r["tanggal"] == tgl_pilih)
-            df_menu = pd.DataFrame(item_tgl.get("menu", []))
-            if not df_menu.empty:
-                df_menu = df_menu.rename(
-                    columns={
-                        "menu": "Nama Menu",
-                        "prediksi_unit": "Prediksi Porsi",
-                        "porsi_siap": "Par Stok Siap",
-                    }
-                )
-                if cari_menu:
-                    kol_nama = next(
-                        (c for c in df_menu.columns if "nama" in c.lower() or "menu" in c.lower() or "produk" in c.lower()),
-                        df_menu.columns[0],
-                    )
-                    df_menu = df_menu[df_menu[kol_nama].astype(str).str.contains(cari_menu, case=False, na=False)]
-                tabel_hidup(df_menu, tinggi=380, desimal=1)
-
-
-def halaman_penjualan():
-    k = mt.kpi_penjualan(df)
-    c = st.columns([1.35, 1, 1], gap="medium")
-    with c[0]:
-        kpi_card("Total Pendapatan", mt.rp(k["omzet"]), f"{k['hari']} hari aktif, rata rata {mt.rp(k['avg_hari'])} per hari", "banknote", "caramel", True)
-    with c[1]:
-        kpi_card("Total Transaksi", mt.angka(k["transaksi"]), f"{mt.angka(k['item_per_trx'], 2)} item per transaksi", "receipt", "brown")
-    with c[2]:
-        kpi_card("Produk Terjual", mt.angka(k["unit"]) + " porsi", f"{df['Nama_Produk'].nunique()} produk", "bag", "sage")
-
-    section("", eyebrow="")
-    grid_insight(insight_penjualan())
-
-    section("Tren dan kategori", "", eyebrow="")
-    h = mt.harian(df)
-    kat = mt.omzet_kategori(df)
-    b = mt.bulanan_kelompok(df)
-    banyak_bulan = len(b) > 1
-    h2, r_hari = mt.hari_rata(df)
-    ada_jam = df["Jam"].notna().any()
-    l, r = st.columns([2, 1], gap="medium")
-    with l:
-        plot(ch.tren_omzet(h))
-    with r:
-        plot(ch.donut_kategori(kat))
-    insight("Teratas: " + ", ".join(f"<b>{x.Kategori}</b> {mt.persen(x.Persen)}" for x in kat.head(3).itertuples()) + ".")
-
-    section("Perbandingan", "", eyebrow="")
-    l, r = st.columns([2, 1], gap="medium")
-    with l:
-        plot(ch.omzet_bulanan(b) if banyak_bulan else ch.omzet_hari(r_hari, h2["Omzet"].mean()))
-    with r:
-        plot(ch.unit_kategori(kat))
-    if banyak_bulan:
-        top, low = b.loc[b["Total"].idxmax()], b.loc[b["Total"].idxmin()]
-        insight(f"Tertinggi: <b>{top['Bulan']}</b> ({mt.rp(top['Total'])}), terendah: <b>{low['Bulan']}</b> ({mt.rp(low['Total'])}).")
-
-    section("Pembayaran dan pesanan", "", eyebrow="")
-    bayar = mt.komposisi(df, "Metode_Pembayaran")
-    l, r = st.columns(2, gap="medium")
-    with l:
-        plot(ch.komposisi_bar(bayar, "Metode_Pembayaran", "Distribusi Omzet menurut Metode Pembayaran"))
-    with r:
-        plot(ch.komposisi_bar(mt.komposisi(df, "Tipe_Pesanan"), "Tipe_Pesanan", "Omzet menurut Tipe Pesanan"))
-    insight(f"Terbesar: <b>{bayar.iloc[0]['Metode_Pembayaran']}</b> ({mt.persen(bayar.iloc[0]['Persen'])}), {mt.angka(bayar.iloc[0]['Transaksi'])} transaksi.")
-
-    section("Pola waktu", "", eyebrow="")
-    if banyak_bulan and ada_jam:
-        l, r = st.columns(2, gap="medium")
-        with l:
-            plot(ch.omzet_hari(r_hari, h2["Omzet"].mean()))
-        with r:
-            plot(ch.heatmap(mt.heatmap_hari_jam(df)))
-    elif banyak_bulan:
-        plot(ch.omzet_hari(r_hari, h2["Omzet"].mean()))
-    elif ada_jam:
-        plot(ch.heatmap(mt.heatmap_hari_jam(df)))
-    sel = mt.selisih_akhir_pekan(h2)
-    if sel:
-        insight(f"Akhir pekan <b>{mt.rp(sel['wk'])}</b> dibanding hari kerja <b>{mt.rp(sel['wd'])}</b> ({mt.persen(sel['persen'])}), puncak <b>{r_hari.idxmax()}</b>.")
-
-
-def halaman_produk():
-    katalog = df_all.loc[df_all["Kategori"].isin(f_kat), ["Nama_Produk", "Kategori"]].drop_duplicates()
-    if f_prod:
-        katalog = katalog[katalog["Nama_Produk"].isin(f_prod)]
-    p = mt.ringkasan_produk(df, katalog)
-    terjual = p[p["Unit"] > 0]
-    n_nol = len(p) - len(terjual)
-    by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
-    by_omzet = p.sort_values(["Omzet", "Unit"], ascending=False).reset_index(drop=True)
-    by_rendah = p.sort_values(["Unit", "Omzet"], ascending=True).reset_index(drop=True)
-    total_unit = int(p["Unit"].sum())
-    a, b, z = by_unit.iloc[0], by_omzet.iloc[0], by_rendah.iloc[0]
-
-    c = st.columns([1.4, 1, 1, 1], gap="medium")
-    with c[0]:
-        kpi_card("Produk Terlaris", a["Nama_Produk"], f"{mt.angka(a['Unit'])} terjual ({mt.persen(a['Unit'] / total_unit * 100)} porsi)", "trophy", "caramel", True, True)
-    with c[1]:
-        kpi_card("Omzet Tertinggi", b["Nama_Produk"], f"{mt.rp(b['Omzet'])} ({mt.persen(b['Kontribusi'], 2)} omzet)", "banknote", "brown", teks=True)
-    with c[2]:
-        kpi_card("Penjualan Terendah", z["Nama_Produk"], f"{mt.angka(z['Unit'])} terjual" if z["Unit"] else "Tidak terjual", "down", "amber", teks=True)
-    with c[3]:
-        kpi_card("Top 5 Produk", mt.persen(by_omzet["Kontribusi"].head(5).sum()), "Dari total omzet", "pie", "sage")
-
-    section("Peringkat produk", "", eyebrow="")
-    n = pilih_n("Jumlah produk", len(p), 8, 15, "n_prod")
-    l, r = st.columns(2, gap="medium")
-    with l:
-        plot(ch.bar_produk(by_unit.head(n), "Unit", f"{n} Produk Terlaris (jumlah terjual)"))
-    with r:
-        plot(ch.bar_produk(by_omzet.head(n), "Omzet", f"{n} Produk dengan Omzet Tertinggi"))
-    kedua = len(set(by_unit.head(n)["Nama_Produk"]) & set(by_omzet.head(n)["Nama_Produk"]))
-    teks = (
-        f"Terlaris: <b>{a['Nama_Produk']}</b> ({mt.angka(a['Unit'])} terjual, {mt.persen(a['Unit'] / total_unit * 100, 2)}), "
-        f"omzet terbesar: <b>{b['Nama_Produk']}</b> ({mt.persen(b['Kontribusi'], 2)}). "
-    )
-    teks += "Produk yang sama di puncak. " if a["Nama_Produk"] == b["Nama_Produk"] else "Dipengaruhi harga dan promo. "
-    insight(teks + f"<b>{kedua}</b> dari {n} produk masuk keduanya.")
-
-    section("Kontribusi omzet", "", eyebrow="")
-    tinggi_grafik = max(480, 22 * len(terjual) + 130)
-    l, r = st.columns(2, gap="medium")
-    with l:
-        plot(ch.treemap_kontribusi(p, tinggi_grafik))
-    with r:
-        plot(ch.bar_kontribusi(p, tinggi_grafik))
-    rata = 100 / len(terjual) if len(terjual) else 0.0
-    insight(
-        f"Top 5: <b>{mt.persen(by_omzet['Kontribusi'].head(5).sum())}</b>, rata rata: <b>{mt.persen(rata, 2)}</b>, "
-        f"di atas rata rata: <b>{int((terjual['Kontribusi'] > rata).sum())}</b>/{len(terjual)} produk."
-    )
-
-    section("Tren produk", "", eyebrow="")
-    opsi = terjual.sort_values("Unit", ascending=False)["Nama_Produk"].tolist()
-    default_prod = opsi[:3]
-    if "t_prod" not in st.session_state or not st.session_state["t_prod"]:
-        st.session_state["t_prod"] = default_prod
-    else:
-        sisa = [v for v in st.session_state["t_prod"] if v in opsi]
-        st.session_state["t_prod"] = sisa or default_prod
-
-    with card():
-        c1, c2, c3 = st.columns([2.2, 1.9, 1.2])
-        pilih = c1.multiselect("Produk", opsi, key="t_prod", max_selections=6, placeholder="Pilih produk")
-        gran = c2.radio("Rentang waktu", list(mt.FREQ), index=1, horizontal=True, key="t_gran")
-        metrik_label = c3.radio("Ukuran", ["Jumlah Terjual", "Total Omzet"], horizontal=True, key="t_metrik")
-        metrik = "Unit" if metrik_label == "Jumlah Terjual" else "Omzet"
-
-    if not pilih:
-        st.info("Pilih minimal satu produk.")
-    else:
-        w = mt.tren_produk(df, pilih, gran, metrik)
-        plot(ch.tren_produk_chart(w, metrik, gran))
-        sat = " porsi" if metrik == "Unit" else ""
-        puncak = []
-        for nm in pilih:
-            if w[nm].sum() == 0:
-                puncak.append(f"<b>{nm}</b>: nihil")
+            m = float(df[c].max())
+        except (TypeError, ValueError):
+            m = 100.0
+        maks_bar[c] = m if m > 0 else 100.0
+    kepala = "".join(
+        f'<th class="{"rk" if c == peringkat else "num" if numerik[c] and c not in bar else ""}">'
+        f'{html.escape(str(label.get(c, str(c).replace("_", " "))))}</th>' for c in kolom)
+    baris = []
+    for rec in df.itertuples(index=False, name=None):
+        sel = []
+        for c, v in zip(kolom, rec):
+            kosong = v is None or (isinstance(v, float) and v != v) or str(v).strip() in ("", "NaT", "nan", "<NA>", "None")
+            if kosong:
+                sel.append('<td>-</td>')
+            elif c == peringkat:
+                try:
+                    n = int(v)
+                except (TypeError, ValueError):
+                    n = 0
+                sel.append(f'<td class="rk"><span class="tb-rank{f" r{n}" if 1 <= n <= 3 else ""}">{n}</span></td>')
+            elif c in bar and _angka(v):
+                f = float(v)
+                lebar = max(0.0, min(100.0, f / maks_bar[c] * 100.0))
+                sel.append(f'<td><div class="tb-bar"><span>{_ribuan(f, 1)}%</span><i><b style="width:{lebar:.1f}%"></b></i></div></td>')
+            elif c in pil:
+                s = str(v)
+                sel.append(f'<td><span class="tb-pill" style="--c:{_warna_pil(s)}">{html.escape(s)}</span></td>')
+            elif c in rupiah:
+                try:
+                    sel.append(f'<td class="num kuat">Rp{_ribuan(float(v))}</td>')
+                except (TypeError, ValueError):
+                    sel.append(f'<td class="num">{html.escape(str(v))}</td>')
+            elif hasattr(v, "strftime"):
+                jam = f" {v:%H:%M}" if getattr(v, "hour", 0) or getattr(v, "minute", 0) else ""
+                sel.append(f'<td>{v.day:02d} {_BULAN[v.month - 1]} {v.year}{jam}</td>')
+            elif _angka(v):
+                f = float(v)
+                sel.append(f'<td class="num">{_ribuan(f, 0 if f == int(f) else desimal)}</td>')
             else:
-                pre = "Rp" if metrik == "Omzet" else ""
-                nilai = f"{pre}{mt.angka(w[nm].max())}{sat}"
-                puncak.append(f"<b>{nm}</b>: {_label_periode(w[nm].idxmax(), gran)} ({nilai})")
-        catatan = " Awal atau akhir bisa tidak penuh." if gran != "Harian" else ""
-        insight("Puncak: " + "; ".join(puncak) + "." + catatan)
+                sel.append(f'<td class="{"utama" if c == teks_utama else ""}">{html.escape(str(v))}</td>')
+        baris.append(f'<tr>{"".join(sel)}</tr>')
+    gaya = f' style="max-height:{int(tinggi)}px"' if tinggi else ""
+    return (f'<div class="tb-wrap"{gaya}><table class="tb"><thead><tr>{kepala}</tr></thead>'
+            f'<tbody>{"".join(baris)}</tbody></table></div>')
 
-    section("Performa kategori", "", eyebrow="")
-    k = mt.kinerja_kategori(p)
-    l, r = st.columns(2, gap="medium")
-    with l:
-        plot(ch.kategori_gabungan(k))
-    with r:
-        plot(ch.sebaran_kategori(p, k["Kategori"].tolist()))
-    kt, kp = k.iloc[0], k.sort_values("Omzet_per_Produk").iloc[-1]
-    teks = f"Omzet terbesar: <b>{kt['Kategori']}</b> ({mt.persen(kt['Kontribusi'])}, {int(kt['Jumlah_Produk'])} produk). "
-    teks += (
-        f"Rata rata tertinggi juga di sini ({mt.rp(kp['Omzet_per_Produk'])})."
-        if kp["Kategori"] == kt["Kategori"]
-        else f"Rata rata tertinggi: <b>{kp['Kategori']}</b> ({mt.rp(kp['Omzet_per_Produk'])})."
+
+def tabel_hidup(df, **kw):
+    st.markdown(html_tabel(df, **kw), unsafe_allow_html=True)
+
+
+def kartu_rincian(pasangan: list[tuple[str, str]], sorot=()):
+    """Kisi label–nilai untuk rincian satu baris. Kotak melebar mengisi baris, jadi tidak ada sela kosong."""
+    isi = "".join(
+        f'<div class="kv{" on" if k in sorot else ""}"><span>{html.escape(str(k))}</span><b>{html.escape(str(v))}</b></div>'
+        for k, v in pasangan
     )
-    insight(teks)
-    tbl(
-        k[["Kategori", "Jumlah_Produk", "Unit", "Omzet", "Kontribusi", "Omzet_per_Produk", "Unit_per_Produk"]].round(2),
-        rupiah=["Omzet", "Omzet per Produk"],
-        column_config={"Kontribusi": st.column_config.ProgressColumn("Kontribusi (%)", format="%.1f%%", min_value=0, max_value=100)},
+    st.markdown(f'<div class="kv-grid">{isi}</div>', unsafe_allow_html=True)
+
+
+def insight(teks: str):
+    st.markdown(f'<div class="callout">{icon("bulb", 17)}<div>{teks}</div></div>', unsafe_allow_html=True)
+
+
+def langkah(aktif: int, daftar: list[str]) -> str:
+    out = []
+    for i, n in enumerate(daftar, 1):
+        kelas = "on" if i == aktif else ("done" if i < aktif else "")
+        out.append(f'<span class="stp {kelas}"><i>{"&#10003;" if i < aktif else i}</i>{n}</span>')
+    return f'<div class="stp-row">{"".join(out)}</div>'
+
+
+def style_fig(fig, height=380, legend=True):
+    huruf = "Plus Jakarta Sans, Segoe UI, sans-serif"
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family=huruf, color=PALETTE["ink"], size=13),
+        margin=dict(l=8, r=8, t=92 if legend else 54, b=8),
+        title=dict(font=dict(family=huruf, size=17, color=PALETTE["coffee"]),
+                   x=0.0, xanchor="left", y=0.98, yanchor="top"),
+        separators=",.",
+        showlegend=legend,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text="",
+                    font=dict(family=huruf, size=12.5, color=PALETTE["ink"])),
+        hoverlabel=dict(bgcolor=PALETTE["coffee"], font=dict(color="#FFFFFF", size=13, family=huruf),
+                        bordercolor=PALETTE["coffee"]),
+        bargap=0.28,
+        uniformtext=dict(minsize=10, mode="show"),
     )
-
-    section("Permintaan harian menu", "", eyebrow="")
-    hari_n = (df["Tanggal"].max() - df["Tanggal"].min()).days + 1
-    if hari_n < 2:
-        st.info("Pilih rentang minimal 2 hari untuk menghitung simpangan baku permintaan harian.")
-    else:
-        s = mt.statistik_menu(df)
-        n3 = pilih_n("Jumlah menu", len(s), 10, 15, "n_minta")
-        top_n = s.head(n3)["Nama_Produk"].tolist()
-        l, r = st.columns(2, gap="medium")
-        with l:
-            plot(ch.top_prioritas(s, n3))
-        with r:
-            plot(ch.scatter_menu(s, top_n))
-        t0, v0 = s.iloc[0], s.sort_values("CV", ascending=False).iloc[0]
-        insight(
-            f"Rata rata permintaan tertinggi: <b>{t0['Nama_Produk']}</b> ({mt.angka(t0['Rata2_Unit'], 2)} porsi per hari, "
-            f"simpangan baku {mt.angka(t0['StdDev_Unit'], 2)}). Fluktuasi relatif terbesar: "
-            f"<b>{v0['Nama_Produk']}</b> (CV {mt.angka(v0['CV'], 2)}). Ini permintaan dari data penjualan, bukan level stok."
-        )
-        if hari_n < 30:
-            insight("Rentang kurang dari 30 hari, simpangan baku mudah berubah.")
-        tbl(s[["Nama_Produk", "Kategori", "Rata2_Unit", "StdDev_Unit", "Maks_Unit", "Hari_Tanpa_Jual_%", "CV"]].round(2))
-
-    section("Penjualan terendah", "", eyebrow="")
-    n2 = pilih_n("Jumlah produk", len(p), 5, 10, "n_rendah")
-    rendah = by_rendah.head(n2)
-    hari = (d1 - d0).days + 1
-    med = float(p["Unit"].median())
-    l, r = st.columns([1.35, 1], gap="medium")
-    with l:
-        plot(ch.bar_produk(rendah, "Unit", f"{n2} Produk dengan Penjualan Terendah (jumlah terjual)", max(300, 62 * n2 + 130)))
-    with r:
-        t0 = (
-            f"<b>{z['Nama_Produk']}</b> ({z['Kategori']}) "
-            + ("tidak terjual." if z["Unit"] == 0 else f"terendah: {mt.angka(z['Unit'])} terjual ({mt.angka(z['Unit'] / hari, 2)} per hari).")
-        )
-        insight(t0)
-        insight(
-            f"{n2} terbawah: <b>{mt.persen(rendah['Kontribusi'].sum(), 2)}</b> omzet dan "
-            f"<b>{mt.persen(rendah['Unit'].sum() / total_unit * 100, 2)}</b> porsi, median {mt.angka(med)}."
-        )
-        sebaran = rendah["Kategori"].value_counts()
-        insight("Kategori: " + ", ".join(f"<b>{kk}</b> ({v})" for kk, v in sebaran.items()) + ".")
-        if n_nol:
-            insight(f"<b>{n_nol}</b> produk tidak terjual.")
-        if hari < 30:
-            insight("Rentang kurang dari 30 hari, peringkat mudah berubah.")
-        else:
-            insight("Cek harga, posisi menu, dan promo.")
-
-    section("Tabel peringkat", "", eyebrow="")
-    with card():
-        c1, c2 = st.columns([2, 1.4])
-        q = c1.text_input("Cari produk", placeholder="Nama produk", key="rk_q")
-        urut = c2.selectbox("Urutkan", ["Total omzet", "Jumlah terjual"], key="rk_urut")
-    t = (by_omzet if urut == "Total omzet" else by_unit).copy()
-    t.insert(0, "Peringkat", range(1, len(t) + 1))
-    if q:
-        t = t[t["Nama_Produk"].str.contains(q, case=False, na=False)]
-    t = t[["Peringkat", "Nama_Produk", "Kategori", "Unit", "Omzet", "Kontribusi"]].rename(
-        columns={"Nama_Produk": "Nama Produk", "Unit": "Jumlah Terjual", "Omzet": "Total Omzet", "Kontribusi": "Kontribusi Omzet (%)"}
-    )
-    a1, a2 = st.columns([4, 1])
-    a1.caption(f"{len(t)} produk")
-    a2.download_button(
-        "Unduh CSV",
-        t.round(2).to_csv(index=False).encode("utf-8"),
-        file_name="peringkat_produk_starbud.csv",
-        mime="text/csv",
-        key="d_rank",
-        icon=":material/download:",
-        width="stretch",
-    )
-    with card():
-        tabel_hidup(
-            t.round(2),
-            rupiah=["Total Omzet"],
-            bar=["Kontribusi Omzet (%)"],
-            pil=["Kategori"],
-            peringkat="Peringkat",
-            tinggi=560,
-        )
-
-
-def tabel(data, kolom_cari, opsi_urut, nama_file, key, column_config=None):
-    with card():
-        h1, h2 = st.columns([1.8, 1.4], vertical_alignment="center")
-        with h1:
-            st.markdown('<div class="ios-box-head">Riwayat Transaksi Penjualan</div>', unsafe_allow_html=True)
-            st.markdown('<div class="ios-box-sub">Daftar transaksi tersimpan beserta rincian produk, pembayaran, dan pesanan</div>', unsafe_allow_html=True)
-        with h2:
-            q = st.text_input("Cari", placeholder="Cari menu, ID transaksi, atau metode...", label_visibility="collapsed", key=f"q_{key}")
-
-        c1, c2, c3 = st.columns([1.6, 1.2, 1.2], vertical_alignment="center")
-        urut = c1.selectbox("Urutkan", opsi_urut, key=f"u_{key}")
-        naik = c2.radio("Arah", ["Menurun", "Menaik"], horizontal=True, key=f"a_{key}") == "Menaik"
-        if q:
-            mask = pd.Series(False, index=data.index)
-            for c in kolom_cari:
-                mask |= data[c].astype(str).str.contains(q, case=False, na=False)
-            data = data[mask]
-        data = data.sort_values(urut, ascending=naik)
-        tampil = data.copy()
-        tampil["Tanggal"] = tampil["Tanggal"].dt.strftime("%Y-%m-%d")
-        c3.download_button(
-            "Unduh CSV",
-            tampil.to_csv(index=False).encode("utf-8"),
-            file_name=nama_file,
-            mime="text/csv",
-            key=f"d_{key}",
-            icon=":material/download:",
-            width="stretch",
-        )
-        st.caption(f"{mt.angka(len(tampil))} baris tercatat")
-        st.dataframe(rapi(tampil), hide_index=True, width="stretch", height=520, row_height=38, column_config=column_config)
-
-
-def _filter_detail(data, mulai, akhir, pilihan, cari="", promo="Semua"):
-    """Filter tampilan saja; tidak mengubah transaksi tersimpan."""
-    tanggal = pd.to_datetime(data["Tanggal"], errors="coerce").dt.normalize()
-    mask = tanggal.between(pd.Timestamp(mulai), pd.Timestamp(akhir))
-    for kolom, nilai in pilihan.items():
-        if nilai and kolom in data.columns:
-            mask &= data[kolom].isin(nilai)
-    if cari.strip():
-        cocok = pd.Series(False, index=data.index)
-        for kolom in ["ID_Transaksi", "Nama_Produk", "Kategori", "Metode_Pembayaran", "Tipe_Pesanan"]:
-            if kolom in data.columns:
-                cocok |= data[kolom].astype(str).str.contains(cari.strip(), case=False, regex=False, na=False)
-        mask &= cocok
-    if promo != "Semua" and "Is_Promo" in data.columns:
-        status = data["Is_Promo"].astype(str).str.strip().str.lower().isin(["true", "1", "1.0", "ya", "yes"])
-        mask &= status if promo == "Promo" else ~status
-    return data.loc[mask].copy()
-
-
-def _reset_detail():
-    for key in list(st.session_state):
-        if key.startswith("dd_"):
-            del st.session_state[key]
-
-
-def halaman_detail():
-    sumber = df_all.copy()
-    awal = pd.to_datetime(sumber["Tanggal"]).min().date()
-    akhir = pd.to_datetime(sumber["Tanggal"]).max().date()
-    st.markdown("""
-    <style>
-    .st-key-detail_data [data-testid="stVerticalBlockBorderWrapper"] {border-radius:18px;}
-    .st-key-detail_data [data-testid="stMetricValue"] {font-size:1.7rem; font-weight:650;}
-    .st-key-detail_data [data-testid="stDataFrame"] {border-radius:14px; overflow:hidden;}
-    .detail-title {font-size:1.4rem;font-weight:650;color:var(--text,#2A1B14);margin-bottom:4px;}
-    .detail-filters {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
-    .detail-filter {border-radius:20px;padding:5px 12px;background:#3B2416;color:#FFF8EE;font-size:.8rem;font-weight:600;box-shadow:0 2px 6px rgba(59,36,22,.25);}
-    .detail-filter:first-child {background:#F6D9A8;color:#2A1B14;}
-    </style>
-    """, unsafe_allow_html=True)
-    with st.container(key="detail_data"):
-        st.markdown('<div class="detail-title">Detail Data</div>', unsafe_allow_html=True)
-        with st.container(key="dd_bar"):
-            a, b, c = st.columns([3.2, 1, 1], vertical_alignment="bottom", gap="small")
-            cari = a.text_input("Cari transaksi atau menu", placeholder="ID transaksi, menu, kategori, pembayaran…", key="dd_cari")
-            with b.popover("Filter analisis", icon=":material/tune:", width="stretch"):
-                st.markdown('<div class="ios-box-head">Filter analisis</div>', unsafe_allow_html=True)
-                rentang = st.date_input("Tanggal transaksi", value=(awal, akhir), min_value=awal, max_value=akhir, format="DD/MM/YYYY", key="dd_tanggal")
-                c1, c2 = st.columns(2)
-                kategori = c1.multiselect("Kategori", sorted(sumber["Kategori"].dropna().unique()), placeholder="Semua kategori", key="dd_kategori")
-                opsi_produk = sorted(sumber.loc[sumber["Kategori"].isin(kategori) if kategori else pd.Series(True, index=sumber.index), "Nama_Produk"].dropna().unique())
-                if "dd_produk" in st.session_state:
-                    st.session_state["dd_produk"] = [p for p in st.session_state["dd_produk"] if p in opsi_produk]
-                produk = c2.multiselect("Menu", opsi_produk, placeholder="Semua menu", key="dd_produk")
-                c3, c4 = st.columns(2)
-                bayar = c3.multiselect("Pembayaran", sorted(sumber["Metode_Pembayaran"].dropna().unique()), placeholder="Semua pembayaran", key="dd_bayar")
-                tipe = c4.multiselect("Tipe pesanan", sorted(sumber["Tipe_Pesanan"].dropna().unique()), placeholder="Semua tipe", key="dd_tipe")
-                promo = st.selectbox("Status promo", ["Semua", "Promo", "Nonpromo"], disabled="Is_Promo" not in sumber.columns, key="dd_promo")
-            c.button("Reset filter", icon=":material/restart_alt:", on_click=_reset_detail, width="stretch", key="dd_reset")
-        if len(rentang) != 2:
-            st.info("Pilih tanggal akhir untuk menampilkan hasil.")
-            return
-        pilihan = {"Kategori": kategori, "Nama_Produk": produk, "Metode_Pembayaran": bayar, "Tipe_Pesanan": tipe}
-        hasil = _filter_detail(sumber, rentang[0], rentang[1], pilihan, cari, promo)
-        chips = [f"{tgl_id(pd.Timestamp(rentang[0]))} – {tgl_id(pd.Timestamp(rentang[1]))}"]
-        for label, nilai in [("Kategori", kategori), ("Menu", produk), ("Bayar", bayar), ("Pesanan", tipe)]:
-            if nilai:
-                chips.append(f"{label}: {', '.join(map(str, nilai))}")
-        if promo != "Semua":
-            chips.append(promo)
-        if cari.strip():
-            chips.append(f"Cari: {cari.strip()}")
-        st.markdown('<div class="detail-filters">' + ''.join(f'<span class="detail-filter">{html.escape(teks)}</span>' for teks in chips) + '</div>', unsafe_allow_html=True)
-        s1, s2, s3, s4 = st.columns(4)
-        s1.metric("Baris hasil filter", mt.angka(len(hasil)))
-        s2.metric("Transaksi unik", mt.angka(hasil["ID_Transaksi"].nunique()))
-        s3.metric("Subtotal hasil filter", mt.rp(hasil["Subtotal_Rp"].sum()))
-        s4.metric("Porsi hasil filter", mt.angka(hasil["Jumlah"].sum()))
-        kol = [c for c in ["Tanggal", "Waktu", "ID_Transaksi", "Nama_Produk", "Kategori", "Varian", "Jumlah", "Harga_Satuan_Rp", "Subtotal_Rp", "Is_Promo", "Metode_Pembayaran", "Tipe_Pesanan", "Hari", "Slot_Waktu"] if c in sumber.columns]
-        with st.container(border=True, key="kotak_dd_tabel"):
-            c1, c2, c3 = st.columns([1.6, 1, 1], vertical_alignment="bottom")
-            urutan = {"Terbaru": ("Tanggal", False), "Terlama": ("Tanggal", True), "Subtotal terbesar": ("Subtotal_Rp", False), "Porsi terbanyak": ("Jumlah", False), "Menu A–Z": ("Nama_Produk", True)}
-            mode = c1.selectbox("Urutkan hasil", list(urutan), key="dd_urut")
-            ukuran = c2.selectbox("Baris per halaman", [10, 25, 50, 100], index=1, key="dd_ukuran")
-            sort_col, naik = urutan[mode]
-            sort_cols = [sort_col]
-            if sort_col == "Tanggal" and "Waktu" in hasil.columns:
-                sort_cols.append("Waktu")
-            hasil = hasil.sort_values(sort_cols, ascending=naik, kind="stable").reset_index(drop=True)
-            ekspor = hasil[kol].copy()
-            ekspor["Tanggal"] = pd.to_datetime(ekspor["Tanggal"]).dt.strftime("%Y-%m-%d")
-            ringkas = [c for c in ["Tanggal", "ID_Transaksi", "Nama_Produk", "Jumlah", "Subtotal_Rp", "Metode_Pembayaran", "Tipe_Pesanan"] if c in kol]
-            kolom = st.multiselect("Kolom tabel", kol, default=ringkas, format_func=lambda c: {"Nama_Produk": "Menu", "Subtotal_Rp": "Subtotal", "Jumlah": "Porsi", "ID_Transaksi": "ID Transaksi"}.get(c, c.replace("_", " ")), key="dd_kolom")
-            if hasil.empty:
-                st.info("0 baris cocok dengan filter. Ubah filter atau pilih Reset filter.")
-                return
-            if not kolom:
-                st.info("Pilih minimal satu kolom tabel.")
-                return
-            signature = (tuple(chips), mode, ukuran, tuple(kolom), len(hasil), float(hasil["Subtotal_Rp"].sum()))
-            if st.session_state.get("dd_signature") != signature:
-                st.session_state["dd_halaman"] = 1
-                st.session_state["dd_signature"] = signature
-            jumlah_hal = max(1, math.ceil(len(hasil) / ukuran))
-            st.session_state["dd_halaman"] = min(st.session_state.get("dd_halaman", 1), jumlah_hal)
-            halaman = c3.number_input("Halaman", min_value=1, max_value=jumlah_hal, step=1, key="dd_halaman")
-            start = (halaman - 1) * ukuran
-            bagian = hasil.iloc[start:start + ukuran]
-            u1, u2 = st.container(key="dd_aksi").columns([3.2, 1], vertical_alignment="center")
-            u1.markdown(
-                f'<div class="dd-info"><i>i</i><span><b>Baris {start + 1}–{start + len(bagian)}</b> dari {mt.angka(len(hasil))} · Halaman {halaman}/{jumlah_hal}. '
-                f'Klik satu baris untuk rinciannya. CSV berisi semua <b>{mt.angka(len(hasil))} baris</b> hasil filter.</span></div>',
-                unsafe_allow_html=True,
-            )
-            u2.download_button("Unduh CSV", ekspor.to_csv(index=False).encode("utf-8-sig"), file_name="penjualan_starbud.csv", mime="text/csv", icon=":material/download:", width="stretch", key="dd_unduh")
-            konfigurasi = {
-                "Tanggal": st.column_config.DatetimeColumn("Tanggal", format="DD MMM YYYY"),
-                "ID_Transaksi": st.column_config.TextColumn("ID Transaksi"),
-                "Nama_Produk": st.column_config.TextColumn("Menu", width="medium"),
-                "Jumlah": st.column_config.NumberColumn("Porsi", format="%d"),
-                "Harga_Satuan_Rp": st.column_config.TextColumn("Harga Satuan"),
-                "Subtotal_Rp": st.column_config.TextColumn("Subtotal"),
-                "Is_Promo": st.column_config.TextColumn("Promo"),
-                "Metode_Pembayaran": st.column_config.TextColumn("Pembayaran"),
-                "Tipe_Pesanan": st.column_config.TextColumn("Tipe Pesanan"),
-            }
-            tampilan = bagian[kolom].copy()
-            if "Is_Promo" in tampilan:
-                tampilan["Is_Promo"] = tampilan["Is_Promo"].astype(str).str.lower().isin(["true", "1", "1.0", "ya", "yes"]).map({True: "Promo", False: "Nonpromo"})
-            # Kunci berubah ketika hasil/halaman berubah: pilihan lama tidak menunjuk baris baru.
-            import hashlib
-            token = hashlib.sha256(repr((signature, halaman, tuple(bagian.astype(str).itertuples(index=False, name=None)))).encode()).hexdigest()[:16]
-            for kol_rp in ["Harga_Satuan_Rp", "Subtotal_Rp"]:
-                if kol_rp in tampilan.columns:
-                    tampilan[kol_rp] = tampilan[kol_rp].map(mt.rp)
-            def _zebra(baris_df):
-                gelap = int(baris_df.name) % 2 == 1
-                return ["background-color: #FCF8F2" if gelap else "background-color: #FFFFFF"] * len(baris_df)
-            tampilan = tampilan.reset_index(drop=True)
-            gaya = tampilan.style.apply(_zebra, axis=1)
-            for kol_kuat, warna in [("Subtotal_Rp", "#A85A1F"), ("Nama_Produk", "#2A1B14")]:
-                if kol_kuat in tampilan.columns:
-                    gaya = gaya.set_properties(subset=[kol_kuat], **{"color": warna, "font-weight": "600"})
-            tampilan = gaya
-            event = st.dataframe(tampilan, hide_index=True, width="stretch", height=min(560, 50 + 42 * len(bagian)), row_height=42, column_config=konfigurasi, on_select="rerun", selection_mode="single-row", key=f"detail_rows_{token}")
-            if event.selection.rows:
-                baris = bagian.iloc[event.selection.rows[0]]
-                with st.container(border=True, key="kotak_dd_rincian"):
-                    st.markdown("#### Rincian baris terpilih")
-                    st.write(f"**{baris['Nama_Produk']}** · ID {baris['ID_Transaksi']}")
-                    nama_kol = {"Nama_Produk": "Menu", "ID_Transaksi": "ID Transaksi", "Jumlah": "Porsi", "Harga_Satuan_Rp": "Harga Satuan", "Subtotal_Rp": "Subtotal", "Is_Promo": "Promo", "Metode_Pembayaran": "Pembayaran", "Tipe_Pesanan": "Tipe Pesanan", "Slot_Waktu": "Slot Waktu"}
-
-                    def _isi(c):
-                        v = baris[c]
-                        if pd.isna(v) or str(v).strip() in ("", "nan", "NaT", "None"):
-                            return "Tidak ada"
-                        if c == "Tanggal":
-                            return tgl_id(pd.Timestamp(v))
-                        if c in ("Harga_Satuan_Rp", "Subtotal_Rp"):
-                            return mt.rp(v)
-                        if c == "Jumlah":
-                            return mt.angka(v)
-                        if c == "Is_Promo":
-                            return "Promo" if str(v).lower() in ("true", "1", "1.0", "ya", "yes") else "Nonpromo"
-                        return str(v)
-
-                    kartu_rincian([(nama_kol.get(c, c.replace("_", " ")), _isi(c)) for c in kol], sorot=("Subtotal", "Porsi", "Harga Satuan"))
-
-def ganti_halaman(nama):
-    st.session_state["hal"] = nama
-
-
-def render_nav():
-    cur = st.session_state.get("hal", NAMA_HAL[0])
-    if cur not in NAMA_HAL:
-        cur = NAMA_HAL[0]
-    with st.container(key="navbar"):
-        cols = st.columns(len(HALAMAN), gap="small")
-        for i, (nama, ikon) in enumerate(HALAMAN):
-            cols[i].button(
-                nama,
-                key=f"{'navon' if nama == cur else 'nav'}_{i}",
-                icon=ikon,
-                on_click=ganti_halaman,
-                args=(nama,),
-                width="stretch",
-            )
-    return cur
-
-
-def kunci_halaman(cur):
-    ss = st.session_state
-    prev = ss.get("_hal_prev")
-    if prev is None:
-        ss["_arah"], ss["_par"] = "f", 0
-    elif prev != cur:
-        ss["_arah"] = "r" if NAMA_HAL.index(cur) > NAMA_HAL.index(prev) else "l"
-        ss["_par"] = 1 - ss.get("_par", 0)
-    ss["_hal_prev"] = cur
-    return f"pg_{ss['_arah']}_{'ab'[ss['_par']]}"
-
-
-df_all = get_data()
-ada_data = not df_all.empty
-
-HAL = render_nav()
-
-if HAL == "Unggah Data":
-    with st.container(key=kunci_halaman(HAL)):
-        halaman_unggah()
-    st.stop()
-
-if not ada_data:
-    st.info("Belum ada data. Buka tab Unggah Data untuk mengunggah CSV.")
-    st.stop()
-
-FILTER_KEYS = ["f_rentang", "f_tahun", "f_bulan", "f_kat", "f_prod", "f_bayar", "f_tipe"]
-
-
-def reset_filter():
-    for k in FILTER_KEYS:
-        st.session_state.pop(k, None)
-
-
-def _bersihkan(key, opsi):
-    if key in st.session_state:
-        st.session_state[key] = [v for v in st.session_state[key] if v in opsi]
-
-
-tmin = df_all["Tanggal"].min().date()
-tmax = df_all["Tanggal"].max().date()
-versi_data = (tmin, tmax, len(df_all), round(float(df_all["Subtotal_Rp"].sum()), 2))
-if st.session_state.get("_versi_data") != versi_data:
-    reset_filter()
-    st.session_state["_versi_data"] = versi_data
-
-if HAL in ("Overview", "Detail Data"):
-    d0, d1 = pd.Timestamp(tmin), pd.Timestamp(tmax)
-    f_kat = sorted(df_all["Kategori"].unique())
-    f_prod = []
-    df = df_all
-else:
-    if "exp_filter" not in st.session_state:
-        st.session_state["exp_filter"] = True
-
-    with st.expander(
-        "Filter analisis",
-        icon=":material/tune:",
-        key="exp_filter",
-    ):
-        a1, a2, a3, a4 = st.columns([1.55, 1, 1.15, 1.7], gap="medium")
-        rentang = a1.date_input(
-            "Rentang tanggal",
-            value=(tmin, tmax),
-            min_value=tmin,
-            max_value=tmax,
-            key="f_rentang",
-            format="DD/MM/YYYY",
-        )
-        tahun_opsi = sorted(df_all["Tahun"].unique().tolist())
-        f_tahun = a2.multiselect("Tahun", tahun_opsi, placeholder="Semua tahun", key="f_tahun")
-        sumber_bulan = df_all[df_all["Tahun"].isin(f_tahun)] if f_tahun else df_all
-        bulan_opsi = [NAMA_BULAN[i] for i in sorted(sumber_bulan["Bulan_Ke"].unique())]
-        _bersihkan("f_bulan", bulan_opsi)
-        f_bulan = a3.multiselect("Bulan", bulan_opsi, placeholder="Semua bulan", key="f_bulan")
-        kat_opsi = sorted(df_all["Kategori"].unique())
-        f_kat = a4.multiselect("Kategori", kat_opsi, default=kat_opsi, key="f_kat")
-
-        b1, b2, b3, b4 = st.columns([2, 1.55, 1.3, 0.9], gap="medium", vertical_alignment="bottom")
-        prod_opsi = sorted(df_all.loc[df_all["Kategori"].isin(f_kat), "Nama_Produk"].unique())
-        _bersihkan("f_prod", prod_opsi)
-        f_prod = b1.multiselect("Produk", prod_opsi, placeholder="Semua produk", key="f_prod")
-        bayar_opsi = sorted(df_all["Metode_Pembayaran"].unique())
-        f_bayar = b2.multiselect("Pembayaran", bayar_opsi, default=bayar_opsi, key="f_bayar")
-        tipe_opsi = sorted(df_all["Tipe_Pesanan"].unique())
-        f_tipe = b3.multiselect("Tipe pesanan", tipe_opsi, default=tipe_opsi, key="f_tipe")
-        b4.button("Atur ulang", on_click=reset_filter, icon=":material/restart_alt:", width="stretch", key="b_reset")
-        info_filter = st.empty()
-
-    if isinstance(rentang, (tuple, list)):
-        d0, d1 = (rentang[0], rentang[-1])
-    else:
-        d0 = d1 = rentang
-    d0, d1 = pd.Timestamp(d0), pd.Timestamp(d1)
-
-    m = (
-        df_all["Tanggal"].between(d0, d1)
-        & df_all["Kategori"].isin(f_kat)
-        & df_all["Metode_Pembayaran"].isin(f_bayar)
-        & df_all["Tipe_Pesanan"].isin(f_tipe)
-    )
-    if f_tahun:
-        m &= df_all["Tahun"].isin(f_tahun)
-    if f_bulan:
-        m &= df_all["Bulan"].isin(f_bulan)
-    if f_prod:
-        m &= df_all["Nama_Produk"].isin(f_prod)
-    df = df_all[m]
-
-    PERIODE = f"{tgl_id(d0)} sampai {tgl_id(d1)}"
-    info_filter.caption(f"{mt.angka(len(df))} dari {mt.angka(len(df_all))} baris | {PERIODE}")
-
-with st.container(key=kunci_halaman(HAL)):
-    if HAL == "Detail Data" or butuh_data(df, "penjualan"):
-        {
-            "Overview": halaman_overview,
-            "Penjualan": halaman_penjualan,
-            "Produk": halaman_produk,
-            "Detail Data": halaman_detail,
-        }[HAL]()
+    judul = fig.layout.title.text
+    if judul and not judul.startswith("<b>"):
+        fig.update_layout(title_text=f"<b>{judul}</b>")
+    sumbu = dict(gridcolor=PALETTE["beige"], zeroline=False, automargin=True,
+                 tickfont=dict(family=huruf, size=12, color=PALETTE["text2"]),
+                 title_font=dict(family=huruf, size=12.5, color=PALETTE["text2"]))
+    fig.update_xaxes(linecolor=PALETTE["line"], **sumbu)
+    fig.update_yaxes(**sumbu)
+    return fig
