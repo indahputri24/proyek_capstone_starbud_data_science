@@ -120,7 +120,7 @@ def _pie_ringkas(df_komp: pd.DataFrame, kolom_label: str, tinggi: int = 235):
     fig = style_fig(fig, height=tinggi, legend=True)
     fig.update_layout(
         title_text="",
-        margin=dict(l=4, r=4, t=34, b=4),
+        margin=dict(l=4, r=4, t=34, b=6),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5, font=dict(size=11)),
     )
     return fig
@@ -540,7 +540,12 @@ def _label_periode(ts, gran):
 
 
 def halaman_overview():
-    df_ov = df_all
+    tgl_max = df_all["Tanggal"].max()
+    tgl_min_30 = max(df_all["Tanggal"].min(), tgl_max - pd.Timedelta(days=29))
+    df_ov = df_all[df_all["Tanggal"].between(tgl_min_30, tgl_max)].copy()
+    if df_ov.empty:
+        df_ov = df_all.copy()
+
     k = mt.kpi_penjualan(df_ov)
     p = mt.ringkasan_produk(df_ov)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
@@ -552,13 +557,13 @@ def halaman_overview():
     c = st.columns(4, gap="medium")
     with c[0]:
         ov_kpi_card(
-            judul="Total Omzet",
+            judul="Total Omzet (30 Hari)",
             nilai=mt.rp(k["omzet"]),
-            sub_html=f'<span style="color:#3E6B52;font-weight:700">{k["hari"]} hari aktif</span> pada data terkini',
+            sub_html=f'<span style="color:#3E6B52;font-weight:700">{k["hari"]} hari aktif</span> · {tgl_id(tgl_min_30)} – {tgl_id(tgl_max)}',
             foot_kiri="Rata-rata harian",
             foot_kanan=f"{mt.rp(k['avg_hari'])} / hari",
             sisi="sales",
-            tip="Total pendapatan kotor dari seluruh transaksi valid hingga tanggal data terakhir.",
+            tip="Total pendapatan kotor pada 30 hari terakhir hingga tanggal transaksi paling akhir.",
         )
     with c[1]:
         ov_kpi_card(
@@ -568,7 +573,7 @@ def halaman_overview():
             foot_kiri="Rata-rata keranjang",
             foot_kanan=f"{mt.angka(k['item_per_trx'], 2)} item / trx",
             sisi="mix",
-            tip="Menghubungkan volume struk transaksi dengan total porsi atau gelas menu yang keluar.",
+            tip="Menghubungkan volume struk transaksi dengan total porsi atau gelas menu pada 30 hari terakhir.",
         )
     with c[2]:
         if top_unit is not None:
@@ -579,7 +584,7 @@ def halaman_overview():
                 foot_kiri="Porsi dari total terjual",
                 foot_kanan=f"{mt.persen(top_unit['Unit'] / total_unit * 100)} total terjual",
                 sisi="prod",
-                tip="Menu dengan jumlah pembelian terbanyak berdasarkan data transaksi terkini.",
+                tip="Menu dengan jumlah pembelian terbanyak selama 30 hari terakhir.",
                 kecil=True,
             )
         else:
@@ -593,7 +598,7 @@ def halaman_overview():
                 foot_kiri="Kontribusi ke omzet",
                 foot_kanan=f"{mt.persen(top_omzet['Kontribusi'], 1)} total omzet",
                 sisi="prod",
-                tip="Menu yang menghasilkan nilai pendapatan Rupiah paling besar pada kondisi saat ini.",
+                tip="Menu dengan nilai pendapatan Rupiah tertinggi pada kondisi 30 hari terakhir.",
                 kecil=True,
             )
         else:
@@ -609,7 +614,7 @@ def halaman_overview():
             hdr_l, hdr_r = st.columns([1.35, 1])
             with hdr_l:
                 st.markdown("**Tren Omzet Harian**")
-                st.caption("Pergerakan pendapatan harian dibandingkan rata-rata")
+                st.caption("Pergerakan pendapatan harian (30 hari terakhir) vs rata-rata")
             with hdr_r:
                 if puncak_h is not None:
                     st.markdown(
@@ -628,7 +633,7 @@ def halaman_overview():
             hdr_l, hdr_r = st.columns([1.15, 1.2])
             with hdr_l:
                 st.markdown("**Peringkat Produk Terlaris**")
-                st.caption("Perbandingan 6 menu teratas & kontribusinya")
+                st.caption("Perbandingan 6 menu teratas (30 hari terakhir)")
             with hdr_r:
                 pilihan_rank = st.radio(
                     "Urutan",
@@ -654,20 +659,20 @@ def halaman_overview():
     with b3_kiri:
         with card():
             st.markdown("**Komposisi Metode Bayar & Tipe Pesanan**")
-            st.caption("Sebaran pendapatan berdasarkan saluran transaksi & pembayaran")
+            st.caption("Sebaran pendapatan berdasarkan saluran transaksi & pembayaran (30 hari terakhir)")
             pie_col1, pie_col2 = st.columns(2, gap="small")
             with pie_col1:
                 st.markdown(
                     "<div style='font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#7A6C61;text-align:center'>Metode Pembayaran</div>",
                     unsafe_allow_html=True,
                 )
-                st.plotly_chart(_pie_ringkas(bayar, "Metode_Pembayaran", tinggi=240), width="stretch", config=PLOT_CONFIG)
+                st.plotly_chart(_pie_ringkas(bayar, "Metode_Pembayaran", tinggi=230), width="stretch", config=PLOT_CONFIG)
             with pie_col2:
                 st.markdown(
                     "<div style='font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#7A6C61;text-align:center'>Tipe Pesanan</div>",
                     unsafe_allow_html=True,
                 )
-                st.plotly_chart(_pie_ringkas(tipe, "Tipe_Pesanan", tinggi=240), width="stretch", config=PLOT_CONFIG)
+                st.plotly_chart(_pie_ringkas(tipe, "Tipe_Pesanan", tinggi=230), width="stretch", config=PLOT_CONFIG)
 
             tipe_boxes = []
             for row in tipe.itertuples():
@@ -684,7 +689,7 @@ def halaman_overview():
     with b3_kanan:
         with card():
             st.markdown("**Kontribusi Kategori & Ringkasan Menu Utama**")
-            st.caption("Porsi omzet per kategori & rincian 5 menu teratas")
+            st.caption("Porsi omzet per kategori & rincian 5 menu teratas (30 hari terakhir)")
             kat_boxes = []
             for row in kat.head(3).itertuples():
                 kat_boxes.append(
@@ -696,7 +701,6 @@ def halaman_overview():
                     f'</div>'
                 )
             st.markdown(f'<div class="ov-mini-grid">{"".join(kat_boxes)}</div>', unsafe_allow_html=True)
-            st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
 
             top5 = menu.head(5).copy()
             if "Jumlah" not in top5.columns and "Unit" in top5.columns:
@@ -733,7 +737,7 @@ def halaman_overview():
     tgl_akhir_data = (
         str(meta["data_terakhir"])
         if (meta and meta.get("data_terakhir"))
-        else df_ov["Tanggal"].max().strftime("%Y-%m-%d")
+        else df_all["Tanggal"].max().strftime("%Y-%m-%d")
     )
     default_mulai = (pd.Timestamp(tgl_akhir_data) + pd.Timedelta(days=1)).date()
 
@@ -766,7 +770,7 @@ def halaman_overview():
 
     if pakai_fallback:
         hasil, df_p = _simulasi_prediksi_empiris(
-            df_sumber=df_ov,
+            df_sumber=df_all,
             mulai_dt=pd.Timestamp(tgl_mulai),
             hari=int(jml_hari),
             sertakan_menu=pakai_menu,
