@@ -18,11 +18,9 @@ from theme import (
     PALETTE,
     apply_theme,
     chip,
-    delta_badge,
     header_html,
     insight,
     insight_card,
-    judul_grafik,
     kpi_card,
     langkah,
     ov_kpi_card,
@@ -88,42 +86,55 @@ ADMIN = akses.pastikan_admin()
 
 
 @st.cache_resource
-def ambil_artefak_prediksi(artefak_dir: str = "artefak_model_starbud"):
+def ambil_artefak_prediksi(artefak_dir: str):
     return muat_artefak(artefak_dir)
 
 
-def _path_artefak_prediksi(nama_folder: str = "artefak_model_starbud") -> str:
-    lokal = BASE / nama_folder
-    if lokal.exists():
-        return str(lokal)
-    induk = BASE.parent / nama_folder
-    if induk.exists():
-        return str(induk)
-    return nama_folder
+def _path_artefak_prediksi() -> str | None:
+    for nama_folder in ("artefak_model_starbud", "artefak"):
+        lokal = BASE / nama_folder
+        if (lokal / "metadata_model.json").exists():
+            return str(lokal)
+        induk = BASE.parent / nama_folder
+        if (induk / "metadata_model.json").exists():
+            return str(induk)
+    return None
 
 
-def _pie_ringkas(df_komp: pd.DataFrame, kolom_label: str, tinggi: int = 235):
-    warna_list = ["#3B2416", "#C2702E", "#2F7D6B", "#4E6E8E", "#E3A72F", "#9A5B7A"]
+def _donut_komposisi(df_komp: pd.DataFrame, kolom_label: str, pusat_teks: str, tinggi: int = 225):
+    warna_list = [
+        PALETTE["primary"],
+        PALETTE["accent"],
+        PALETTE["secondary"],
+        "#C8A47E",
+        PALETTE["sage"],
+        "#8D6E63",
+    ]
     fig = go.Figure(
         data=[
             go.Pie(
                 labels=df_komp[kolom_label],
                 values=df_komp["Omzet"],
-                hole=0.0,
-                marker=dict(colors=warna_list[: len(df_komp)], line=dict(color="#FFFFFF", width=2)),
-                textinfo="percent",
-                textposition="inside",
-                insidetextorientation="horizontal",
-                textfont=dict(size=13, family="Plus Jakarta Sans, Segoe UI, sans-serif"),
+                hole=0.62,
+                marker=dict(colors=warna_list[: len(df_komp)], line=dict(color="#FFFEFC", width=2.5)),
+                textinfo="none",
                 hovertemplate="<b>%{label}</b><br>Omzet: Rp %{value:,.0f}<br>Porsi: %{percent}<extra></extra>",
             )
         ]
     )
-    fig = style_fig(fig, height=tinggi, legend=True)
+    fig = style_fig(fig, height=tinggi, legend=False)
     fig.update_layout(
         title_text="",
-        margin=dict(l=4, r=4, t=34, b=6),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5, font=dict(size=11)),
+        margin=dict(l=6, r=6, t=10, b=10),
+        annotations=[
+            dict(
+                text=f"<b>{html.escape(pusat_teks)}</b><br><span style='font-size:10px;color:#8C8178'>Omzet</span>",
+                x=0.5,
+                y=0.5,
+                font=dict(size=13, color=PALETTE["text"], family="Inter, -apple-system, BlinkMacSystemFont, sans-serif"),
+                showarrow=False,
+            )
+        ],
     )
     return fig
 
@@ -145,53 +156,45 @@ def _simulasi_prediksi_empiris(df_sumber: pd.DataFrame, mulai_dt: pd.Timestamp, 
     total_unit_hist = max(float(porsi_menu["Unit"].sum()), 1.0)
     porsi_menu["rasio"] = porsi_menu["Unit"] / total_unit_hist
 
-    q75 = float(harian_hist["Omzet"].quantile(0.75)) if len(harian_hist) >= 4 else avg_omzet * 1.1
-    q30 = float(harian_hist["Omzet"].quantile(0.30)) if len(harian_hist) >= 4 else avg_omzet * 0.9
+    batas_ramai = float(harian_hist["Omzet"].quantile(0.75)) if len(harian_hist) >= 4 else avg_omzet * 1.1
 
     rows = []
     for i in range(int(hari)):
         tgl = mulai_dt + pd.Timedelta(days=i)
         f_hari = dow_factor.get(int(tgl.dayofweek), 1.0)
-        omzet_p = max(0.0, avg_omzet * f_hari)
+        omzet_p = max(0.0, round((avg_omzet * f_hari) / 1000.0) * 1000.0)
         trx_p = max(1, int(round(avg_trx * f_hari)))
         unit_p = max(1, int(round(avg_unit * f_hari)))
         margin = max(std_omzet * 0.75, omzet_p * 0.1)
-        if omzet_p >= q75:
-            status_ramai = "Ramai"
-        elif omzet_p <= q30:
-            status_ramai = "Sepi"
-        else:
-            status_ramai = "Normal"
 
         daftar_menu = []
         if sertakan_menu and not porsi_menu.empty:
             for m_row in porsi_menu.itertuples():
-                est_unit = max(1, int(round(unit_p * float(m_row.rasio))))
-                par_stok = int(math.ceil(est_unit * 1.15))
+                est_unit = round(unit_p * float(m_row.rasio), 2)
+                par_stok = int(math.ceil(max(1.0, est_unit) * 1.15))
                 daftar_menu.append(
                     {
-                        "Nama_Produk": m_row.Nama_Produk,
-                        "Kategori": m_row.Kategori,
-                        "Estimasi_Terjual": est_unit,
-                        "Rekomendasi_Par_Stok": par_stok,
+                        "menu": m_row.Nama_Produk,
+                        "prediksi_unit": est_unit,
+                        "porsi_siap": par_stok,
                     }
                 )
 
         rows.append(
             {
                 "tanggal": tgl.strftime("%Y-%m-%d"),
-                "omzet_bawah": round(max(0.0, omzet_p - margin), 0),
-                "omzet_prediksi": round(omzet_p, 0),
-                "omzet_atas": round(omzet_p + margin, 0),
+                "omzet_bawah": int(round(max(0.0, omzet_p - margin) / 1000.0) * 1000.0),
+                "omzet_prediksi": int(omzet_p),
+                "omzet_atas": int(round((omzet_p + margin) / 1000.0) * 1000.0),
                 "transaksi_prediksi": trx_p,
                 "unit_prediksi": unit_p,
-                "kategori_keramaian": status_ramai,
+                "kategori_keramaian": "Ramai" if omzet_p >= batas_ramai else "Tidak ramai",
                 "menu": daftar_menu,
             }
         )
 
     df_out = pd.DataFrame([{k: v for k, v in r.items() if k != "menu"} for r in rows])
-    return {"data": rows, "meta": {"peringatan": []}}, df_out
+    return {"data": rows, "meta": {"peringatan": ["Menggunakan fallback historis karena artefak model tidak dimuat."]}}, df_out
 
 
 @st.cache_data(ttl=300, show_spinner="Memuat data...")
@@ -541,6 +544,53 @@ def _label_periode(ts, gran):
     return f"{NAMA_BULAN[ts.month]} {ts.year}"
 
 
+def _chart_prediksi_ios(df_pred: pd.DataFrame, tampil_interval: bool) -> go.Figure:
+    grafik_df = df_pred.assign(tanggal_dt=pd.to_datetime(df_pred["tanggal"]))
+    fig = go.Figure()
+
+    if tampil_interval and {"omzet_bawah", "omzet_atas"}.issubset(grafik_df.columns):
+        fig.add_trace(
+            go.Scatter(
+                x=grafik_df["tanggal_dt"],
+                y=grafik_df["omzet_atas"],
+                mode="lines",
+                name="Batas Atas",
+                line=dict(color="#C8A47E", width=1.5, dash="dot"),
+                hovertemplate="<b>Batas Atas · %{x|%d %b %Y}</b><br>Rp %{y:,.0f}<extra></extra>",
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=grafik_df["tanggal_dt"],
+                y=grafik_df["omzet_bawah"],
+                mode="lines",
+                name="Batas Bawah",
+                line=dict(color="#8C8178", width=1.5, dash="dot"),
+                fill="tonexty",
+                fillcolor="rgba(232, 216, 197, 0.30)",
+                hovertemplate="<b>Batas Bawah · %{x|%d %b %Y}</b><br>Rp %{y:,.0f}<extra></extra>",
+            )
+        )
+
+    fig.add_trace(
+        go.Scatter(
+            x=grafik_df["tanggal_dt"],
+            y=grafik_df["omzet_prediksi"],
+            mode="lines+markers",
+            name="Proyeksi Omzet",
+            line=dict(color=PALETTE["primary"], width=2.6),
+            marker=dict(size=6, color=PALETTE["accent"], line=dict(color=PALETTE["primary"], width=1.4)),
+            hovertemplate="<b>Proyeksi Omzet · %{x|%d %b %Y}</b><br>Rp %{y:,.0f}<extra></extra>",
+        )
+    )
+
+    fig = style_fig(fig, height=300, legend=True)
+    fig.update_layout(margin=dict(l=6, r=8, t=38, b=6))
+    fig.update_xaxes(tickformat="%d %b")
+    fig.update_yaxes(tickprefix="Rp ")
+    return fig
+
+
 def halaman_overview():
     tgl_max = df_all["Tanggal"].max()
     tgl_min_30 = max(df_all["Tanggal"].min(), tgl_max - pd.Timedelta(days=29))
@@ -548,22 +598,19 @@ def halaman_overview():
     if df_ov.empty:
         df_ov = df_all.copy()
 
-    st.caption(f"Kondisi 30 hari terakhir ({tgl_id(tgl_min_30)} – {tgl_id(tgl_max)})")
+    st.markdown(
+        f'<div class="ios-banner">'
+        f'<div>'
+        f'<span class="ios-eyebrow">Starbud Coffee · Overview</span>'
+        f'<div class="ios-banner-title">Kondisi 30 hari terakhir</div>'
+        f'</div>'
+        f'<span class="ios-pill">{tgl_id(tgl_min_30)} – {tgl_id(tgl_max)}</span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
+    # A. Ringkasan Penjualan 30 Hari Terakhir
     k = mt.kpi_penjualan(df_ov)
-    # Pembanding: 30 hari sebelumnya, hanya bila datanya lengkap.
-    prev_akhir = tgl_min_30 - pd.Timedelta(days=1)
-    prev_awal = prev_akhir - pd.Timedelta(days=29)
-    d_omzet = d_trx = None
-    if df_all["Tanggal"].min() <= prev_awal:
-        df_prev = df_all[df_all["Tanggal"].between(prev_awal, prev_akhir)]
-        if not df_prev.empty:
-            k_prev = mt.kpi_penjualan(df_prev)
-            if k_prev["omzet"]:
-                d_omzet = (k["omzet"] - k_prev["omzet"]) / k_prev["omzet"] * 100
-            if k_prev["transaksi"]:
-                d_trx = (k["transaksi"] - k_prev["transaksi"]) / k_prev["transaksi"] * 100
-    vs = "vs 30 hari sebelumnya"
     p = mt.ringkasan_produk(df_ov)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
     by_omzet = p.sort_values(["Omzet", "Unit"], ascending=False).reset_index(drop=True)
@@ -576,82 +623,88 @@ def halaman_overview():
         ov_kpi_card(
             judul="Total Omzet",
             nilai=mt.rp(k["omzet"]),
-            sub_html=delta_badge(d_omzet, vs) or f'<b>{k["hari"]} hari aktif</b>',
+            sub_html=f'<span style="color:#4A3025;font-weight:700">{k["hari"]} hari aktif</span> tercatat',
             foot_kiri="Rata-rata harian",
             foot_kanan=f"{mt.rp(k['avg_hari'])} / hari",
             sisi="sales",
-            tip="Total pendapatan kotor pada periode ringkasan berjalan.",
+            tip="Total pendapatan kotor pada 30 hari terakhir.",
+            pct=min(100.0, (k["hari"] / 30.0) * 100.0),
         )
     with c[1]:
         ov_kpi_card(
             judul="Transaksi & Terjual",
-            nilai=f"{mt.angka(k['transaksi'])} <span style='font-size:.82rem;font-weight:600;color:#5A4A3E'>transaksi</span>",
-            sub_html=delta_badge(d_trx, vs) or f'<b>{mt.angka(k["unit"])} porsi terjual</b>',
-            foot_kiri="Terjual",
-            foot_kanan=f"{mt.angka(k['unit'])} porsi · {mt.angka(k['item_per_trx'], 2)}/trx",
+            nilai=f"{mt.angka(k['transaksi'])} <span style='font-size:.82rem;font-weight:600;color:#8C8178'>transaksi</span>",
+            sub_html=f'<span style="color:#795548;font-weight:700">{mt.angka(k["unit"])} porsi terjual</span>',
+            foot_kiri="Rata-rata keranjang",
+            foot_kanan=f"{mt.angka(k['item_per_trx'], 2)} item / trx",
             sisi="mix",
-            tip="Volume transaksi struk dan total porsi menu yang keluar.",
+            tip="Volume struk transaksi dan total porsi menu yang keluar.",
+            pct=min(100.0, k["item_per_trx"] * 35.0),
         )
     with c[2]:
         if top_unit is not None:
+            porsi_top_unit = float(top_unit["Unit"] / total_unit * 100.0)
             ov_kpi_card(
                 judul="Produk Terlaris",
                 nilai=html.escape(str(top_unit["Nama_Produk"])),
-                sub_html=f'<span style="color:#A85A1F;font-weight:700">{mt.angka(top_unit["Unit"])} terjual</span> · {html.escape(str(top_unit["Kategori"]))}',
+                sub_html=f'<span style="color:#B98555;font-weight:700">{mt.angka(top_unit["Unit"])} terjual</span> · {html.escape(str(top_unit["Kategori"]))}',
                 foot_kiri="Porsi dari total terjual",
-                foot_kanan=f"{mt.persen(top_unit['Unit'] / total_unit * 100)} total terjual",
+                foot_kanan=f"{mt.persen(porsi_top_unit)} total terjual",
                 sisi="prod",
                 tip="Menu dengan jumlah unit terjual terbanyak.",
                 kecil=True,
+                pct=porsi_top_unit * 3.0,
             )
         else:
-            ov_kpi_card("Produk Terlaris", "-", "Tidak ada data", "Porsi terjual", "-", sisi="prod", kecil=True)
+            ov_kpi_card("Produk Terlaris", "-", "Tidak ada data", "Porsi terjual", "-", sisi="prod", kecil=True, pct=0)
     with c[3]:
         if top_omzet is not None:
+            kontrib_top = float(top_omzet["Kontribusi"])
             ov_kpi_card(
                 judul="Omzet Produk Terbesar",
                 nilai=html.escape(str(top_omzet["Nama_Produk"])),
-                sub_html=f'<span style="color:#3B2416;font-weight:700">{mt.rp(top_omzet["Omzet"])}</span> pendapatan menu',
+                sub_html=f'<span style="color:#4A3025;font-weight:700">{mt.rp(top_omzet["Omzet"])}</span> pendapatan menu',
                 foot_kiri="Kontribusi ke omzet",
-                foot_kanan=f"{mt.persen(top_omzet['Kontribusi'], 1)} total omzet",
-                sisi="prod",
+                foot_kanan=f"{mt.persen(kontrib_top, 1)} total omzet",
+                sisi="sales",
                 tip="Menu penyumbang pendapatan Rupiah terbesar.",
                 kecil=True,
+                pct=kontrib_top * 3.0,
             )
         else:
-            ov_kpi_card("Omzet Produk Terbesar", "-", "Tidak ada data", "Kontribusi", "-", sisi="prod", kecil=True)
+            ov_kpi_card("Omzet Produk Terbesar", "-", "Tidak ada data", "Kontribusi", "-", sisi="sales", kecil=True, pct=0)
 
-    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
+    # B. Analisis Tren dan Produk
     h = mt.harian(df_ov)
     puncak_h = h.loc[h["Omzet"].idxmax()] if not h.empty else None
-    b2_kiri, b2_kanan = st.columns(2, gap="medium")
+    b2_kiri, b2_kanan = st.columns([1.3, 1], gap="medium")
     with b2_kiri:
         with card():
             hdr_l, hdr_r = st.columns([1.35, 1])
             with hdr_l:
-                judul_grafik("Tren Omzet Harian", f"<b>{len(h)}</b> hari · garis tebal = rata-rata 7 hari")
+                st.markdown('<div class="ios-box-head">Tren Omzet Harian</div>', unsafe_allow_html=True)
+                st.markdown('<div class="ios-box-sub">Pergerakan pendapatan harian dibandingkan rata-rata</div>', unsafe_allow_html=True)
             with hdr_r:
                 if puncak_h is not None:
                     st.markdown(
-                        f'<div style="background:#F6F2EC;border:1px solid #E8DFD3;border-radius:10px;padding:7px 11px;font-size:.8rem;line-height:1.55">'
-                        f'<span style="color:#5A4A3E">Puncak:</span> <b style="color:#2A1B14">{mt.rp_singkat(puncak_h["Omzet"])}</b> ({tgl_id(puncak_h["Tanggal"])})<br>'
-                        f'<span style="color:#5A4A3E">Rata-rata:</span> <b style="color:#A85A1F">{mt.rp_singkat(h["Omzet"].mean())}</b>'
+                        f'<div class="ios-peak-pill">'
+                        f'<span>Puncak:</span> <b>{mt.rp_singkat(puncak_h["Omzet"])}</b> ({tgl_id(puncak_h["Tanggal"])})<br>'
+                        f'<span>Rata-rata:</span> <b class="caramel">{mt.rp_singkat(h["Omzet"].mean())}</b>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
             fig_tren = ch.tren_omzet(h)
-            fig_tren.update_layout(title_text="", height=340, margin=dict(t=36, b=8, l=8, r=8))
+            fig_tren.update_layout(title_text="", height=330, margin=dict(t=28, b=8, l=8, r=8))
             st.plotly_chart(fig_tren, width="stretch", config=PLOT_CONFIG)
 
     with b2_kanan:
         with card():
             hdr_l, hdr_r = st.columns([1.15, 1.2])
             with hdr_l:
-                judul_grafik(
-                    "Peringkat Produk Terlaris",
-                    f"6 teratas = <b>{mt.persen(by_omzet['Kontribusi'].head(6).sum())}</b> omzet · warna = kategori",
-                )
+                st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div>', unsafe_allow_html=True)
+                st.markdown('<div class="ios-box-sub">Perbandingan 6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
             with hdr_r:
                 pilihan_rank = st.radio(
                     "Urutan",
@@ -662,12 +715,13 @@ def halaman_overview():
                 )
             kol_rank = "Unit" if pilihan_rank == "Jumlah Terjual" else "Omzet"
             sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
-            fig_prod = ch.bar_produk(sumber_rank, kol_rank, "")
-            fig_prod.update_layout(title_text="", height=340, margin=dict(t=16, b=8, l=8, r=8))
-            st.plotly_chart(fig_prod, width="stretch", config=PLOT_CONFIG)
+            fig_rank = ch.bar_produk(sumber_rank, kol_rank, "")
+            fig_rank.update_layout(height=330, margin=dict(t=16, b=8, l=8, r=8))
+            st.plotly_chart(fig_rank, width="stretch", config=PLOT_CONFIG)
 
-    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
+    # C. Komposisi Penjualan
     kat = mt.omzet_kategori(df_ov)
     bayar = mt.komposisi(df_ov, "Metode_Pembayaran")
     tipe = mt.komposisi(df_ov, "Tipe_Pesanan")
@@ -676,27 +730,23 @@ def halaman_overview():
     b3_kiri, b3_kanan = st.columns(2, gap="medium")
     with b3_kiri:
         with card():
-            fakta_bayar = (
-                f"Terbanyak: <b>{html.escape(str(bayar.iloc[0]['Metode_Pembayaran']))}</b> {mt.persen(bayar.iloc[0]['Persen'])}"
-                if not bayar.empty
-                else ""
-            )
-            if not tipe.empty:
-                fakta_bayar += f" · <b>{html.escape(str(tipe.iloc[0]['Tipe_Pesanan']))}</b> {mt.persen(tipe.iloc[0]['Persen'])}"
-            judul_grafik("Komposisi Metode Bayar & Tipe Pesanan", fakta_bayar)
+            st.markdown('<div class="ios-box-head">Komposisi Metode Bayar & Tipe Pesanan</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-box-sub">Sebaran pendapatan berdasarkan metode bayar dan tipe pesanan</div>', unsafe_allow_html=True)
             pie_col1, pie_col2 = st.columns(2, gap="small")
             with pie_col1:
-                st.markdown(
-                    "<div style='font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#5A4A3E;text-align:center'>Metode Pembayaran</div>",
-                    unsafe_allow_html=True,
+                st.markdown('<div class="ios-mini-lbl">Metode Pembayaran</div>', unsafe_allow_html=True)
+                st.plotly_chart(
+                    _donut_komposisi(bayar, "Metode_Pembayaran", mt.rp_singkat(bayar["Omzet"].sum()), tinggi=220),
+                    width="stretch",
+                    config=PLOT_CONFIG,
                 )
-                st.plotly_chart(_pie_ringkas(bayar, "Metode_Pembayaran", tinggi=230), width="stretch", config=PLOT_CONFIG)
             with pie_col2:
-                st.markdown(
-                    "<div style='font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#5A4A3E;text-align:center'>Tipe Pesanan</div>",
-                    unsafe_allow_html=True,
+                st.markdown('<div class="ios-mini-lbl">Tipe Pesanan</div>', unsafe_allow_html=True)
+                st.plotly_chart(
+                    _donut_komposisi(tipe, "Tipe_Pesanan", mt.rp_singkat(tipe["Omzet"].sum()), tinggi=220),
+                    width="stretch",
+                    config=PLOT_CONFIG,
                 )
-                st.plotly_chart(_pie_ringkas(tipe, "Tipe_Pesanan", tinggi=230), width="stretch", config=PLOT_CONFIG)
 
             tipe_boxes = []
             for row in tipe.itertuples():
@@ -712,10 +762,8 @@ def halaman_overview():
 
     with b3_kanan:
         with card():
-            judul_grafik(
-                "Kontribusi Kategori & 5 Menu Teratas",
-                f"<b>{len(kat)}</b> kategori · 5 menu teratas = <b>{mt.persen(menu['Persen'].head(5).sum())}</b> omzet",
-            )
+            st.markdown('<div class="ios-box-head">Kontribusi Kategori & Ringkasan Menu Utama</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-box-sub">Porsi omzet per kategori dan rincian 5 menu teratas</div>', unsafe_allow_html=True)
             kat_boxes = []
             for row in kat.head(3).itertuples():
                 kat_boxes.append(
@@ -751,14 +799,16 @@ def halaman_overview():
                 },
             )
 
-    artefak_dir = _path_artefak_prediksi("artefak_model_starbud")
-    pakai_fallback = False
+    # D. Model Prediksi Penjualan & Operasional
+    artefak_dir = _path_artefak_prediksi()
+    pakai_fallback = artefak_dir is None
     meta = None
     models = None
-    try:
-        meta, models = ambil_artefak_prediksi(artefak_dir)
-    except Exception:
-        pakai_fallback = True
+    if artefak_dir is not None:
+        try:
+            meta, models = ambil_artefak_prediksi(artefak_dir)
+        except Exception:
+            pakai_fallback = True
 
     tgl_akhir_data = (
         str(meta["data_terakhir"])
@@ -768,9 +818,10 @@ def halaman_overview():
     default_mulai = (pd.Timestamp(tgl_akhir_data) + pd.Timedelta(days=1)).date()
 
     section(
-        "Prediksi Penjualan",
-        f"Basis data s.d. {tgl_akhir_data}",
+        "Model Prediksi Penjualan & Operasional",
+        f"Simulasi harian omzet, transaksi, porsi terjual, dan par stok · Basis data s.d. {tgl_akhir_data}",
         besar=True,
+        badge=f"{int(st.session_state.get('ov_jml_hari', 7))} Hari",
     )
 
     with card():
@@ -790,8 +841,9 @@ def halaman_overview():
                 sertakan_menu=pakai_menu,
             )
             df_p = ke_tabel(hasil)
-        except Exception:
+        except Exception as err:
             pakai_fallback = True
+            st.warning(f"Model utama gagal dijalankan ({type(err).__name__}: {err}), memakai simulasi historis.")
 
     if pakai_fallback:
         hasil, df_p = _simulasi_prediksi_empiris(
@@ -811,52 +863,54 @@ def halaman_overview():
         ov_kpi_card(
             judul="Proyeksi Total Omzet",
             nilai=mt.rp(df_p["omzet_prediksi"].sum()),
-            sub_html=f'Rata-rata <span style="color:#3B2416;font-weight:700">{mt.rp(df_p["omzet_prediksi"].mean())}</span> / hari',
+            sub_html=f'Rata-rata <span style="color:#4A3025;font-weight:700">{mt.rp(df_p["omzet_prediksi"].mean())}</span> / hari',
             foot_kiri="Rentang prediksi",
             foot_kanan=rentang_pred,
             sisi="sales",
             tip="Akumulasi estimasi pendapatan kotor selama horizon hari yang dipilih.",
+            pct=80.0,
         )
     with p2:
         ov_kpi_card(
             judul="Proyeksi Transaksi",
-            nilai=f"{mt.angka(df_p['transaksi_prediksi'].sum())} <span style='font-size:.82rem;font-weight:600;color:#5A4A3E'>struk</span>",
-            sub_html=f'Rata-rata <span style="color:#1F6B58;font-weight:700">{mt.angka(df_p["transaksi_prediksi"].mean(), 1)}</span> transaksi / hari',
+            nilai=f"{mt.angka(df_p['transaksi_prediksi'].sum())} <span style='font-size:.82rem;font-weight:600;color:#8C8178'>struk</span>",
+            sub_html=f'Rata-rata <span style="color:#795548;font-weight:700">{mt.angka(df_p["transaksi_prediksi"].mean(), 1)}</span> transaksi / hari',
             foot_kiri="Status hari ramai",
             foot_kanan=f"{hari_ramai} dari {len(df_p)} hari",
             sisi="mix",
             tip="Perkiraan jumlah transaksi harian beserta frekuensi hari berstatus Ramai.",
+            pct=(hari_ramai / max(len(df_p), 1)) * 100.0,
         )
     with p3:
         ov_kpi_card(
             judul="Proyeksi Kebutuhan Menu",
-            nilai=f"{mt.angka(df_p['unit_prediksi'].sum())} <span style='font-size:.82rem;font-weight:600;color:#5A4A3E'>porsi</span>",
-            sub_html=f'Rata-rata <span style="color:#A85A1F;font-weight:700">{mt.angka(df_p["unit_prediksi"].mean(), 1)}</span> porsi / hari',
+            nilai=f"{mt.angka(df_p['unit_prediksi'].sum())} <span style='font-size:.82rem;font-weight:600;color:#8C8178'>porsi</span>",
+            sub_html=f'Rata-rata <span style="color:#B98555;font-weight:700">{mt.angka(df_p["unit_prediksi"].mean(), 1)}</span> porsi / hari',
             foot_kiri="Rekomendasi stok",
             foot_kanan="Aktif per menu" if pakai_menu else "Nonaktif",
             sisi="prod",
             tip="Total porsi menu yang diperkirakan keluar untuk persiapan operasional.",
+            pct=75.0 if pakai_menu else 25.0,
         )
 
-    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
     pr_kiri, pr_kanan = st.columns([1.2, 1], gap="medium")
     with pr_kiri:
         with card():
-            puncak_p = df_p.loc[df_p["omzet_prediksi"].idxmax()]
-            judul_grafik(
-                "Proyeksi Omzet Harian",
-                f"Tertinggi <b>{mt.rp_singkat(puncak_p['omzet_prediksi'])}</b> ({puncak_p['tanggal']}) · "
-                f"terendah <b>{mt.rp_singkat(df_p['omzet_prediksi'].min())}</b>",
-            )
-            st.plotly_chart(ch.proyeksi_omzet(df_p, tampil_interval, height=300), width="stretch", config=PLOT_CONFIG)
+            st.markdown('<div class="ios-box-head">Kurva Proyeksi Omzet Harian</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-box-sub">Garis utama menunjukkan prediksi tengah beserta batas bawah & atas</div>', unsafe_allow_html=True)
+            st.plotly_chart(_chart_prediksi_ios(df_p, tampil_interval), width="stretch", config=PLOT_CONFIG)
 
     with pr_kanan:
         with card():
-            judul_grafik("Rincian Proyeksi Harian", f"<b>{hari_ramai}</b> dari {len(df_p)} hari berstatus Ramai")
+            st.markdown('<div class="ios-box-head">Rincian Proyeksi Harian</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-box-sub">Estimasi omzet, transaksi, porsi terjual, dan tingkat keramaian per hari</div>', unsafe_allow_html=True)
             df_tampil_p = df_p.rename(
                 columns={
                     "tanggal": "Tanggal",
+                    "hari": "Hari",
+                    "tipe_hari": "Tipe Hari",
                     "omzet_bawah": "Omzet Min",
                     "omzet_prediksi": "Proyeksi Omzet",
                     "omzet_atas": "Omzet Maks",
@@ -865,21 +919,31 @@ def halaman_overview():
                     "kategori_keramaian": "Keramaian",
                 }
             )
+            kol_tampil_p = [
+                c for c in [
+                    "Tanggal", "Hari", "Tipe Hari", "Omzet Min", "Proyeksi Omzet",
+                    "Omzet Maks", "Transaksi", "Porsi Terjual", "Pelauang Ramai", "Keramaian"
+                ] if c in df_tampil_p.columns
+            ]
+            if "peluang_ramai" in df_tampil_p.columns:
+                df_tampil_p = df_tampil_p.rename(columns={"peluang_ramai": "Peluang Ramai"})
+                kol_tampil_p = [c if c != "Pelauang Ramai" else "Peluang Ramai" for c in kol_tampil_p]
             kol_rp = [c for c in ["Omzet Min", "Proyeksi Omzet", "Omzet Maks"] if c in df_tampil_p.columns]
             st.dataframe(
-                df_tampil_p.style.format(mt.rp, subset=kol_rp),
+                df_tampil_p[kol_tampil_p].style.format(mt.rp, subset=kol_rp),
                 hide_index=True,
                 width="stretch",
                 height=300,
             )
 
     if pakai_menu:
-        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
         daftar_tgl = [r["tanggal"] for r in hasil["data"]]
         with card():
             m_top1, m_top2 = st.columns([1.4, 1.4], vertical_alignment="bottom")
             with m_top1:
-                judul_grafik("Rekomendasi Par Stok Harian per Menu")
+                st.markdown('<div class="ios-box-head">Rekomendasi Par Stok Harian per Menu</div>', unsafe_allow_html=True)
+                st.markdown('<div class="ios-box-sub">Pilih tanggal dan cari menu untuk melihat kebutuhan persiapan stok</div>', unsafe_allow_html=True)
             with m_top2:
                 f_col1, f_col2 = st.columns(2)
                 tgl_pilih = f_col1.selectbox("Pilih tanggal", daftar_tgl, key="ov_tgl_menu")
@@ -888,7 +952,13 @@ def halaman_overview():
             item_tgl = next(r for r in hasil["data"] if r["tanggal"] == tgl_pilih)
             df_menu = pd.DataFrame(item_tgl.get("menu", []))
             if not df_menu.empty:
-                df_menu = rapi(df_menu)
+                df_menu = df_menu.rename(
+                    columns={
+                        "menu": "Nama Menu",
+                        "prediksi_unit": "Prediksi Porsi",
+                        "porsi_siap": "Par Stok Siap",
+                    }
+                )
                 if cari_menu:
                     kol_nama = next(
                         (c for c in df_menu.columns if "nama" in c.lower() or "menu" in c.lower() or "produk" in c.lower()),
@@ -900,7 +970,7 @@ def halaman_overview():
 
 def halaman_penjualan():
     k = mt.kpi_penjualan(df)
-    c = st.columns([1.35, 1, 1])
+    c = st.columns([1.35, 1, 1], gap="medium")
     with c[0]:
         kpi_card("Total Pendapatan", mt.rp(k["omzet"]), f"{k['hari']} hari aktif, rata rata {mt.rp(k['avg_hari'])} per hari", "banknote", "caramel", True)
     with c[1]:
@@ -908,7 +978,7 @@ def halaman_penjualan():
     with c[2]:
         kpi_card("Produk Terjual", mt.angka(k["unit"]) + " porsi", f"{df['Nama_Produk'].nunique()} produk", "bag", "sage")
 
-    section("Sorotan", "", eyebrow="")
+    section("", eyebrow="")
     grid_insight(insight_penjualan())
 
     section("Tren dan kategori", "", eyebrow="")
@@ -918,7 +988,7 @@ def halaman_penjualan():
     banyak_bulan = len(b) > 1
     h2, r_hari = mt.hari_rata(df)
     ada_jam = df["Jam"].notna().any()
-    l, r = st.columns([2, 1])
+    l, r = st.columns([2, 1], gap="medium")
     with l:
         plot(ch.tren_omzet(h))
     with r:
@@ -926,7 +996,7 @@ def halaman_penjualan():
     insight("Teratas: " + ", ".join(f"<b>{x.Kategori}</b> {mt.persen(x.Persen)}" for x in kat.head(3).itertuples()) + ".")
 
     section("Perbandingan", "", eyebrow="")
-    l, r = st.columns([2, 1])
+    l, r = st.columns([2, 1], gap="medium")
     with l:
         plot(ch.omzet_bulanan(b) if banyak_bulan else ch.omzet_hari(r_hari, h2["Omzet"].mean()))
     with r:
@@ -937,7 +1007,7 @@ def halaman_penjualan():
 
     section("Pembayaran dan pesanan", "", eyebrow="")
     bayar = mt.komposisi(df, "Metode_Pembayaran")
-    l, r = st.columns(2)
+    l, r = st.columns(2, gap="medium")
     with l:
         plot(ch.komposisi_bar(bayar, "Metode_Pembayaran", "Distribusi Omzet menurut Metode Pembayaran"))
     with r:
@@ -946,7 +1016,7 @@ def halaman_penjualan():
 
     section("Pola waktu", "", eyebrow="")
     if banyak_bulan and ada_jam:
-        l, r = st.columns(2)
+        l, r = st.columns(2, gap="medium")
         with l:
             plot(ch.omzet_hari(r_hari, h2["Omzet"].mean()))
         with r:
@@ -973,7 +1043,7 @@ def halaman_produk():
     total_unit = int(p["Unit"].sum())
     a, b, z = by_unit.iloc[0], by_omzet.iloc[0], by_rendah.iloc[0]
 
-    c = st.columns([1.4, 1, 1, 1])
+    c = st.columns([1.4, 1, 1, 1], gap="medium")
     with c[0]:
         kpi_card("Produk Terlaris", a["Nama_Produk"], f"{mt.angka(a['Unit'])} terjual ({mt.persen(a['Unit'] / total_unit * 100)} porsi)", "trophy", "caramel", True, True)
     with c[1]:
@@ -985,7 +1055,7 @@ def halaman_produk():
 
     section("Peringkat produk", "", eyebrow="")
     n = pilih_n("Jumlah produk", len(p), 8, 15, "n_prod")
-    l, r = st.columns(2)
+    l, r = st.columns(2, gap="medium")
     with l:
         plot(ch.bar_produk(by_unit.head(n), "Unit", f"{n} Produk Terlaris (jumlah terjual)"))
     with r:
@@ -995,13 +1065,12 @@ def halaman_produk():
         f"Terlaris: <b>{a['Nama_Produk']}</b> ({mt.angka(a['Unit'])} terjual, {mt.persen(a['Unit'] / total_unit * 100, 2)}), "
         f"omzet terbesar: <b>{b['Nama_Produk']}</b> ({mt.persen(b['Kontribusi'], 2)}). "
     )
-    if a["Nama_Produk"] == b["Nama_Produk"]:
-        teks += "Produk yang sama di puncak. "
+    teks += "Produk yang sama di puncak. " if a["Nama_Produk"] == b["Nama_Produk"] else "Dipengaruhi harga dan promo. "
     insight(teks + f"<b>{kedua}</b> dari {n} produk masuk keduanya.")
 
     section("Kontribusi omzet", "", eyebrow="")
     tinggi_grafik = max(480, 22 * len(terjual) + 130)
-    l, r = st.columns(2)
+    l, r = st.columns(2, gap="medium")
     with l:
         plot(ch.treemap_kontribusi(p, tinggi_grafik))
     with r:
@@ -1047,7 +1116,7 @@ def halaman_produk():
 
     section("Performa kategori", "", eyebrow="")
     k = mt.kinerja_kategori(p)
-    l, r = st.columns(2)
+    l, r = st.columns(2, gap="medium")
     with l:
         plot(ch.kategori_gabungan(k))
     with r:
@@ -1074,7 +1143,7 @@ def halaman_produk():
         s = mt.statistik_menu(df)
         n3 = pilih_n("Jumlah menu", len(s), 10, 15, "n_minta")
         top_n = s.head(n3)["Nama_Produk"].tolist()
-        l, r = st.columns(2)
+        l, r = st.columns(2, gap="medium")
         with l:
             plot(ch.top_prioritas(s, n3))
         with r:
@@ -1094,7 +1163,7 @@ def halaman_produk():
     rendah = by_rendah.head(n2)
     hari = (d1 - d0).days + 1
     med = float(p["Unit"].median())
-    l, r = st.columns([1.35, 1])
+    l, r = st.columns([1.35, 1], gap="medium")
     with l:
         plot(ch.bar_produk(rendah, "Unit", f"{n2} Produk dengan Penjualan Terendah (jumlah terjual)", max(300, 62 * n2 + 130)))
     with r:
@@ -1113,6 +1182,8 @@ def halaman_produk():
             insight(f"<b>{n_nol}</b> produk tidak terjual.")
         if hari < 30:
             insight("Rentang kurang dari 30 hari, peringkat mudah berubah.")
+        else:
+            insight("Cek harga, posisi menu, dan promo.")
 
     section("Tabel peringkat", "", eyebrow="")
     with card():
@@ -1155,51 +1226,175 @@ def halaman_produk():
 
 def tabel(data, kolom_cari, opsi_urut, nama_file, key, column_config=None):
     with card():
-        c0, c1, c2 = st.columns([2.2, 1.6, 1.2])
-        q = c0.text_input("Cari", placeholder="Menu atau ID transaksi", key=f"q_{key}")
+        h1, h2 = st.columns([1.8, 1.4], vertical_alignment="center")
+        with h1:
+            st.markdown('<div class="ios-box-head">Riwayat Transaksi Penjualan</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-box-sub">Daftar transaksi tersimpan beserta rincian produk, pembayaran, dan pesanan</div>', unsafe_allow_html=True)
+        with h2:
+            q = st.text_input("Cari", placeholder="Cari menu, ID transaksi, atau metode...", label_visibility="collapsed", key=f"q_{key}")
+
+        c1, c2, c3 = st.columns([1.6, 1.2, 1.2], vertical_alignment="center")
         urut = c1.selectbox("Urutkan", opsi_urut, key=f"u_{key}")
         naik = c2.radio("Arah", ["Menurun", "Menaik"], horizontal=True, key=f"a_{key}") == "Menaik"
-    if q:
-        mask = pd.Series(False, index=data.index)
-        for c in kolom_cari:
-            mask |= data[c].astype(str).str.contains(q, case=False, na=False)
-        data = data[mask]
-    data = data.sort_values(urut, ascending=naik)
-    tampil = data.copy()
-    tampil["Tanggal"] = tampil["Tanggal"].dt.strftime("%Y-%m-%d")
-    a, b = st.columns([4, 1])
-    a.caption(f"{mt.angka(len(data))} baris")
-    b.download_button(
-        "Unduh CSV",
-        tampil.to_csv(index=False).encode("utf-8"),
-        file_name=nama_file,
-        mime="text/csv",
-        key=f"d_{key}",
-        icon=":material/download:",
-        width="stretch",
-    )
-    with card():
+        if q:
+            mask = pd.Series(False, index=data.index)
+            for c in kolom_cari:
+                mask |= data[c].astype(str).str.contains(q, case=False, na=False)
+            data = data[mask]
+        data = data.sort_values(urut, ascending=naik)
+        tampil = data.copy()
+        tampil["Tanggal"] = tampil["Tanggal"].dt.strftime("%Y-%m-%d")
+        c3.download_button(
+            "Unduh CSV",
+            tampil.to_csv(index=False).encode("utf-8"),
+            file_name=nama_file,
+            mime="text/csv",
+            key=f"d_{key}",
+            icon=":material/download:",
+            width="stretch",
+        )
+        st.caption(f"{mt.angka(len(tampil))} baris tercatat")
         st.dataframe(rapi(tampil), hide_index=True, width="stretch", height=520, row_height=38, column_config=column_config)
 
 
+def _filter_detail(data, mulai, akhir, pilihan, cari="", promo="Semua"):
+    """Filter tampilan saja; tidak mengubah transaksi tersimpan."""
+    tanggal = pd.to_datetime(data["Tanggal"], errors="coerce").dt.normalize()
+    mask = tanggal.between(pd.Timestamp(mulai), pd.Timestamp(akhir))
+    for kolom, nilai in pilihan.items():
+        if nilai and kolom in data.columns:
+            mask &= data[kolom].isin(nilai)
+    if cari.strip():
+        cocok = pd.Series(False, index=data.index)
+        for kolom in ["ID_Transaksi", "Nama_Produk", "Kategori", "Metode_Pembayaran", "Tipe_Pesanan"]:
+            if kolom in data.columns:
+                cocok |= data[kolom].astype(str).str.contains(cari.strip(), case=False, regex=False, na=False)
+        mask &= cocok
+    if promo != "Semua" and "Is_Promo" in data.columns:
+        status = data["Is_Promo"].astype(str).str.strip().str.lower().isin(["true", "1", "1.0", "ya", "yes"])
+        mask &= status if promo == "Promo" else ~status
+    return data.loc[mask].copy()
+
+
+def _reset_detail():
+    for key in list(st.session_state):
+        if key.startswith("dd_"):
+            del st.session_state[key]
+
+
 def halaman_detail():
-    kol = [
-        "Tanggal", "Waktu", "ID_Transaksi", "Nama_Produk", "Kategori", "Varian", "Jumlah",
-        "Harga_Satuan_Rp", "Subtotal_Rp", "Is_Promo", "Metode_Pembayaran", "Tipe_Pesanan",
-        "Hari", "Slot_Waktu",
-    ]
-    kol = [c for c in kol if c in df.columns]
-    tabel(
-        df[kol],
-        ["ID_Transaksi", "Nama_Produk", "Kategori", "Metode_Pembayaran", "Tipe_Pesanan"],
-        kol,
-        "penjualan_starbud.csv",
-        "p",
-        column_config={
-            "Harga Satuan Rp": st.column_config.NumberColumn("Harga Satuan", format="Rp %d"),
-            "Subtotal Rp": st.column_config.NumberColumn("Subtotal", format="Rp %d"),
-        },
-    )
+    sumber = df_all.copy()
+    awal = pd.to_datetime(sumber["Tanggal"]).min().date()
+    akhir = pd.to_datetime(sumber["Tanggal"]).max().date()
+    st.markdown("""
+    <style>
+    .st-key-detail_data [data-testid="stVerticalBlockBorderWrapper"] {border-radius:18px;}
+    .st-key-detail_data [data-testid="stMetricValue"] {font-size:1.7rem; font-weight:750;}
+    .st-key-detail_data [data-testid="stDataFrame"] {border-radius:14px; overflow:hidden;}
+    .detail-title {font-size:1.4rem;font-weight:750;color:var(--text,#2A1B14);margin-bottom:4px;}
+    .detail-filters {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+    .detail-filter {border-radius:20px;padding:5px 11px;background:#F3EDE3;color:#2A1B14;font-size:.8rem;}
+    </style>
+    """, unsafe_allow_html=True)
+    with st.container(key="detail_data"):
+        st.markdown('<div class="detail-title">Detail Data</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            a, b = st.columns([3, 1], vertical_alignment="bottom")
+            cari = a.text_input("Cari transaksi atau menu", placeholder="ID transaksi, menu, kategori, pembayaran…", key="dd_cari")
+            b.button("Reset filter", icon=":material/restart_alt:", on_click=_reset_detail, width="stretch", key="dd_reset")
+            with st.expander("Filter tanggal & transaksi", expanded=True, icon=":material/tune:"):
+                c1, c2, c3 = st.columns([1.5, 1, 1])
+                rentang = c1.date_input("Tanggal transaksi", value=(awal, akhir), min_value=awal, max_value=akhir, format="DD/MM/YYYY", key="dd_tanggal")
+                kategori = c2.multiselect("Kategori", sorted(sumber["Kategori"].dropna().unique()), placeholder="Semua kategori", key="dd_kategori")
+                opsi_produk = sorted(sumber.loc[sumber["Kategori"].isin(kategori) if kategori else pd.Series(True, index=sumber.index), "Nama_Produk"].dropna().unique())
+                if "dd_produk" in st.session_state:
+                    st.session_state["dd_produk"] = [p for p in st.session_state["dd_produk"] if p in opsi_produk]
+                produk = c3.multiselect("Menu", opsi_produk, placeholder="Semua menu", key="dd_produk")
+                c4, c5, c6 = st.columns(3)
+                bayar = c4.multiselect("Pembayaran", sorted(sumber["Metode_Pembayaran"].dropna().unique()), placeholder="Semua pembayaran", key="dd_bayar")
+                tipe = c5.multiselect("Tipe pesanan", sorted(sumber["Tipe_Pesanan"].dropna().unique()), placeholder="Semua tipe", key="dd_tipe")
+                promo = c6.selectbox("Status promo", ["Semua", "Promo", "Nonpromo"], disabled="Is_Promo" not in sumber.columns, key="dd_promo")
+        if len(rentang) != 2:
+            st.info("Pilih tanggal akhir untuk menampilkan hasil.")
+            return
+        pilihan = {"Kategori": kategori, "Nama_Produk": produk, "Metode_Pembayaran": bayar, "Tipe_Pesanan": tipe}
+        hasil = _filter_detail(sumber, rentang[0], rentang[1], pilihan, cari, promo)
+        chips = [f"{tgl_id(pd.Timestamp(rentang[0]))} – {tgl_id(pd.Timestamp(rentang[1]))}"]
+        for label, nilai in [("Kategori", kategori), ("Menu", produk), ("Bayar", bayar), ("Pesanan", tipe)]:
+            if nilai:
+                chips.append(f"{label}: {', '.join(map(str, nilai))}")
+        if promo != "Semua":
+            chips.append(promo)
+        if cari.strip():
+            chips.append(f"Cari: {cari.strip()}")
+        st.markdown('<div class="detail-filters">' + ''.join(f'<span class="detail-filter">{html.escape(teks)}</span>' for teks in chips) + '</div>', unsafe_allow_html=True)
+        s1, s2, s3, s4 = st.columns(4)
+        s1.metric("Baris hasil filter", mt.angka(len(hasil)))
+        s2.metric("Transaksi unik", mt.angka(hasil["ID_Transaksi"].nunique()))
+        s3.metric("Subtotal hasil filter", mt.rp(hasil["Subtotal_Rp"].sum()))
+        s4.metric("Porsi hasil filter", mt.angka(hasil["Jumlah"].sum()))
+        kol = [c for c in ["Tanggal", "Waktu", "ID_Transaksi", "Nama_Produk", "Kategori", "Varian", "Jumlah", "Harga_Satuan_Rp", "Subtotal_Rp", "Is_Promo", "Metode_Pembayaran", "Tipe_Pesanan", "Hari", "Slot_Waktu"] if c in sumber.columns]
+        with st.container(border=True):
+            c1, c2, c3 = st.columns([1.5, 1, 1], vertical_alignment="bottom")
+            urutan = {"Terbaru": ("Tanggal", False), "Terlama": ("Tanggal", True), "Subtotal terbesar": ("Subtotal_Rp", False), "Porsi terbanyak": ("Jumlah", False), "Menu A–Z": ("Nama_Produk", True)}
+            mode = c1.selectbox("Urutkan hasil", list(urutan), key="dd_urut")
+            ukuran = c2.selectbox("Baris per halaman", [10, 25, 50, 100], index=1, key="dd_ukuran")
+            sort_col, naik = urutan[mode]
+            sort_cols = [sort_col]
+            if sort_col == "Tanggal" and "Waktu" in hasil.columns:
+                sort_cols.append("Waktu")
+            hasil = hasil.sort_values(sort_cols, ascending=naik, kind="stable").reset_index(drop=True)
+            ekspor = hasil[kol].copy()
+            ekspor["Tanggal"] = pd.to_datetime(ekspor["Tanggal"]).dt.strftime("%Y-%m-%d")
+            c3.download_button("Unduh hasil CSV", ekspor.to_csv(index=False).encode("utf-8-sig"), file_name="penjualan_starbud.csv", mime="text/csv", disabled=hasil.empty, icon=":material/download:", width="stretch", key="dd_unduh")
+            ringkas = [c for c in ["Tanggal", "ID_Transaksi", "Nama_Produk", "Jumlah", "Subtotal_Rp", "Metode_Pembayaran", "Tipe_Pesanan"] if c in kol]
+            kolom = st.multiselect("Kolom tabel", kol, default=ringkas, format_func=lambda c: {"Nama_Produk": "Menu", "Subtotal_Rp": "Subtotal", "Jumlah": "Porsi", "ID_Transaksi": "ID Transaksi"}.get(c, c.replace("_", " ")), key="dd_kolom")
+            if hasil.empty:
+                st.info("0 baris cocok dengan filter. Ubah filter atau pilih Reset filter.")
+                return
+            if not kolom:
+                st.info("Pilih minimal satu kolom tabel.")
+                return
+            signature = (tuple(chips), mode, ukuran, tuple(kolom), len(hasil), float(hasil["Subtotal_Rp"].sum()))
+            if st.session_state.get("dd_signature") != signature:
+                st.session_state["dd_halaman"] = 1
+                st.session_state["dd_signature"] = signature
+            jumlah_hal = max(1, math.ceil(len(hasil) / ukuran))
+            st.session_state["dd_halaman"] = min(st.session_state.get("dd_halaman", 1), jumlah_hal)
+            halaman = st.number_input("Halaman", min_value=1, max_value=jumlah_hal, step=1, key="dd_halaman")
+            start = (halaman - 1) * ukuran
+            bagian = hasil.iloc[start:start + ukuran]
+            st.caption(f"Baris {start + 1}–{start + len(bagian)} dari {mt.angka(len(hasil))} · Halaman {halaman}/{jumlah_hal}")
+            st.caption("Pilih satu baris untuk membuka rincian. CSV memuat semua hasil filter, bukan hanya halaman ini.")
+            konfigurasi = {
+                "Tanggal": st.column_config.DatetimeColumn("Tanggal", format="DD MMM YYYY"),
+                "ID_Transaksi": st.column_config.TextColumn("ID Transaksi"),
+                "Nama_Produk": st.column_config.TextColumn("Menu", width="medium"),
+                "Jumlah": st.column_config.NumberColumn("Porsi", format="%d"),
+                "Harga_Satuan_Rp": st.column_config.NumberColumn("Harga Satuan", format="Rp %.0f"),
+                "Subtotal_Rp": st.column_config.NumberColumn("Subtotal", format="Rp %.0f"),
+                "Is_Promo": st.column_config.TextColumn("Promo"),
+                "Metode_Pembayaran": st.column_config.TextColumn("Pembayaran"),
+                "Tipe_Pesanan": st.column_config.TextColumn("Tipe Pesanan"),
+            }
+            tampilan = bagian[kolom].copy()
+            if "Is_Promo" in tampilan:
+                tampilan["Is_Promo"] = tampilan["Is_Promo"].astype(str).str.lower().isin(["true", "1", "1.0", "ya", "yes"]).map({True: "Promo", False: "Nonpromo"})
+            # Kunci berubah ketika hasil/halaman berubah: pilihan lama tidak menunjuk baris baru.
+            import hashlib
+            token = hashlib.sha256(repr((signature, halaman, tuple(bagian.astype(str).itertuples(index=False, name=None)))).encode()).hexdigest()[:16]
+            event = st.dataframe(tampilan, hide_index=True, width="stretch", height=min(560, 50 + 42 * len(bagian)), row_height=42, column_config=konfigurasi, on_select="rerun", selection_mode="single-row", key=f"detail_rows_{token}")
+            if event.selection.rows:
+                baris = bagian.iloc[event.selection.rows[0]]
+                with st.container(border=True):
+                    st.markdown("#### Rincian baris terpilih")
+                    st.write(f"**{baris['Nama_Produk']}** · ID {baris['ID_Transaksi']}")
+                    r1, r2, r3 = st.columns(3)
+                    r1.metric("Porsi", mt.angka(baris["Jumlah"]))
+                    r2.metric("Harga satuan", mt.rp(baris["Harga_Satuan_Rp"]))
+                    r3.metric("Subtotal baris", mt.rp(baris["Subtotal_Rp"]))
+                    rincian = pd.DataFrame({"Informasi": [c.replace("_", " ") for c in kol], "Nilai": [tgl_id(pd.Timestamp(baris[c])) if c == "Tanggal" else str(baris[c]) for c in kol]})
+                    st.dataframe(rincian, hide_index=True, width="stretch")
 
 
 def ganti_halaman(nama):
@@ -1336,7 +1531,7 @@ else:
     info_filter.caption(f"{mt.angka(len(df))} dari {mt.angka(len(df_all))} baris | {PERIODE}")
 
 with st.container(key=kunci_halaman(HAL)):
-    if butuh_data(df, "penjualan"):
+    if HAL == "Detail Data" or butuh_data(df, "penjualan"):
         {
             "Overview": halaman_overview,
             "Penjualan": halaman_penjualan,
