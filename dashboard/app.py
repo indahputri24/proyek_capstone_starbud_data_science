@@ -487,6 +487,18 @@ def halaman_overview():
     tipe = mt.komposisi(df, "Tipe_Pesanan")
     menu = mt.omzet_menu(df)
 
+    top5 = menu.head(5).copy()
+    if "Jumlah" not in top5.columns and "Unit" in top5.columns:
+        top5["Jumlah"] = top5["Unit"]
+    kol_top5 = [c for c in ["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"] if c in top5.columns]
+    top5 = top5[kol_top5].rename(
+        columns={
+            "Nama_Produk": "Nama Menu",
+            "Jumlah": "Unit",
+            "Persen": "Porsi (%)",
+        }
+    )
+
     rangkuman_kat_saluran = []
     for row in kat.itertuples():
         rangkuman_kat_saluran.append({
@@ -509,15 +521,6 @@ def halaman_overview():
             "Omzet": row.Omzet,
             "Porsi (%)": round(float(row.Persen), 1),
         })
-
-    top5 = menu.head(5)[["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"]].copy()
-    top5 = top5.rename(
-        columns={
-            "Nama_Produk": "Nama Menu",
-            "Jumlah": "Unit",
-            "Persen": "Porsi (%)",
-        }
-    )
 
     b_kiri, b_kanan = st.columns(2)
     with b_kiri:
