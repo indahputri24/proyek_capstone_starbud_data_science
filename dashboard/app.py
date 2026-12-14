@@ -23,7 +23,6 @@ from theme import (
     insight_card,
     kpi_card,
     langkah,
-    ov_kpi_card,
     section,
     style_fig,
 )
@@ -100,31 +99,6 @@ def _path_artefak_prediksi(nama_folder: str = "artefak_model_starbud") -> str:
     return nama_folder
 
 
-def _pie_ringkas(df_komp: pd.DataFrame, kolom_label: str, tinggi: int = 235):
-    warna_list = ["#5C3A21", "#C88A55", "#3E6B52", "#8B6A4F", "#D9B98A", "#7A5640"]
-    fig = go.Figure(
-        data=[
-            go.Pie(
-                labels=df_komp[kolom_label],
-                values=df_komp["Omzet"],
-                hole=0.0,
-                marker=dict(colors=warna_list[: len(df_komp)], line=dict(color="#FFFCF7", width=2)),
-                textinfo="percent",
-                textposition="inside",
-                textfont=dict(size=12, color="#FFFCF7", family="Plus Jakarta Sans, Segoe UI, sans-serif"),
-                hovertemplate="<b>%{label}</b><br>Omzet: Rp %{value:,.0f}<br>Porsi: %{percent}<extra></extra>",
-            )
-        ]
-    )
-    fig = style_fig(fig, height=tinggi, legend=True)
-    fig.update_layout(
-        title_text="",
-        margin=dict(l=4, r=4, t=34, b=6),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5, font=dict(size=11)),
-    )
-    return fig
-
-
 def _simulasi_prediksi_empiris(df_sumber: pd.DataFrame, mulai_dt: pd.Timestamp, hari: int, sertakan_menu: bool):
     harian_hist = mt.harian(df_sumber).sort_values("Tanggal").copy()
     harian_hist["dow"] = pd.to_datetime(harian_hist["Tanggal"]).dt.dayofweek
@@ -188,7 +162,7 @@ def _simulasi_prediksi_empiris(df_sumber: pd.DataFrame, mulai_dt: pd.Timestamp, 
         )
 
     df_out = pd.DataFrame([{k: v for k, v in r.items() if k != "menu"} for r in rows])
-    return {"data": rows, "meta": {"peringatan": []}}, df_out
+    return {"data": rows, "meta": {"peringatan": [], "model_info": "Proyeksi Pola Historis Harian"}}, df_out
 
 
 @st.cache_data(ttl=300, show_spinner="Memuat data...")
@@ -538,194 +512,854 @@ def _label_periode(ts, gran):
     return f"{NAMA_BULAN[ts.month]} {ts.year}"
 
 
+# ==============================================================================
+# KOMPONEN KHUSUS HALAMAN OVERVIEW (MODERN iOS COFFEE DASHBOARD)
+# ==============================================================================
+_IOS_OVERVIEW_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.stApp:has(.ios-ov-scope) {
+  background: #F7F4EF !important;
+  color: #30251F !important;
+}
+.stApp:has(.ios-ov-scope) .ios-ov-scope,
+.stApp:has(.ios-ov-scope) .ios-ov-scope * {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif !important;
+}
+.stApp:has(.ios-ov-scope) [class*="st-key-ov_card_"] {
+  background: #FFFEFC !important;
+  border: 1px solid #EBE4DA !important;
+  border-radius: 18px !important;
+  padding: 20px 22px !important;
+  box-shadow: 0 2px 10px rgba(48, 37, 31, 0.03), 0 1px 2px rgba(48, 37, 31, 0.02) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+.stApp:has(.ios-ov-scope) [class*="st-key-ov_card_"]:hover {
+  box-shadow: 0 10px 24px rgba(74, 48, 37, 0.06), 0 2px 6px rgba(48, 37, 31, 0.03) !important;
+  border-color: #E2D5C5 !important;
+}
+
+.ios-ov-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 2px 18px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #EBE4DA;
+}
+.ios-ov-title {
+  font-size: 1.78rem;
+  font-weight: 700;
+  color: #30251F;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0;
+}
+.ios-ov-subtitle {
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: #8C8178;
+  margin-top: 4px;
+}
+.ios-ov-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ios-ov-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #FFFEFC;
+  border: 1px solid #E8D8C5;
+  color: #4A3025;
+  font-size: 0.81rem;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(48, 37, 31, 0.03);
+}
+.ios-ov-pill.soft {
+  background: #EFE7DC;
+  border-color: transparent;
+  color: #795548;
+  font-weight: 500;
+}
+
+.ios-kpi {
+  background: #FFFEFC;
+  border: 1px solid #EBE4DA;
+  border-radius: 18px;
+  padding: 18px 20px;
+  height: 100%;
+  min-height: 144px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 10px rgba(48, 37, 31, 0.03);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.ios-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(74, 48, 37, 0.06);
+  border-color: #E2D5C5;
+}
+.ios-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ios-kpi-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #8C8178;
+  letter-spacing: -0.005em;
+}
+.ios-kpi-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: #F4ECE1;
+  color: #4A3025;
+  flex: none;
+}
+.ios-kpi-ico.accent {
+  background: #F5EAE0;
+  color: #B98555;
+}
+.ios-kpi-val {
+  font-size: 1.62rem;
+  font-weight: 700;
+  color: #30251F;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 12px 0 6px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ios-kpi-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #8C8178;
+}
+.ios-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.ios-delta.up {
+  background: #E8F3EC;
+  color: #2E6F49;
+}
+.ios-delta.down {
+  background: #FBEAE8;
+  color: #A8443A;
+}
+.ios-delta.neutral {
+  background: #F2ECE4;
+  color: #795548;
+}
+
+.ios-sec-head {
+  margin: 26px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ios-sec-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #30251F;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.ios-sec-sub {
+  font-size: 0.84rem;
+  color: #8C8178;
+  margin-top: 2px;
+}
+
+.ios-card-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #30251F;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.ios-card-sub {
+  font-size: 0.8rem;
+  color: #8C8178;
+  margin: 2px 0 12px;
+}
+
+.ios-summary-list {
+  display: flex;
+  flex-direction: column;
+}
+.ios-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 4px;
+  border-bottom: 1px solid #F1ECE4;
+}
+.ios-summary-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+.ios-summary-row:first-child {
+  padding-top: 4px;
+}
+.ios-summary-key {
+  font-size: 0.84rem;
+  color: #8C8178;
+  font-weight: 500;
+}
+.ios-summary-val {
+  font-size: 0.9rem;
+  color: #30251F;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ios-summary-sub {
+  font-size: 0.76rem;
+  color: #8C8178;
+  font-weight: 400;
+  display: block;
+}
+
+.ios-hl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.ios-hl-box {
+  background: #F9F6F1;
+  border: 1px solid #EBE3D7;
+  border-radius: 14px;
+  padding: 13px 15px;
+}
+.ios-hl-tag {
+  display: inline-block;
+  font-size: 0.71rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #795548;
+  background: #E8D8C5;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.ios-hl-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #30251F;
+  line-height: 1.3;
+}
+.ios-hl-meta {
+  font-size: 0.8rem;
+  color: #8C8178;
+  margin-top: 3px;
+}
+
+.ios-tbl-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+table.ios-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+table.ios-tbl th {
+  text-align: left;
+  font-size: 0.73rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8C8178;
+  padding: 10px 10px;
+  border-bottom: 1px solid #EBE4DA;
+  background: #FAF7F2;
+}
+table.ios-tbl th.num,
+table.ios-tbl td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+table.ios-tbl td {
+  padding: 11px 10px;
+  color: #30251F;
+  border-bottom: 1px solid #F3EEE7;
+  vertical-align: middle;
+}
+table.ios-tbl tr:last-child td {
+  border-bottom: none;
+}
+table.ios-tbl tr.is-top td {
+  background: #FCF9F4;
+}
+.ios-rank-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #EFE7DC;
+  color: #4A3025;
+}
+.ios-rank-badge.gold {
+  background: #4A3025;
+  color: #FFFEFC;
+}
+.ios-prod-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 600;
+  background: #E8D8C5;
+  color: #4A3025;
+}
+.ios-prog-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ios-prog-track {
+  width: 68px;
+  height: 6px;
+  border-radius: 999px;
+  background: #EFE8DE;
+  overflow: hidden;
+  flex: none;
+}
+.ios-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #B98555;
+}
+
+.ios-insight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.ios-insight-card {
+  background: #FFFEFC;
+  border: 1px solid #EBE4DA;
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 10px rgba(48, 37, 31, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ios-insight-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ios-insight-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: #F4ECE1;
+  color: #4A3025;
+  flex: none;
+}
+.ios-insight-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #795548;
+}
+.ios-insight-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #30251F;
+  line-height: 1.35;
+}
+.ios-insight-body {
+  font-size: 0.84rem;
+  color: #6B6058;
+  line-height: 1.55;
+}
+.ios-insight-rec {
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid #F2ECE3;
+  font-size: 0.79rem;
+  color: #4A3025;
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .ios-insight-grid {
+    grid-template-columns: 1fr;
+  }
+  .ios-hl-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+"""
+
+_OV_SVG = {
+    "wallet": '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>',
+    "receipt": '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>',
+    "cup": '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>',
+    "tag": '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>',
+    "calendar": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>',
+    "spark": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>',
+    "trend": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+    "award": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+}
+
+
+def _ov_card():
+    global _card_n
+    _card_n += 1
+    return st.container(key=f"ov_card_{_card_n}")
+
+
+def _ov_kpi(label: str, value: str, icon_name: str, foot_text: str, delta_pct: float | None = None, accent: bool = False):
+    if delta_pct is None:
+        badge_html = '<span class="ios-delta neutral">Periode berjalan</span>'
+    elif delta_pct > 0.1:
+        badge_html = f'<span class="ios-delta up">+{delta_pct:.1f}%</span>'
+    elif delta_pct < -0.1:
+        badge_html = f'<span class="ios-delta down">{delta_pct:.1f}%</span>'
+    else:
+        badge_html = '<span class="ios-delta neutral">0.0%</span>'
+
+    st.markdown(
+        f'<div class="ios-kpi">'
+        f'<div class="ios-kpi-top">'
+        f'<span class="ios-kpi-label">{html.escape(label)}</span>'
+        f'<span class="ios-kpi-ico{" accent" if accent else ""}">{_OV_SVG[icon_name]}</span>'
+        f'</div>'
+        f'<div class="ios-kpi-val">{value}</div>'
+        f'<div class="ios-kpi-bottom"><span>{html.escape(foot_text)}</span>{badge_html}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _ov_sec(title: str, subtitle: str = "", right_pill: str | None = None):
+    pill = f'<span class="ios-ov-pill soft">{html.escape(right_pill)}</span>' if right_pill else ""
+    sub = f'<div class="ios-sec-sub">{html.escape(subtitle)}</div>' if subtitle else ""
+    st.markdown(
+        f'<div class="ios-sec-head">'
+        f'<div><div class="ios-sec-title">{html.escape(title)}</div>{sub}</div>'
+        f'{pill}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _chart_tren_ios(df_harian: pd.DataFrame) -> go.Figure:
+    avg_val = float(df_harian["Omzet"].mean()) if not df_harian.empty else 0.0
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=df_harian["Tanggal"],
+            y=df_harian["Omzet"],
+            mode="lines+markers",
+            name="Pendapatan Harian",
+            line=dict(color="#4A3025", width=2.6, shape="spline", smoothing=0.5),
+            marker=dict(size=5.5, color="#4A3025", line=dict(color="#FFFEFC", width=1.5)),
+            fill="tozeroy",
+            fillcolor="rgba(232, 216, 197, 0.38)",
+            hovertemplate="<b>%{x|%d %b %Y}</b><br>Pendapatan: Rp %{y:,.0f}<extra></extra>",
+        )
+    )
+    if avg_val > 0:
+        fig.add_hline(
+            y=avg_val,
+            line_dash="dot",
+            line_color="#B98555",
+            line_width=1.6,
+            annotation_text=f"Rata-rata {mt.rp_singkat(avg_val)}",
+            annotation_position="top left",
+            annotation_font=dict(size=11, color="#795548", family="Inter, sans-serif"),
+        )
+    fig.update_layout(
+        height=295,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=4, r=8, t=14, b=4),
+        font=dict(family="Inter, sans-serif", color="#30251F", size=11.5),
+        showlegend=False,
+        separators=",.",
+        hoverlabel=dict(bgcolor="#30251F", font=dict(color="#FFFEFC", size=12, family="Inter, sans-serif")),
+    )
+    fig.update_xaxes(
+        showgrid=False,
+        linecolor="#EBE4DA",
+        tickfont=dict(size=11, color="#8C8178"),
+        tickformat="%d %b",
+    )
+    fig.update_yaxes(
+        gridcolor="#F1ECE4",
+        zeroline=False,
+        tickfont=dict(size=11, color="#8C8178"),
+        tickprefix="Rp ",
+    )
+    return fig
+
+
+def _chart_prediksi_ios(df_hist: pd.DataFrame, df_pred: pd.DataFrame, tampil_interval: bool) -> go.Figure:
+    hist_tail = df_hist.sort_values("Tanggal").tail(14).copy()
+    pred_df = df_pred.copy()
+    pred_df["tanggal_dt"] = pd.to_datetime(pred_df["tanggal"])
+
+    fig = go.Figure()
+
+    # Garis Data Aktual
+    if not hist_tail.empty:
+        fig.add_trace(
+            go.Scatter(
+                x=hist_tail["Tanggal"],
+                y=hist_tail["Omzet"],
+                mode="lines+markers",
+                name="Data Aktual (14 Hari Terakhir)",
+                line=dict(color="#4A3025", width=2.6),
+                marker=dict(size=5.5, color="#4A3025", line=dict(color="#FFFEFC", width=1.4)),
+                hovertemplate="<b>Aktual · %{x|%d %b %Y}</b><br>Omzet: Rp %{y:,.0f}<extra></extra>",
+            )
+        )
+
+    # Rentang Min-Maks Prediksi
+    if tampil_interval and {"omzet_bawah", "omzet_atas"}.issubset(pred_df.columns):
+        fig.add_trace(
+            go.Scatter(
+                x=pred_df["tanggal_dt"],
+                y=pred_df["omzet_atas"],
+                mode="lines",
+                line=dict(width=0),
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=pred_df["tanggal_dt"],
+                y=pred_df["omzet_bawah"],
+                mode="lines",
+                name="Rentang Estimasi Min–Maks",
+                line=dict(width=0),
+                fill="tonexty",
+                fillcolor="rgba(185, 133, 85, 0.18)",
+                hovertemplate="<b>Batas Bawah · %{x|%d %b %Y}</b><br>Rp %{y:,.0f}<extra></extra>",
+            )
+        )
+
+    # Garis Sambungan + Proyeksi Prediksi
+    if not hist_tail.empty and not pred_df.empty:
+        x_pred = [hist_tail["Tanggal"].iloc[-1]] + pred_df["tanggal_dt"].tolist()
+        y_pred = [float(hist_tail["Omzet"].iloc[-1])] + pred_df["omzet_prediksi"].astype(float).tolist()
+    else:
+        x_pred = pred_df["tanggal_dt"].tolist()
+        y_pred = pred_df["omzet_prediksi"].astype(float).tolist()
+
+    fig.add_trace(
+        go.Scatter(
+            x=x_pred,
+            y=y_pred,
+            mode="lines+markers",
+            name="Proyeksi Prediksi",
+            line=dict(color="#B98555", width=2.6, dash="dash"),
+            marker=dict(size=6.5, color="#B98555", symbol="circle", line=dict(color="#FFFEFC", width=1.5)),
+            hovertemplate="<b>Prediksi · %{x|%d %b %Y}</b><br>Estimasi: Rp %{y:,.0f}<extra></extra>",
+        )
+    )
+
+    fig.update_layout(
+        height=310,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=4, r=8, t=42, b=4),
+        font=dict(family="Inter, sans-serif", color="#30251F", size=11.5),
+        separators=",.",
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0,
+            font=dict(size=11, color="#795548"),
+        ),
+        hoverlabel=dict(bgcolor="#30251F", font=dict(color="#FFFEFC", size=12, family="Inter, sans-serif")),
+    )
+    fig.update_xaxes(
+        showgrid=False,
+        linecolor="#EBE4DA",
+        tickfont=dict(size=11, color="#8C8178"),
+        tickformat="%d %b",
+    )
+    fig.update_yaxes(
+        gridcolor="#F1ECE4",
+        zeroline=False,
+        tickfont=dict(size=11, color="#8C8178"),
+        tickprefix="Rp ",
+    )
+    return fig
+
+
 def halaman_overview():
+    st.markdown(_IOS_OVERVIEW_CSS, unsafe_allow_html=True)
+    st.markdown('<div class="ios-ov-scope"></div>', unsafe_allow_html=True)
+
     tgl_max = df_all["Tanggal"].max()
     tgl_min_30 = max(df_all["Tanggal"].min(), tgl_max - pd.Timedelta(days=29))
     df_ov = df_all[df_all["Tanggal"].between(tgl_min_30, tgl_max)].copy()
     if df_ov.empty:
         df_ov = df_all.copy()
 
-    st.caption(f"Kondisi 30 hari terakhir ({tgl_id(tgl_min_30)} – {tgl_id(tgl_max)})")
+    # Periode 30 hari sebelumnya untuk menghitung delta perubahan jika tersedia
+    prev_end = tgl_min_30 - pd.Timedelta(days=1)
+    prev_start = prev_end - pd.Timedelta(days=29)
+    df_prev = df_all[df_all["Tanggal"].between(prev_start, prev_end)].copy()
+    ada_pembanding = len(df_prev) >= 5
 
     k = mt.kpi_penjualan(df_ov)
+    avg_nilai_trx = (k["omzet"] / k["transaksi"]) if k["transaksi"] > 0 else 0.0
+
+    d_omzet = d_trx = d_unit = d_aov = None
+    if ada_pembanding:
+        kp = mt.kpi_penjualan(df_prev)
+        prev_aov = (kp["omzet"] / kp["transaksi"]) if kp["transaksi"] > 0 else 0.0
+        if kp["omzet"] > 0:
+            d_omzet = ((k["omzet"] - kp["omzet"]) / kp["omzet"]) * 100.0
+        if kp["transaksi"] > 0:
+            d_trx = ((k["transaksi"] - kp["transaksi"]) / kp["transaksi"]) * 100.0
+        if kp["unit"] > 0:
+            d_unit = ((k["unit"] - kp["unit"]) / kp["unit"]) * 100.0
+        if prev_aov > 0:
+            d_aov = ((avg_nilai_trx - prev_aov) / prev_aov) * 100.0
+
+    # --------------------------------------------------------------------------
+    # A. HEADER
+    # --------------------------------------------------------------------------
+    st.markdown(
+        f'<div class="ios-ov-header">'
+        f'<div>'
+        f'<h1 class="ios-ov-title">Overview</h1>'
+        f'<div class="ios-ov-subtitle">Ringkasan performa Starbud Coffee</div>'
+        f'</div>'
+        f'<div class="ios-ov-pills">'
+        f'<span class="ios-ov-pill soft">Periode analisis 30 hari terakhir</span>'
+        f'<span class="ios-ov-pill">{_OV_SVG["calendar"]} {tgl_id(tgl_min_30)} – {tgl_id(tgl_max)}</span>'
+        f'</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    # --------------------------------------------------------------------------
+    # B. KPI CARDS
+    # --------------------------------------------------------------------------
+    c1, c2, c3, c4 = st.columns(4, gap="medium")
+    with c1:
+        _ov_kpi(
+            label="Total Pendapatan",
+            value=mt.rp(k["omzet"]),
+            icon_name="wallet",
+            foot_text=f"{k['hari']} hari operasional",
+            delta_pct=d_omzet,
+            accent=False,
+        )
+    with c2:
+        _ov_kpi(
+            label="Total Transaksi",
+            value=mt.angka(k["transaksi"]),
+            icon_name="receipt",
+            foot_text=f"{mt.angka(k['transaksi'] / max(k['hari'], 1), 1)} transaksi / hari",
+            delta_pct=d_trx,
+            accent=True,
+        )
+    with c3:
+        _ov_kpi(
+            label="Total Produk Terjual",
+            value=f"{mt.angka(k['unit'])} porsi",
+            icon_name="cup",
+            foot_text=f"{mt.angka(k['item_per_trx'], 2)} item / transaksi",
+            delta_pct=d_unit,
+            accent=False,
+        )
+    with c4:
+        _ov_kpi(
+            label="Rata-rata Nilai Transaksi",
+            value=mt.rp(avg_nilai_trx),
+            icon_name="tag",
+            foot_text="Rata-rata per struk",
+            delta_pct=d_aov,
+            accent=True,
+        )
+
+    # --------------------------------------------------------------------------
+    # C. RINGKASAN PENJUALAN
+    # --------------------------------------------------------------------------
+    _ov_sec("Ringkasan Penjualan", "Ikhtisar performa operasional dan pergerakan pendapatan harian")
+
+    h = mt.harian(df_ov)
+    puncak_h = h.loc[h["Omzet"].idxmax()] if not h.empty else None
+    bayar = mt.komposisi(df_ov, "Metode_Pembayaran")
+    tipe = mt.komposisi(df_ov, "Tipe_Pesanan")
+    top_bayar = bayar.iloc[0] if not bayar.empty else None
+    top_tipe = tipe.iloc[0] if not tipe.empty else None
+
+    s_kiri, s_kanan = st.columns([1, 1.45], gap="medium")
+    with s_kiri:
+        with _ov_card():
+            st.markdown('<div class="ios-card-title">Sorotan Penjualan</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-card-sub">Indikator utama transaksi dan kanal pembayaran</div>', unsafe_allow_html=True)
+
+            hari_tertinggi_val = mt.rp(puncak_h["Omzet"]) if puncak_h is not None else "-"
+            hari_tertinggi_sub = tgl_id(puncak_h["Tanggal"]) if puncak_h is not None else "-"
+            bayar_val = html.escape(str(top_bayar["Metode_Pembayaran"])) if top_bayar is not None else "-"
+            bayar_sub = f"{mt.persen(top_bayar['Persen'], 1)} dari omzet ({mt.angka(top_bayar['Transaksi'])} trx)" if top_bayar is not None else "-"
+            tipe_val = html.escape(str(top_tipe["Tipe_Pesanan"])) if top_tipe is not None else "-"
+            tipe_sub = f"{mt.persen(top_tipe['Persen'], 1)} dari omzet ({mt.angka(top_tipe['Transaksi'])} trx)" if top_tipe is not None else "-"
+
+            st.markdown(
+                f'<div class="ios-summary-list">'
+                f'<div class="ios-summary-row">'
+                f'<span class="ios-summary-key">Rata-rata Pendapatan Harian</span>'
+                f'<span class="ios-summary-val">{mt.rp(k["avg_hari"])}<span class="ios-summary-sub">per hari aktif</span></span>'
+                f'</div>'
+                f'<div class="ios-summary-row">'
+                f'<span class="ios-summary-key">Hari Pendapatan Tertinggi</span>'
+                f'<span class="ios-summary-val">{hari_tertinggi_val}<span class="ios-summary-sub">{hari_tertinggi_sub}</span></span>'
+                f'</div>'
+                f'<div class="ios-summary-row">'
+                f'<span class="ios-summary-key">Metode Pembayaran Dominan</span>'
+                f'<span class="ios-summary-val">{bayar_val}<span class="ios-summary-sub">{bayar_sub}</span></span>'
+                f'</div>'
+                f'<div class="ios-summary-row">'
+                f'<span class="ios-summary-key">Tipe Pesanan Dominan</span>'
+                f'<span class="ios-summary-val">{tipe_val}<span class="ios-summary-sub">{tipe_sub}</span></span>'
+                f'</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+    with s_kanan:
+        with _ov_card():
+            st.markdown('<div class="ios-card-title">Tren Pendapatan Harian</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-card-sub">Fluktuasi omzet harian terhadap garis rata-rata periode</div>', unsafe_allow_html=True)
+            st.plotly_chart(_chart_tren_ios(h), width="stretch", config=PLOT_CONFIG)
+
+    # --------------------------------------------------------------------------
+    # D. RINGKASAN PRODUK
+    # --------------------------------------------------------------------------
+    _ov_sec("Ringkasan Produk", "Menu dengan kontribusi penjualan tertinggi dan performa Top 5 produk")
+
     p = mt.ringkasan_produk(df_ov)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
     by_omzet = p.sort_values(["Omzet", "Unit"], ascending=False).reset_index(drop=True)
     top_unit = by_unit.iloc[0] if not by_unit.empty else None
     top_omzet = by_omzet.iloc[0] if not by_omzet.empty else None
-    total_unit = max(int(p["Unit"].sum()), 1)
+    total_unit_ov = max(int(p["Unit"].sum()), 1)
 
-    c = st.columns(4, gap="medium")
-    with c[0]:
-        ov_kpi_card(
-            judul="Total Omzet",
-            nilai=mt.rp(k["omzet"]),
-            sub_html=f'<span style="color:#3E6B52;font-weight:700">{k["hari"]} hari aktif</span> tercatat',
-            foot_kiri="Rata-rata harian",
-            foot_kanan=f"{mt.rp(k['avg_hari'])} / hari",
-            sisi="sales",
-            tip="Total pendapatan kotor pada periode ringkasan berjalan.",
-        )
-    with c[1]:
-        ov_kpi_card(
-            judul="Transaksi & Terjual",
-            nilai=f"{mt.angka(k['transaksi'])} <span style='font-size:.82rem;font-weight:600;color:#7A6C61'>transaksi</span>",
-            sub_html=f'<span style="color:#C88A55;font-weight:700">{mt.angka(k["unit"])} porsi terjual</span>',
-            foot_kiri="Rata-rata keranjang",
-            foot_kanan=f"{mt.angka(k['item_per_trx'], 2)} item / trx",
-            sisi="mix",
-            tip="Volume transaksi struk dan total porsi menu yang keluar.",
-        )
-    with c[2]:
+    with _ov_card():
+        hl1 = ""
         if top_unit is not None:
-            ov_kpi_card(
-                judul="Produk Terlaris",
-                nilai=html.escape(str(top_unit["Nama_Produk"])),
-                sub_html=f'<span style="color:#C88A55;font-weight:700">{mt.angka(top_unit["Unit"])} terjual</span> · {html.escape(str(top_unit["Kategori"]))}',
-                foot_kiri="Porsi dari total terjual",
-                foot_kanan=f"{mt.persen(top_unit['Unit'] / total_unit * 100)} total terjual",
-                sisi="prod",
-                tip="Menu dengan jumlah unit terjual terbanyak.",
-                kecil=True,
+            hl1 = (
+                f'<div class="ios-hl-box">'
+                f'<span class="ios-hl-tag">Produk Terlaris</span>'
+                f'<div class="ios-hl-name">{html.escape(str(top_unit["Nama_Produk"]))}</div>'
+                f'<div class="ios-hl-meta">{mt.angka(top_unit["Unit"])} porsi terjual · {mt.persen(top_unit["Unit"] / total_unit_ov * 100, 1)} dari total porsi</div>'
+                f'</div>'
             )
-        else:
-            ov_kpi_card("Produk Terlaris", "-", "Tidak ada data", "Porsi terjual", "-", sisi="prod", kecil=True)
-    with c[3]:
+        hl2 = ""
         if top_omzet is not None:
-            ov_kpi_card(
-                judul="Omzet Produk Terbesar",
-                nilai=html.escape(str(top_omzet["Nama_Produk"])),
-                sub_html=f'<span style="color:#5C3A21;font-weight:700">{mt.rp(top_omzet["Omzet"])}</span> pendapatan menu',
-                foot_kiri="Kontribusi ke omzet",
-                foot_kanan=f"{mt.persen(top_omzet['Kontribusi'], 1)} total omzet",
-                sisi="prod",
-                tip="Menu penyumbang pendapatan Rupiah terbesar.",
-                kecil=True,
+            hl2 = (
+                f'<div class="ios-hl-box">'
+                f'<span class="ios-hl-tag">Pendapatan Terbesar</span>'
+                f'<div class="ios-hl-name">{html.escape(str(top_omzet["Nama_Produk"]))}</div>'
+                f'<div class="ios-hl-meta">{mt.rp(top_omzet["Omzet"])} · Kontribusi {mt.persen(top_omzet["Kontribusi"], 1)} ke total omzet</div>'
+                f'</div>'
             )
-        else:
-            ov_kpi_card("Omzet Produk Terbesar", "-", "Tidak ada data", "Kontribusi", "-", sisi="prod", kecil=True)
+        st.markdown(f'<div class="ios-hl-grid">{hl1}{hl2}</div>', unsafe_allow_html=True)
 
-    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+        top5 = by_omzet.head(5).copy()
+        max_kontrib = max(float(top5["Kontribusi"].max()), 1.0) if not top5.empty else 100.0
+        nama_top_unit = str(top_unit["Nama_Produk"]) if top_unit is not None else ""
+        nama_top_omzet = str(top_omzet["Nama_Produk"]) if top_omzet is not None else ""
 
-    h = mt.harian(df_ov)
-    puncak_h = h.loc[h["Omzet"].idxmax()] if not h.empty else None
-    b2_kiri, b2_kanan = st.columns(2, gap="medium")
-    with b2_kiri:
-        with card():
-            hdr_l, hdr_r = st.columns([1.35, 1])
-            with hdr_l:
-                st.markdown("**Tren Omzet Harian**")
-                st.caption("Pergerakan pendapatan harian dibandingkan rata-rata")
-            with hdr_r:
-                if puncak_h is not None:
-                    st.markdown(
-                        f'<div style="background:#FAF7F2;border:1px solid #EAE2D6;border-radius:10px;padding:6px 10px;font-size:.74rem">'
-                        f'<span style="color:#7A6C61">Puncak:</span> <b style="color:#3B2313">{mt.rp_singkat(puncak_h["Omzet"])}</b> ({tgl_id(puncak_h["Tanggal"])})<br>'
-                        f'<span style="color:#7A6C61">Rata-rata:</span> <b style="color:#C88A55">{mt.rp_singkat(h["Omzet"].mean())}</b>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-            fig_tren = ch.tren_omzet(h)
-            fig_tren.update_layout(title_text="", height=340, margin=dict(t=36, b=8, l=8, r=8))
-            st.plotly_chart(fig_tren, width="stretch", config=PLOT_CONFIG)
-
-    with b2_kanan:
-        with card():
-            hdr_l, hdr_r = st.columns([1.15, 1.2])
-            with hdr_l:
-                st.markdown("**Peringkat Produk Terlaris**")
-                st.caption("Perbandingan 6 menu teratas & kontribusinya")
-            with hdr_r:
-                pilihan_rank = st.radio(
-                    "Urutan",
-                    ["Jumlah Terjual", "Total Omzet"],
-                    horizontal=True,
-                    label_visibility="collapsed",
-                    key="ov_rank_mode",
-                )
-            kol_rank = "Unit" if pilihan_rank == "Jumlah Terjual" else "Omzet"
-            sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
-            fig_prod = ch.bar_produk(sumber_rank, kol_rank, "")
-            fig_prod.update_layout(title_text="", height=340, margin=dict(t=16, b=8, l=8, r=8))
-            st.plotly_chart(fig_prod, width="stretch", config=PLOT_CONFIG)
-
-    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
-
-    kat = mt.omzet_kategori(df_ov)
-    bayar = mt.komposisi(df_ov, "Metode_Pembayaran")
-    tipe = mt.komposisi(df_ov, "Tipe_Pesanan")
-    menu = mt.omzet_menu(df_ov)
-
-    b3_kiri, b3_kanan = st.columns(2, gap="medium")
-    with b3_kiri:
-        with card():
-            st.markdown("**Komposisi Metode Bayar & Tipe Pesanan**")
-            st.caption("Sebaran pendapatan berdasarkan metode bayar dan tipe pesanan")
-            pie_col1, pie_col2 = st.columns(2, gap="small")
-            with pie_col1:
-                st.markdown(
-                    "<div style='font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#7A6C61;text-align:center'>Metode Pembayaran</div>",
-                    unsafe_allow_html=True,
-                )
-                st.plotly_chart(_pie_ringkas(bayar, "Metode_Pembayaran", tinggi=230), width="stretch", config=PLOT_CONFIG)
-            with pie_col2:
-                st.markdown(
-                    "<div style='font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#7A6C61;text-align:center'>Tipe Pesanan</div>",
-                    unsafe_allow_html=True,
-                )
-                st.plotly_chart(_pie_ringkas(tipe, "Tipe_Pesanan", tinggi=230), width="stretch", config=PLOT_CONFIG)
-
-            tipe_boxes = []
-            for row in tipe.itertuples():
-                tipe_boxes.append(
-                    f'<div class="ov-mini-box">'
-                    f'<div class="ov-mini-top"><span>{html.escape(str(row.Tipe_Pesanan))}</span>'
-                    f'<span class="ov-mini-pct">{mt.persen(row.Persen, 1)}</span></div>'
-                    f'<div class="ov-mini-val">{mt.rp_singkat(row.Omzet)}</div>'
-                    f'<div class="ov-mini-sub">{mt.angka(row.Transaksi)} transaksi</div>'
-                    f'</div>'
-                )
-            st.markdown(f'<div class="ov-mini-grid">{"".join(tipe_boxes)}</div>', unsafe_allow_html=True)
-
-    with b3_kanan:
-        with card():
-            st.markdown("**Kontribusi Kategori & Ringkasan Menu Utama**")
-            st.caption("Porsi omzet per kategori dan rincian 5 menu teratas")
-            kat_boxes = []
-            for row in kat.head(3).itertuples():
-                kat_boxes.append(
-                    f'<div class="ov-mini-box">'
-                    f'<div class="ov-mini-top"><span>{html.escape(str(row.Kategori))}</span>'
-                    f'<span class="ov-mini-pct">{mt.persen(row.Persen, 1)}</span></div>'
-                    f'<div class="ov-mini-val">{mt.rp_singkat(row.Omzet)}</div>'
-                    f'<div class="ov-mini-sub">{mt.angka(row.Unit)} terjual</div>'
-                    f'</div>'
-                )
-            st.markdown(f'<div class="ov-mini-grid">{"".join(kat_boxes)}</div>', unsafe_allow_html=True)
-
-            top5 = menu.head(5).copy()
-            if "Jumlah" not in top5.columns and "Unit" in top5.columns:
-                top5["Jumlah"] = top5["Unit"]
-            kol_top5 = [col for col in ["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"] if col in top5.columns]
-            top5 = top5[kol_top5].rename(
-                columns={
-                    "Nama_Produk": "Nama Menu",
-                    "Jumlah": "Terjual",
-                    "Persen": "Porsi (%)",
-                }
-            )
-            st.dataframe(
-                top5.round(1).style.format(precision=1).format(mt.rp, subset=["Omzet"]),
-                hide_index=True,
-                width="stretch",
-                height=225,
-                column_config={
-                    "Porsi (%)": st.column_config.ProgressColumn(
-                        "Porsi (%)", format="%.1f%%", min_value=0, max_value=100
-                    )
-                },
+        rows_html = []
+        for idx, row in enumerate(top5.itertuples(), start=1):
+            nm = str(row.Nama_Produk)
+            tags = []
+            if nm == nama_top_omzet:
+                tags.append('<span class="ios-prod-tag">Omzet #1</span>')
+            if nm == nama_top_unit:
+                tags.append('<span class="ios-prod-tag">Terlaris</span>')
+            bar_w = min(100.0, (float(row.Kontribusi) / max_kontrib) * 100.0)
+            rows_html.append(
+                f'<tr class="{"is-top" if idx == 1 else ""}">'
+                f'<td><span class="ios-rank-badge{" gold" if idx == 1 else ""}">{idx}</span></td>'
+                f'<td><b>{html.escape(nm)}</b>{"".join(tags)}</td>'
+                f'<td style="color:#8C8178">{html.escape(str(row.Kategori))}</td>'
+                f'<td class="num">{mt.angka(row.Unit)} porsi</td>'
+                f'<td class="num"><b>{mt.rp(row.Omzet)}</b></td>'
+                f'<td class="num">'
+                f'<div class="ios-prog-cell">'
+                f'<div class="ios-prog-track"><div class="ios-prog-fill" style="width:{bar_w:.1f}%"></div></div>'
+                f'<span>{mt.persen(row.Kontribusi, 1)}</span>'
+                f'</div>'
+                f'</td>'
+                f'</tr>'
             )
 
+        st.markdown(
+            f'<div class="ios-tbl-wrap">'
+            f'<table class="ios-tbl">'
+            f'<thead><tr>'
+            f'<th style="width:44px">#</th>'
+            f'<th>Nama Produk</th>'
+            f'<th>Kategori</th>'
+            f'<th class="num">Terjual</th>'
+            f'<th class="num">Pendapatan</th>'
+            f'<th class="num">Kontribusi</th>'
+            f'</tr></thead>'
+            f'<tbody>{"".join(rows_html)}</tbody>'
+            f'</table>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+    # --------------------------------------------------------------------------
+    # E. MODEL PREDIKSI
+    # --------------------------------------------------------------------------
     artefak_dir = _path_artefak_prediksi("artefak_model_starbud")
     pakai_fallback = False
     meta = None
@@ -741,20 +1375,21 @@ def halaman_overview():
         else df_all["Tanggal"].max().strftime("%Y-%m-%d")
     )
     default_mulai = (pd.Timestamp(tgl_akhir_data) + pd.Timedelta(days=1)).date()
-
-    section(
-        "Model Prediksi Penjualan & Operasional",
-        f"Simulasi harian omzet, transaksi, porsi terjual, dan par stok · Basis data s.d. {tgl_akhir_data}",
-        besar=True,
+    info_model_teks = (
+        f"Model {meta.get('nama_model', 'Forecasting Starbud')} · Basis data s.d. {tgl_akhir_data}"
+        if (meta and not pakai_fallback)
+        else f"Model Pola Historis Harian · Basis data s.d. {tgl_akhir_data}"
     )
 
-    with card():
-        c1, c2, c3, c4 = st.columns([1.4, 1.5, 1.3, 1.1], gap="medium", vertical_alignment="bottom")
+    _ov_sec("Model Prediksi", "Simulasi proyeksi pendapatan, volume transaksi, dan kebutuhan operasional", right_pill=info_model_teks)
+
+    with _ov_card():
+        c1, c2, c3, c4 = st.columns([1.35, 1.55, 1.25, 1.15], gap="medium", vertical_alignment="bottom")
         tgl_mulai = c1.date_input("Tanggal mulai prediksi", value=default_mulai, key="ov_tgl_mulai")
         jml_hari = c2.slider("Horizon prediksi (hari)", min_value=1, max_value=60, value=7, key="ov_jml_hari")
         ada_menu = True if pakai_fallback else (models.get("menu") is not None)
         pakai_menu = c3.checkbox("Hitung par stok per menu", value=ada_menu, disabled=not ada_menu, key="ov_pakai_menu")
-        tampil_interval = c4.checkbox("Tampilkan rentang min–maks", value=True, key="ov_interval")
+        tampil_interval = c4.checkbox("Rentang min–maks", value=True, key="ov_interval")
 
     if not pakai_fallback:
         try:
@@ -779,88 +1414,57 @@ def halaman_overview():
     for p_warn in hasil["meta"].get("peringatan", []):
         st.warning(p_warn)
 
-    rentang_pred = f"{df_p['tanggal'].iloc[0]} s.d. {df_p['tanggal'].iloc[-1]}"
+    tgl_pred_awal = tgl_id(pd.Timestamp(df_p["tanggal"].iloc[0]))
+    tgl_pred_akhir = tgl_id(pd.Timestamp(df_p["tanggal"].iloc[-1]))
+    rentang_pred_label = f"{tgl_pred_awal} – {tgl_pred_akhir}"
     hari_ramai = int((df_p["kategori_keramaian"] == "Ramai").sum())
-    p1, p2, p3 = st.columns(3, gap="medium")
-    with p1:
-        ov_kpi_card(
-            judul="Proyeksi Total Omzet",
-            nilai=mt.rp(df_p["omzet_prediksi"].sum()),
-            sub_html=f'Rata-rata <span style="color:#5C3A21;font-weight:700">{mt.rp(df_p["omzet_prediksi"].mean())}</span> / hari',
-            foot_kiri="Rentang prediksi",
-            foot_kanan=rentang_pred,
-            sisi="sales",
-            tip="Akumulasi estimasi pendapatan kotor selama horizon hari yang dipilih.",
+
+    pk1, pk2, pk3 = st.columns(3, gap="medium")
+    with pk1:
+        _ov_kpi(
+            label="Proyeksi Pendapatan",
+            value=mt.rp(df_p["omzet_prediksi"].sum()),
+            icon_name="wallet",
+            foot_text=f"Rata-rata {mt.rp(df_p['omzet_prediksi'].mean())} / hari",
+            delta_pct=None,
+            accent=False,
         )
-    with p2:
-        ov_kpi_card(
-            judul="Proyeksi Transaksi",
-            nilai=f"{mt.angka(df_p['transaksi_prediksi'].sum())} <span style='font-size:.82rem;font-weight:600;color:#7A6C61'>struk</span>",
-            sub_html=f'Rata-rata <span style="color:#3E6B52;font-weight:700">{mt.angka(df_p["transaksi_prediksi"].mean(), 1)}</span> transaksi / hari',
-            foot_kiri="Status hari ramai",
-            foot_kanan=f"{hari_ramai} dari {len(df_p)} hari",
-            sisi="mix",
-            tip="Perkiraan jumlah transaksi harian beserta frekuensi hari berstatus Ramai.",
+    with pk2:
+        _ov_kpi(
+            label="Proyeksi Transaksi",
+            value=f"{mt.angka(df_p['transaksi_prediksi'].sum())} struk",
+            icon_name="receipt",
+            foot_text=f"{hari_ramai} dari {len(df_p)} hari tergolong ramai",
+            delta_pct=None,
+            accent=True,
         )
-    with p3:
-        ov_kpi_card(
-            judul="Proyeksi Kebutuhan Menu",
-            nilai=f"{mt.angka(df_p['unit_prediksi'].sum())} <span style='font-size:.82rem;font-weight:600;color:#7A6C61'>porsi</span>",
-            sub_html=f'Rata-rata <span style="color:#C88A55;font-weight:700">{mt.angka(df_p["unit_prediksi"].mean(), 1)}</span> porsi / hari',
-            foot_kiri="Rekomendasi stok",
-            foot_kanan="Aktif per menu" if pakai_menu else "Nonaktif",
-            sisi="prod",
-            tip="Total porsi menu yang diperkirakan keluar untuk persiapan operasional.",
+    with pk3:
+        _ov_kpi(
+            label="Proyeksi Porsi Terjual",
+            value=f"{mt.angka(df_p['unit_prediksi'].sum())} porsi",
+            icon_name="cup",
+            foot_text=f"Periode {rentang_pred_label}",
+            delta_pct=None,
+            accent=False,
         )
 
     st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
 
-    pr_kiri, pr_kanan = st.columns([1.2, 1], gap="medium")
-    with pr_kiri:
-        with card():
-            st.markdown("**Kurva Proyeksi Omzet Harian**")
-            st.caption("Garis utama menunjukkan prediksi tengah beserta batas bawah & atas")
-            grafik_df = df_p.assign(tanggal_dt=pd.to_datetime(df_p["tanggal"])).set_index("tanggal_dt")
-            rename_chart = {
-                "omzet_bawah": "Batas Bawah",
-                "omzet_prediksi": "Proyeksi Omzet",
-                "omzet_atas": "Batas Atas",
-            }
-            grafik_df = grafik_df.rename(columns=rename_chart)
-            kol_chart = ["Batas Bawah", "Proyeksi Omzet", "Batas Atas"] if tampil_interval else ["Proyeksi Omzet"]
-            st.line_chart(grafik_df[kol_chart], height=300)
-
-    with pr_kanan:
-        with card():
-            st.markdown("**Rincian Proyeksi Harian**")
-            st.caption("Estimasi omzet, transaksi, porsi terjual, dan tingkat keramaian per hari")
-            df_tampil_p = df_p.rename(
-                columns={
-                    "tanggal": "Tanggal",
-                    "omzet_bawah": "Omzet Min",
-                    "omzet_prediksi": "Proyeksi Omzet",
-                    "omzet_atas": "Omzet Maks",
-                    "transaksi_prediksi": "Transaksi",
-                    "unit_prediksi": "Porsi Terjual",
-                    "kategori_keramaian": "Keramaian",
-                }
-            )
-            kol_rp = [c for c in ["Omzet Min", "Proyeksi Omzet", "Omzet Maks"] if c in df_tampil_p.columns]
-            st.dataframe(
-                df_tampil_p.style.format(mt.rp, subset=kol_rp),
-                hide_index=True,
-                width="stretch",
-                height=300,
-            )
+    with _ov_card():
+        st.markdown('<div class="ios-card-title">Aktual vs Proyeksi Pendapatan</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="ios-card-sub">Perbandingan 14 hari aktual terakhir (garis solid) dengan proyeksi {len(df_p)} hari ke depan ({rentang_pred_label})</div>',
+            unsafe_allow_html=True,
+        )
+        st.plotly_chart(_chart_prediksi_ios(mt.harian(df_all), df_p, tampil_interval), width="stretch", config=PLOT_CONFIG)
 
     if pakai_menu:
-        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
         daftar_tgl = [r["tanggal"] for r in hasil["data"]]
-        with card():
+        with _ov_card():
             m_top1, m_top2 = st.columns([1.4, 1.4], vertical_alignment="bottom")
             with m_top1:
-                st.markdown("**Rekomendasi Par Stok Harian per Menu**")
-                st.caption("Pilih tanggal dan cari menu untuk melihat kebutuhan persiapan stok")
+                st.markdown('<div class="ios-card-title">Rekomendasi Par Stok Harian per Menu</div>', unsafe_allow_html=True)
+                st.markdown('<div class="ios-card-sub">Estimasi porsi keluar dan target persiapan stok per tanggal</div>', unsafe_allow_html=True)
             with m_top2:
                 f_col1, f_col2 = st.columns(2)
                 tgl_pilih = f_col1.selectbox("Pilih tanggal", daftar_tgl, key="ov_tgl_menu")
@@ -877,6 +1481,83 @@ def halaman_overview():
                     )
                     df_menu = df_menu[df_menu[kol_nama].astype(str).str.contains(cari_menu, case=False, na=False)]
                 st.dataframe(df_menu, hide_index=True, width="stretch")
+
+    # --------------------------------------------------------------------------
+    # F. BUSINESS INSIGHTS (DINAMIS DARI DATA)
+    # --------------------------------------------------------------------------
+    _ov_sec("Business Insights", "Rekomendasi strategis berdasarkan pola transaksi dan proyeksi berjalan")
+
+    h2, r_hari = mt.hari_rata(df_ov)
+    sel_wk = mt.selisih_akhir_pekan(h2)
+    hari_teramai = str(r_hari.idxmax()) if not r_hari.empty else "-"
+    avg_hari_teramai = float(r_hari.max()) if not r_hari.empty else 0.0
+
+    # Insight 1: Konsentrasi Produk
+    top3_share = float(by_omzet["Kontribusi"].head(3).sum()) if not by_omzet.empty else 0.0
+    menu_utama = str(top_omzet["Nama_Produk"]) if top_omzet is not None else "-"
+    ins1_title = f"{menu_utama} memimpin kontribusi pendapatan"
+    ins1_body = (
+        f"Tiga menu teratas menyumbang {mt.persen(top3_share, 1)} dari total pendapatan 30 hari terakhir, "
+        f"dengan {menu_utama} berkontribusi {mt.persen(top_omzet['Kontribusi'], 1) if top_omzet is not None else '0%'}."
+    )
+    ins1_rec = f"Rekomendasi: Jaga ketersediaan bahan baku utama {menu_utama} dan tawarkan paket bundling dengan menu pendamping."
+
+    # Insight 2: Pola Hari & Kanal Transaksi
+    if sel_wk:
+        arah_wk = "lebih tinggi" if sel_wk["persen"] >= 0 else "lebih rendah"
+        ins2_title = f"Puncak trafik terjadi pada hari {hari_teramai}"
+        ins2_body = (
+            f"Rata-rata pendapatan pada hari {hari_teramai} mencapai {mt.rp(avg_hari_teramai)}. "
+            f"Secara keseluruhan, pendapatan akhir pekan {arah_wk} {mt.persen(abs(sel_wk['persen']), 1)} dibanding hari kerja."
+        )
+    else:
+        ins2_title = f"Aktivitas tertinggi tercatat pada hari {hari_teramai}"
+        ins2_body = f"Rata-rata pendapatan harian terbaik berada di hari {hari_teramai} sebesar {mt.rp(avg_hari_teramai)} per hari."
+    kanal_info = (
+        f"Metode {top_bayar['Metode_Pembayaran']} ({mt.persen(top_bayar['Persen'], 1)}) menjadi pilihan bayar utama."
+        if top_bayar is not None
+        else "Optimalkan kesiapan kasir pada jam sibuk."
+    )
+    ins2_rec = f"Rekomendasi: Sesuaikan jadwal barista di hari {hari_teramai}. {kanal_info}"
+
+    # Insight 3: Kesiapan Proyeksi & Operasional
+    avg_pred_harian = float(df_p["omzet_prediksi"].mean())
+    selisih_proj = ((avg_pred_harian - k["avg_hari"]) / k["avg_hari"] * 100.0) if k["avg_hari"] > 0 else 0.0
+    arah_proj = "naik" if selisih_proj >= 0 else "turun"
+    ins3_title = f"Proyeksi {len(df_p)} hari ke depan {arah_proj} {mt.persen(abs(selisih_proj), 1)}"
+    ins3_body = (
+        f"Estimasi rata-rata pendapatan harian sebesar {mt.rp(avg_pred_harian)} dibanding rata-rata aktual {mt.rp(k['avg_hari'])}, "
+        f"dengan total kebutuhan sekitar {mt.angka(df_p['unit_prediksi'].sum())} porsi."
+    )
+    ins3_rec = (
+        f"Rekomendasi: Antisipasi {hari_ramai} hari ramai pada periode {rentang_pred_label} dengan menyiapkan stok sesuai tabel par harian."
+        if hari_ramai > 0
+        else f"Rekomendasi: Pertahankan efisiensi stok harian pada periode {rentang_pred_label} dengan promo ringan di jam sepi."
+    )
+
+    st.markdown(
+        f'<div class="ios-insight-grid">'
+        f'<div class="ios-insight-card">'
+        f'<div class="ios-insight-head"><span class="ios-insight-ico">{_OV_SVG["award"]}</span><span class="ios-insight-label">Performa Menu</span></div>'
+        f'<div class="ios-insight-title">{html.escape(ins1_title)}</div>'
+        f'<div class="ios-insight-body">{html.escape(ins1_body)}</div>'
+        f'<div class="ios-insight-rec">{html.escape(ins1_rec)}</div>'
+        f'</div>'
+        f'<div class="ios-insight-card">'
+        f'<div class="ios-insight-head"><span class="ios-insight-ico">{_OV_SVG["trend"]}</span><span class="ios-insight-label">Pola Operasional</span></div>'
+        f'<div class="ios-insight-title">{html.escape(ins2_title)}</div>'
+        f'<div class="ios-insight-body">{html.escape(ins2_body)}</div>'
+        f'<div class="ios-insight-rec">{html.escape(ins2_rec)}</div>'
+        f'</div>'
+        f'<div class="ios-insight-card">'
+        f'<div class="ios-insight-head"><span class="ios-insight-ico">{_OV_SVG["spark"]}</span><span class="ios-insight-label">Proyeksi & Stok</span></div>'
+        f'<div class="ios-insight-title">{html.escape(ins3_title)}</div>'
+        f'<div class="ios-insight-body">{html.escape(ins3_body)}</div>'
+        f'<div class="ios-insight-rec">{html.escape(ins3_rec)}</div>'
+        f'</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def halaman_penjualan():
