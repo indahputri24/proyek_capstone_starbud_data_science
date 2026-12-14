@@ -891,7 +891,23 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .pay-sep { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line);
   font-size: .74rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text2); }
 .pay-sep span:last-child { letter-spacing: 0; text-transform: none; font-weight: 500; }
-[class*="st-key-card_"]:has(.pay-list) .ov-mini-grid { margin: 8px 0 0; }
+[class*="st-key-card_"]:has(.pay-list) .ov-mini-grid { margin: 0 0 16px; }
+
+/* ===== v8: kartu Komposisi mengisi tinggi kartu, jarak atas-bawah seimbang ===== */
+[class*="st-key-card_"]:has(.pay-list) > [data-testid="stLayoutWrapper"],
+[class*="st-key-card_"]:has(.pay-list) > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {
+  flex: 1 1 auto !important; display: flex !important; margin: 10px 0 8px !important; }
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .pay-list) { align-items: stretch !important; }
+[class*="st-key-card_"] [data-testid="stColumn"]:has(.pay-list) > [data-testid="stVerticalBlock"], [class*="st-key-card_"] [data-testid="stColumn"]:has(.pay-list) [data-testid="stElementContainer"],
+[class*="st-key-card_"] [data-testid="stColumn"]:has(.pay-list) [data-testid="stMarkdown"], [class*="st-key-card_"] [data-testid="stColumn"]:has(.pay-list) [data-testid="stMarkdown"] > div, [class*="st-key-card_"] [data-testid="stColumn"]:has(.pay-list) [data-testid="stMarkdownContainer"] { display: flex !important; flex-direction: column !important;
+  flex: 1 1 auto !important; height: auto !important; margin: 0 !important; }
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .pay-list) > [data-testid="stColumn"]:not(:has(.pay-list)) > [data-testid="stVerticalBlock"] {
+  height: 100%; justify-content: center !important; }
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .pay-list) > [data-testid="stColumn"]:not(:has(.pay-list)) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {
+  flex: 0 0 auto !important; height: auto !important; }
+.pay-list { flex: 1 1 auto; justify-content: center; gap: 10px; }
+.pay-row { flex: 1 1 0; min-height: 54px; max-height: 84px; padding: 9px 14px; }
+.pay-sep { margin-top: 0; padding-top: 16px; }
 </style>
 """
 
