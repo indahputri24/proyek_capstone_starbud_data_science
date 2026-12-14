@@ -4,9 +4,7 @@ from datetime import date
 
 import pandas as pd
 import streamlit as st
-import time
-from google import genai
-from google.genai.errors import ServerError, ClientError
+from prediksi import ke_tabel, muat_artefak, prediksi_harian
 
 import akses
 import charts as ch
@@ -35,9 +33,9 @@ NAMA_BULAN_PANJANG = [
 JUDUL = "Dashboard Analitik"
 DESKRIPSI = ""
 HALAMAN = [
-    ("Analisis Produk", ":material/local_cafe:"),
-    ("Analisis Penjualan", ":material/monitoring:"),
-    ("Rekomendasi AI", ":material/auto_awesome:"),
+    ("Overview", ":material/dashboard:"),
+    ("Penjualan", ":material/monitoring:"),
+    ("Produk", ":material/local_cafe:"),
     ("Detail Data", ":material/table_rows:"),
     ("Unggah Data", ":material/upload_file:"),
 ]
@@ -70,6 +68,10 @@ def tgl_id(ts) -> str:
 
 ADMIN = akses.pastikan_admin()
 
+@st.cache_resource
+def ambil_artefak_prediksi(artefak_dir: str = "artefak"):
+    return muat_artefak(artefak_dir)
+    
 @st.cache_data(ttl=300, show_spinner="Memuat data...")
 def _muat():
     raw = db.muat_transaksi(db.get_engine())
@@ -187,7 +189,7 @@ def _tampil_hasil(h):
         a, b = st.columns(2)
         if a.button("Lihat dashboard", type="primary", icon=":material/check:", width="stretch", key="b_selesai"):
             st.session_state.pop("hasil_unggah", None)
-            st.session_state["hal"] = "Analisis Penjualan"
+            st.session_state["hal"] = "Penjualan"
             st.rerun()
         if b.button("Unggah file lain", icon=":material/upload_file:", width="stretch", key="b_lagi"):
             st.session_state.pop("hasil_unggah", None)
@@ -400,6 +402,96 @@ def _label_periode(ts, gran):
     if gran == "Mingguan":
         return f"minggu {tgl_id(ts)}"
     return f"{NAMA_BULAN[ts.month]} {ts.year}"
+
+def halaman_overview(artefak_dir: str = "artefak"):
+    section("Ringkasan penjualan dan produk", "", eyebrow="")
+    k = mt.kpi_penjualan(df)
+    p = mt.ringkasan_produk(df)
+    by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
+    top_prod = by_unit.iloc[0] if not by_unit.empty else None
+
+    c = st.columns([1.35, 1, 1, 1.2])
+    with c[0]:
+        kpi_card("Total Pendapatan", mt.rp(k["omzet"]), f"{k['hari']} hari aktif, rata rata {mt.rp(k['avg_hari'])} per hari", "banknote", "caramel", True)
+    with c[1]:
+        kpi_card("Total Transaksi", mt.angka(k["transaksi"]), f"{mt.angka(k['item_per_trx'], 2)} item per transaksi", "receipt", "brown")
+    with c[2]:
+        kpi_card("Produk Terjual", mt.angka(k["unit"]) + " unit", f"{df['Nama_Produk'].nunique()} produk", "bag", "sage")
+    with c[3]:
+        if top_prod is not None:
+            kpi_card("Produk Terlaris", top_prod["Nama_Produk"], f"{mt.angka(top_prod['Unit'])} unit", "trophy", "amber", teks=True)
+        else:
+            kpi_card("Produk Terlaris", "-", "Tidak ada data", "trophy", "amber", teks=True)
+
+    section("", eyebrow="")
+    grid_insight(insight_penjualan())
+
+    section("Prediksi penjualan & operasional", "", eyebrow="")
+    try:
+        meta, models = ambil_artefak_prediksi(artefak_dir)
+    except Exception as e:  # noqa: BLE001
+        st.info(f"Model prediksi belum dimuat ({type(e).__name__}): {e}")
+        return
+
+    default_mulai = (pd.Timestamp(meta["data_terakhir"]) + pd.Timedelta(days=1)).date()
+    with card():
+        c1, c2, c3 = st.columns([1.5, 1.2, 1.8], gap="medium")
+        tgl_mulai = c1.date_input("Tanggal mulai", value=default_mulai, key="ov_tgl_mulai")
+        jml_hari = c2.number_input("Jumlah hari", min_value=1, max_value=90, value=7, step=1, key="ov_jml_hari")
+        ada_menu = models.get("menu") is not None
+        pakai_menu = c3.checkbox("Sertakan par stok menu", value=ada_menu, disabled=not ada_menu, key="ov_pakai_menu")
+
+    hasil = prediksi_harian(
+        mulai=str(tgl_mulai),
+        hari=int(jml_hari),
+        artefak_dir=artefak_dir,
+        sertakan_menu=pakai_menu,
+    )
+    for p_warn in hasil["meta"]["peringatan"]:
+        st.warning(p_warn)
+
+    df_p = ke_tabel(hasil)
+    p1, p2, p3 = st.columns(3)
+    with p1:
+        kpi_card(
+            "Prediksi Omzet",
+            mt.rp(df_p["omzet_prediksi"].sum()),
+            f"Rentang {df_p['tanggal'].iloc[0]} s.d. {df_p['tanggal'].iloc[-1]}",
+            "banknote",
+            "caramel",
+        )
+    with p2:
+        kpi_card(
+            "Prediksi Transaksi",
+            mt.angka(df_p["transaksi_prediksi"].sum()),
+            f"Rata-rata {mt.angka(df_p['transaksi_prediksi'].mean(), 1)} / hari",
+            "receipt",
+            "brown",
+        )
+    with p3:
+        kpi_card(
+            "Prediksi Unit",
+            mt.angka(df_p["unit_prediksi"].sum()) + " unit",
+            f"Hari ramai: {int((df_p['kategori_keramaian'] == 'Ramai').sum())}/{len(df_p)} hari",
+            "bag",
+            "sage",
+        )
+
+    grafik_df = df_p.assign(tanggal_dt=pd.to_datetime(df_p["tanggal"])).set_index("tanggal_dt")
+    with card():
+        st.line_chart(grafik_df[["omzet_bawah", "omzet_prediksi", "omzet_atas"]])
+
+    with card():
+        st.dataframe(df_p, hide_index=True, width="stretch")
+
+    if pakai_menu:
+        daftar_tgl = [r["tanggal"] for r in hasil["data"]]
+        with card():
+            tgl_pilih = st.selectbox("Detail par stok per menu untuk tanggal", daftar_tgl, key="ov_tgl_menu")
+            item_tgl = next(r for r in hasil["data"] if r["tanggal"] == tgl_pilih)
+            df_menu = pd.DataFrame(item_tgl.get("menu", []))
+            if not df_menu.empty:
+                st.dataframe(df_menu, hide_index=True, width="stretch")
 
 def halaman_penjualan():
     k = mt.kpi_penjualan(df)
@@ -654,104 +746,6 @@ def halaman_produk():
             },
         )
 
-def _ringkasan_konteks_ai(data_filter, periode, fokus):
-    k = mt.kpi_penjualan(data_filter)
-    kat = mt.omzet_kategori(data_filter)[["Kategori", "Omzet", "Persen"]].head(5).to_dict("records")
-    menu_top = mt.omzet_menu(data_filter)[["Nama_Produk", "Unit", "Omzet", "Persen"]].head(5).to_dict("records")
-    h2, r_hari = mt.hari_rata(data_filter)
-    sel = mt.selisih_akhir_pekan(h2)
-    hari_ramai = f"{r_hari.idxmax()} (Rp{r_hari.max():,.0f})" if not r_hari.empty else "-"
-    return (
-        f"Periode: {periode}\n"
-        f"Fokus analisis: {fokus}\n"
-        f"KPI: Omzet Rp{k['omzet']:,.0f}, {k['transaksi']} transaksi, {k['unit']} unit, rata-rata Rp{k['avg_hari']:,.0f}/hari.\n"
-        f"Hari omzet tertinggi: {hari_ramai}. Selisih akhir pekan vs hari kerja: {sel}.\n"
-        f"Top Kategori: {kat}\n"
-        f"Top 5 Menu: {menu_top}"
-    )
-
-@st.cache_data(ttl=1800, show_spinner="Menyusun rekomendasi AI...")
-def minta_rekomendasi_ai(konteks_teks: str, fokus: str, pertanyaan_tambahan: str = "") -> str:
-    api_key = db.secret("GEMINI_API_KEY")
-    if not api_key:
-        raise RuntimeError("GEMINI_API_KEY belum dikonfigurasi pada secrets.")
-    client = genai.Client(api_key=api_key)
-    tambahan = f"\nPertanyaan spesifik pengguna: {pertanyaan_tambahan}" if pertanyaan_tambahan.strip() else ""
-    prompt = (
-        f"Kamu adalah konsultan bisnis F&B untuk kedai kopi Starbud. "
-        f"Berdasarkan data terfilter berikut:\n{konteks_teks}{tambahan}\n\n"
-        f"Berikan rekomendasi strategis yang konkret, ringkas, dan dapat langsung dieksekusi terkait {fokus}. "
-        f"Gunakan bahasa Indonesia yang jelas, sertakan angka pendukung dari data di atas, tanpa basa-basi pembuka."
-    )
-
-    daftar_model = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
-    last_err = None
-
-    for nama_model in daftar_model:
-        for jeda in (1.0, 2.5):
-            try:
-                resp = client.models.generate_content(
-                    model=nama_model,
-                    contents=prompt,
-                )
-                if resp.text:
-                    return resp.text
-            except ServerError as e:
-                last_err = e
-                time.sleep(jeda)
-            except ClientError as e:
-                if getattr(e, "code", None) == 404 or "NOT_FOUND" in str(e):
-                    last_err = e
-                    break
-                raise
-
-    if last_err is not None:
-        raise last_err
-    return "Tidak ada respons rekomendasi yang dihasilkan."
-
-def halaman_rekomendasi_ai():
-    with card():
-        c1, c2 = st.columns([1.5, 2.5], gap="medium")
-        fokus = c1.selectbox(
-            "Fokus rekomendasi",
-            [
-                "Strategi omzet & pola waktu",
-                "Optimasi menu & bundling produk",
-                "Evaluasi metode pembayaran & tipe pesanan",
-            ],
-            key="ai_fokus",
-        )
-        tanya = c2.text_input(
-            "Pertanyaan tambahan (opsional)",
-            placeholder="Contoh: Menu apa yang paling cocok dipromosikan di hari sepi?",
-            key="ai_tanya",
-        )
-        col_btn, _ = st.columns([1.4, 2.6])
-        buat = col_btn.button(
-            "Buat Rekomendasi",
-            type="primary",
-            icon=":material/auto_awesome:",
-            key="btn_ai_buat",
-            width="stretch",
-        )
-
-        if buat:
-            try:
-                st.session_state["ai_hasil"] = minta_rekomendasi_ai(
-                    _ringkasan_konteks_ai(df, PERIODE, fokus),
-                    fokus,
-                    tanya,
-                )
-                st.session_state["ai_meta"] = f"{PERIODE} · {fokus}"
-            except Exception as e:  # noqa: BLE001
-                st.error(f"Gagal membuat rekomendasi AI ({type(e).__name__}): {e}")
-
-        if st.session_state.get("ai_hasil"):
-            st.caption(f"Rekomendasi untuk: {st.session_state.get('ai_meta', PERIODE)}")
-            st.markdown(st.session_state["ai_hasil"])
-        else:
-            st.info("Pilih fokus analisis lalu klik **Buat Rekomendasi** untuk menghasilkan saran berdasarkan filter aktif.")
-
 def tabel(data, kolom_cari, opsi_urut, nama_file, key, column_config=None):
     with card():
         c0, c1, c2 = st.columns([2.2, 1.6, 1.2])
@@ -924,8 +918,8 @@ info_filter.caption(f"{mt.angka(len(df))} dari {mt.angka(len(df_all))} baris | {
 with st.container(key=kunci_halaman(HAL)):
     if butuh_data(df, "penjualan"):
         {
-            "Analisis Penjualan": halaman_penjualan,
-            "Analisis Produk": halaman_produk,
-            "Rekomendasi AI": halaman_rekomendasi_ai,
+            "Overview": halaman_overview,
+            "Penjualan": halaman_penjualan,
+            "Produk": halaman_produk,
             "Detail Data": halaman_detail,
         }[HAL]()
