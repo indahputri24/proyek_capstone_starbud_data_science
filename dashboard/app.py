@@ -12,7 +12,19 @@ import cleaning
 import db
 import metrics as mt
 from data_loader import BASE, NAMA_BULAN, siapkan_penjualan
-from theme import apply_theme, chip, header_html, insight, insight_card, kpi_card, langkah, section
+from theme import (
+    apply_theme,
+    chip,
+    crowd_badge,
+    header_html,
+    insight,
+    insight_card,
+    kpi_card,
+    langkah,
+    ov_kpi_card,
+    prediction_banner,
+    section,
+)
 
 _ICON = BASE / "assets" / "icon.svg"
 _LOGO = BASE / "assets" / "logo.svg"
@@ -63,14 +75,18 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
 def tgl_id(ts) -> str:
     return f"{ts.day} {NAMA_BULAN[ts.month]} {ts.year}"
 
+
 ADMIN = akses.pastikan_admin()
+
 
 @st.cache_resource
 def ambil_artefak_prediksi(artefak_dir: str = "artefak_model_starbud"):
     return muat_artefak(artefak_dir)
+
 
 def _path_artefak_prediksi(nama_folder: str = "artefak_model_starbud") -> str:
     lokal = BASE / nama_folder
@@ -81,20 +97,24 @@ def _path_artefak_prediksi(nama_folder: str = "artefak_model_starbud") -> str:
         return str(induk)
     return nama_folder
 
+
 @st.cache_data(ttl=300, show_spinner="Memuat data...")
 def _muat():
     raw = db.muat_transaksi(db.get_engine())
     return raw if raw.empty else siapkan_penjualan(raw)
+
 
 def _logo_uri():
     if not _LOGO.exists():
         return None
     return "data:image/svg+xml;base64," + base64.b64encode(_LOGO.read_bytes()).decode()
 
+
 def render_header(status=None):
     meta = [chip(status, "alert")] if status else []
     with st.container(key="header"):
         st.markdown(header_html(JUDUL, DESKRIPSI, meta, _logo_uri()), unsafe_allow_html=True)
+
 
 def get_data():
     try:
@@ -109,6 +129,7 @@ def get_data():
         for t in db.diagnosa_url(db.secret("SUPABASE_DB_URL")):
             st.warning(t)
         st.stop()
+
 
 def _ringkasan_cleaning(prev):
     lap, kls, mode = prev["lap"], prev["kls"], prev["mode"]
@@ -168,6 +189,7 @@ def _ringkasan_cleaning(prev):
         with st.expander("Pratinjau data bersih (20 baris)"):
             st.dataframe(prev["bersih"].head(20), hide_index=True, width="stretch")
 
+
 def _simpan(prev):
     admin = akses.wajib_admin()
     return db.simpan(
@@ -179,6 +201,7 @@ def _simpan(prev):
         admin["email"],
         prev["cs"],
     )
+
 
 def _tampil_hasil(h):
     st.markdown(langkah(4, LANGKAH), unsafe_allow_html=True)
@@ -212,6 +235,7 @@ def _tampil_hasil(h):
         if st.button("Kembali", icon=":material/arrow_back:", key="b_kembali"):
             st.session_state.pop("hasil_unggah", None)
             st.rerun()
+
 
 def _form_unggah():
     eng = db.get_engine()
@@ -328,6 +352,7 @@ def _form_unggah():
             ss["u_ver"] = ver + 1
         st.rerun()
 
+
 def halaman_unggah():
     with card():
         t1, t2 = st.tabs(["Unggah data", "Riwayat unggahan"])
@@ -336,17 +361,21 @@ def halaman_unggah():
         with t2:
             st.dataframe(db.riwayat_upload(db.get_engine()), hide_index=True, width="stretch")
 
+
 def card():
     global _card_n
     _card_n += 1
     return st.container(key=f"card_{_card_n}")
 
+
 def plot(fig):
     with card():
         st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
 
+
 def rapi(d):
     return d.rename(columns=lambda c: str(c).replace("_", " "))
+
 
 def tbl(data, rupiah=(), **kw):
     d = rapi(data)
@@ -354,10 +383,12 @@ def tbl(data, rupiah=(), **kw):
     with card():
         st.dataframe(obj, hide_index=True, width="stretch", **kw)
 
+
 def pilih_n(label, total, default, maks, key):
     if total <= 3:
         return total
     return st.slider(label, 3, min(maks, total), min(default, total), key=key)
+
 
 def butuh_data(data, nama):
     if data.empty:
@@ -365,11 +396,13 @@ def butuh_data(data, nama):
         return False
     return True
 
+
 def grid_insight(items):
     cols = st.columns(len(items))
     for c, it in zip(cols, items):
         with c:
             insight_card(*it)
+
 
 def insight_penjualan():
     menu, kat = mt.omzet_menu(df), mt.omzet_kategori(df)
@@ -403,6 +436,7 @@ def insight_penjualan():
         items.append(("Jam tersibuk", slot, f"{mt.angka(cnt.sum(axis=1).max())} transaksi", "clock", "amber"))
     return items
 
+
 def _label_periode(ts, gran):
     if gran == "Harian":
         return tgl_id(ts)
@@ -410,9 +444,8 @@ def _label_periode(ts, gran):
         return f"minggu {tgl_id(ts)}"
     return f"{NAMA_BULAN[ts.month]} {ts.year}"
 
-def halaman_overview():
-    apply_overview_css()
 
+def halaman_overview():
     k = mt.kpi_penjualan(df)
     p = mt.ringkasan_produk(df)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
@@ -551,7 +584,10 @@ def halaman_overview():
                         unsafe_allow_html=True,
                     )
 
-            st.markdown("<div style='font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#7A6C61;margin-top:6px'>Proporsi Tipe Pesanan</div>", unsafe_allow_html=True)
+            st.markdown(
+                "<div style='font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#7A6C61;margin-top:6px'>Proporsi Tipe Pesanan</div>",
+                unsafe_allow_html=True,
+            )
             tipe_boxes = []
             for row in tipe.itertuples():
                 tipe_boxes.append(
@@ -729,9 +765,13 @@ def halaman_overview():
             df_menu = pd.DataFrame(item_tgl.get("menu", []))
             if not df_menu.empty:
                 if cari_menu:
-                    kol_nama = next((c for c in df_menu.columns if "nama" in c.lower() or "menu" in c.lower() or "produk" in c.lower()), df_menu.columns[0])
+                    kol_nama = next(
+                        (c for c in df_menu.columns if "nama" in c.lower() or "menu" in c.lower() or "produk" in c.lower()),
+                        df_menu.columns[0],
+                    )
                     df_menu = df_menu[df_menu[kol_nama].astype(str).str.contains(cari_menu, case=False, na=False)]
                 st.dataframe(df_menu, hide_index=True, width="stretch")
+
 
 def halaman_penjualan():
     k = mt.kpi_penjualan(df)
@@ -793,6 +833,7 @@ def halaman_penjualan():
     sel = mt.selisih_akhir_pekan(h2)
     if sel:
         insight(f"Akhir pekan <b>{mt.rp(sel['wk'])}</b> dibanding hari kerja <b>{mt.rp(sel['wd'])}</b> ({mt.persen(sel['persen'])}), puncak <b>{r_hari.idxmax()}</b>.")
+
 
 def halaman_produk():
     katalog = df_all.loc[df_all["Kategori"].isin(f_kat), ["Nama_Produk", "Kategori"]].drop_duplicates()
@@ -986,6 +1027,7 @@ def halaman_produk():
             },
         )
 
+
 def tabel(data, kolom_cari, opsi_urut, nama_file, key, column_config=None):
     with card():
         c0, c1, c2 = st.columns([2.2, 1.6, 1.2])
@@ -1014,6 +1056,7 @@ def tabel(data, kolom_cari, opsi_urut, nama_file, key, column_config=None):
     with card():
         st.dataframe(rapi(tampil), hide_index=True, width="stretch", height=520, row_height=38, column_config=column_config)
 
+
 def halaman_detail():
     kol = [
         "Tanggal", "Waktu", "ID_Transaksi", "Nama_Produk", "Kategori", "Varian", "Jumlah",
@@ -1033,8 +1076,10 @@ def halaman_detail():
         },
     )
 
+
 def ganti_halaman(nama):
     st.session_state["hal"] = nama
+
 
 def render_nav():
     cur = st.session_state.get("hal", NAMA_HAL[0])
@@ -1052,6 +1097,7 @@ def render_nav():
             )
     return cur
 
+
 def kunci_halaman(cur):
     ss = st.session_state
     prev = ss.get("_hal_prev")
@@ -1062,6 +1108,7 @@ def kunci_halaman(cur):
         ss["_par"] = 1 - ss.get("_par", 0)
     ss["_hal_prev"] = cur
     return f"pg_{ss['_arah']}_{'ab'[ss['_par']]}"
+
 
 df_all = get_data()
 ada_data = not df_all.empty
@@ -1079,13 +1126,16 @@ if not ada_data:
 
 FILTER_KEYS = ["f_rentang", "f_tahun", "f_bulan", "f_kat", "f_prod", "f_bayar", "f_tipe"]
 
+
 def reset_filter():
     for k in FILTER_KEYS:
         st.session_state.pop(k, None)
 
+
 def _bersihkan(key, opsi):
     if key in st.session_state:
         st.session_state[key] = [v for v in st.session_state[key] if v in opsi]
+
 
 tmin = df_all["Tanggal"].min().date()
 tmax = df_all["Tanggal"].max().date()
