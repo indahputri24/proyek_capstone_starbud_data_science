@@ -419,6 +419,7 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 600; color: var(--coffe
 .hasil-t { font-size: 1.25rem; font-weight: 700; color: var(--coffee); line-height: 1.3; }
 .hasil-d { font-size: .9rem; font-weight: 400; color: #6E5F52; margin-top: 5px; line-height: 1.5; }
 
+
 @media (max-width: 1100px) {
   [data-testid="stMainBlockContainer"], .block-container { padding: 2.2rem 1.2rem 3rem; }
   .sb-title { font-size: 1.85rem; }
@@ -445,7 +446,67 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 600; color: var(--coffe
 }
 </style>
 """
+OV_CSS = """
+<style>
+.ov-kpi {
+  position: relative; background: var(--white); border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 20px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: var(--shadow); transition: transform .2s var(--ease), box-shadow .2s;
+}
+.ov-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
+.ov-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 16px 0 0 16px; background: var(--accent); }
+.ov-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ov-kpi-title { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #7A6C61; }
+.ov-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 999px; background: #EFE6DA; color: #5C3A21; font-size: 10px; font-weight: 800; cursor: help; }
+.ov-tip-box {
+  visibility: hidden; opacity: 0; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px);
+  width: 225px; background: #3B2313; color: #FAF7F2; font-size: .74rem; font-weight: 400; line-height: 1.45;
+  padding: 9px 11px; border-radius: 10px; box-shadow: 0 10px 25px rgba(59,35,19,.28); z-index: 99; pointer-events: none;
+  text-transform: none; letter-spacing: normal; transition: all .16s ease;
+}
+.ov-tip:hover .ov-tip-box { visibility: visible; opacity: 1; transform: translateX(-50%) translateY(0); }
+.ov-pill { padding: 2px 8px; border-radius: 6px; font-size: .66rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ov-pill-sales { background: #F3ECE2; color: #5C3A21; }
+.ov-pill-prod { background: #F7EDE2; color: #B98255; }
+.ov-pill-mix { background: #FAF7F2; color: #7A6C61; border: 1px solid #EAE2D6; }
+.ov-kpi-val { font-size: 1.55rem; font-weight: 800; color: #3B2313; line-height: 1.2; margin: 10px 0 4px; overflow-wrap: anywhere; }
+.ov-kpi-val.sm { font-size: 1.15rem; }
+.ov-kpi-sub { font-size: .8rem; font-weight: 600; color: #7A6C61; }
+.ov-kpi-foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid #EFE6DA; display: flex; justify-content: space-between; font-size: .76rem; color: #7A6C61; }
+.ov-kpi-foot b { color: #3B2313; font-weight: 700; }
 
+.ov-mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.ov-mini-box { background: #FAF7F2; border: 1px solid #EAE2D6; border-radius: 12px; padding: 10px 12px; }
+.ov-mini-top { display: flex; justify-content: space-between; align-items: center; font-size: .76rem; font-weight: 700; color: #3B2313; }
+.ov-mini-pct { color: #C88A55; font-weight: 800; }
+.ov-mini-val { font-size: .82rem; font-weight: 700; color: #5C3A21; margin-top: 4px; }
+.ov-mini-sub { font-size: .71rem; color: #7A6C61; margin-top: 2px; }
+
+.ov-card-foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid #EFE6DA; display: flex; justify-content: space-between; font-size: .75rem; color: #7A6C61; }
+</style>
+"""
+
+
+def apply_overview_css():
+    st.markdown(OV_CSS, unsafe_allow_html=True)
+
+
+def ov_kpi_card(judul: str, nilai: str, sub_html: str, foot_kiri: str, foot_kanan: str,
+                sisi: str = "sales", tip: str = "", kecil: bool = False):
+    accent = {"sales": "#5C3A21", "prod": "#C88A55", "mix": "#899487"}.get(sisi, "#5C3A21")
+    pill_cls = {"sales": "ov-pill-sales", "prod": "ov-pill-prod", "mix": "ov-pill-mix"}.get(sisi, "ov-pill-sales")
+    pill_txt = {"sales": "Penjualan", "prod": "Produk", "mix": "Penjualan & Produk"}.get(sisi, "Penjualan")
+    tip_html = f'<span class="ov-tip">i<span class="ov-tip-box">{html.escape(tip)}</span></span>' if tip else ""
+    st.markdown(
+        f'<div class="ov-kpi" style="--accent:{accent}">'
+        f'<div><div class="ov-kpi-head"><span class="ov-kpi-title">{html.escape(judul)}{tip_html}</span>'
+        f'<span class="ov-pill {pill_cls}">{pill_txt}</span></div>'
+        f'<div class="ov-kpi-val{" sm" if kecil else ""}">{nilai}</div>'
+        f'<div class="ov-kpi-sub">{sub_html}</div></div>'
+        f'<div class="ov-kpi-foot"><span>{html.escape(foot_kiri)}</span><b>{html.escape(foot_kanan)}</b></div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
 def apply_theme():
     st.markdown(CSS, unsafe_allow_html=True)
