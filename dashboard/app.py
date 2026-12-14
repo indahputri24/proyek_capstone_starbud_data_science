@@ -21,11 +21,13 @@ from theme import (
     header_html,
     insight,
     insight_card,
+    kartu_rincian,
     kpi_card,
     langkah,
     ov_kpi_card,
     section,
     style_fig,
+    tabel_hidup,
 )
 
 _ICON = BASE / "assets" / "icon.svg"
@@ -478,9 +480,15 @@ def rapi(d):
 
 def tbl(data, rupiah=(), **kw):
     d = rapi(data)
-    obj = d.style.format(precision=2).format(mt.rp, subset=list(rupiah)) if rupiah else d
+    cfg = kw.get("column_config") or {}
     with card():
-        st.dataframe(obj, hide_index=True, width="stretch", **kw)
+        tabel_hidup(
+            d,
+            rupiah=[c for c in rupiah if c in d.columns],
+            bar=[c for c in cfg if c in d.columns],
+            pil=[c for c in ["Kategori"] if c in d.columns],
+            tinggi=kw.get("height", 460),
+        )
 
 
 def pilih_n(label, total, default, maks, key):
@@ -787,16 +795,14 @@ def halaman_overview():
                     "Persen": "Porsi (%)",
                 }
             )
-            st.dataframe(
-                top5.round(1).style.format(precision=1).format(mt.rp, subset=["Omzet"]),
-                hide_index=True,
-                width="stretch",
-                height=225,
-                column_config={
-                    "Porsi (%)": st.column_config.ProgressColumn(
-                        "Porsi (%)", format="%.1f%%", min_value=0, max_value=100
-                    )
-                },
+            top5.insert(0, "No", range(1, len(top5) + 1))
+            tabel_hidup(
+                top5,
+                rupiah=[c for c in ["Omzet"] if c in top5.columns],
+                bar=[c for c in ["Porsi (%)"] if c in top5.columns],
+                pil=[c for c in ["Kategori"] if c in top5.columns],
+                peringkat="No",
+                desimal=1,
             )
 
     # D. Model Prediksi Penjualan & Operasional
@@ -929,11 +935,12 @@ def halaman_overview():
                 df_tampil_p = df_tampil_p.rename(columns={"peluang_ramai": "Peluang Ramai"})
                 kol_tampil_p = [c if c != "Pelauang Ramai" else "Peluang Ramai" for c in kol_tampil_p]
             kol_rp = [c for c in ["Omzet Min", "Proyeksi Omzet", "Omzet Maks"] if c in df_tampil_p.columns]
-            st.dataframe(
-                df_tampil_p[kol_tampil_p].style.format(mt.rp, subset=kol_rp),
-                hide_index=True,
-                width="stretch",
-                height=300,
+            tabel_hidup(
+                df_tampil_p[kol_tampil_p],
+                rupiah=kol_rp,
+                pil=[c for c in ["Tipe Hari", "Keramaian"] if c in kol_tampil_p],
+                tinggi=300,
+                desimal=1,
             )
 
     if pakai_menu:
@@ -965,7 +972,7 @@ def halaman_overview():
                         df_menu.columns[0],
                     )
                     df_menu = df_menu[df_menu[kol_nama].astype(str).str.contains(cari_menu, case=False, na=False)]
-                st.dataframe(df_menu, hide_index=True, width="stretch")
+                tabel_hidup(df_menu, tinggi=380, desimal=1)
 
 
 def halaman_penjualan():
@@ -1209,18 +1216,13 @@ def halaman_produk():
         width="stretch",
     )
     with card():
-        st.dataframe(
-            t.round(2).style.format(precision=2).format(mt.rp, subset=["Total Omzet"]),
-            hide_index=True,
-            width="stretch",
-            height=min(560, 44 + 38 * len(t)),
-            row_height=38,
-            column_config={
-                "Jumlah Terjual": st.column_config.NumberColumn(format="%d"),
-                "Kontribusi Omzet (%)": st.column_config.ProgressColumn(
-                    format="%.2f%%", min_value=0, max_value=float(max(p["Kontribusi"].max(), 1))
-                ),
-            },
+        tabel_hidup(
+            t.round(2),
+            rupiah=["Total Omzet"],
+            bar=["Kontribusi Omzet (%)"],
+            pil=["Kategori"],
+            peringkat="Peringkat",
+            tinggi=560,
         )
 
 
@@ -1293,7 +1295,8 @@ def halaman_detail():
     .st-key-detail_data [data-testid="stDataFrame"] {border-radius:14px; overflow:hidden;}
     .detail-title {font-size:1.4rem;font-weight:750;color:var(--text,#2A1B14);margin-bottom:4px;}
     .detail-filters {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
-    .detail-filter {border-radius:20px;padding:5px 11px;background:#F3EDE3;color:#2A1B14;font-size:.8rem;}
+    .detail-filter {border-radius:20px;padding:5px 12px;background:#3B2416;color:#FFF8EE;font-size:.8rem;font-weight:600;box-shadow:0 2px 6px rgba(59,36,22,.25);}
+    .detail-filter:first-child {background:#F6D9A8;color:#2A1B14;}
     </style>
     """, unsafe_allow_html=True)
     with st.container(key="detail_data"):
@@ -1371,8 +1374,8 @@ def halaman_detail():
                 "ID_Transaksi": st.column_config.TextColumn("ID Transaksi"),
                 "Nama_Produk": st.column_config.TextColumn("Menu", width="medium"),
                 "Jumlah": st.column_config.NumberColumn("Porsi", format="%d"),
-                "Harga_Satuan_Rp": st.column_config.NumberColumn("Harga Satuan", format="Rp %.0f"),
-                "Subtotal_Rp": st.column_config.NumberColumn("Subtotal", format="Rp %.0f"),
+                "Harga_Satuan_Rp": st.column_config.TextColumn("Harga Satuan"),
+                "Subtotal_Rp": st.column_config.TextColumn("Subtotal"),
                 "Is_Promo": st.column_config.TextColumn("Promo"),
                 "Metode_Pembayaran": st.column_config.TextColumn("Pembayaran"),
                 "Tipe_Pesanan": st.column_config.TextColumn("Tipe Pesanan"),
@@ -1383,6 +1386,18 @@ def halaman_detail():
             # Kunci berubah ketika hasil/halaman berubah: pilihan lama tidak menunjuk baris baru.
             import hashlib
             token = hashlib.sha256(repr((signature, halaman, tuple(bagian.astype(str).itertuples(index=False, name=None)))).encode()).hexdigest()[:16]
+            for kol_rp in ["Harga_Satuan_Rp", "Subtotal_Rp"]:
+                if kol_rp in tampilan.columns:
+                    tampilan[kol_rp] = tampilan[kol_rp].map(mt.rp)
+            def _zebra(baris_df):
+                gelap = int(baris_df.name) % 2 == 1
+                return ["background-color: #FBF3E8" if gelap else "background-color: #FFFFFF"] * len(baris_df)
+            tampilan = tampilan.reset_index(drop=True)
+            gaya = tampilan.style.apply(_zebra, axis=1)
+            for kol_kuat, warna in [("Subtotal_Rp", "#A85A1F"), ("Nama_Produk", "#2A1B14")]:
+                if kol_kuat in tampilan.columns:
+                    gaya = gaya.set_properties(subset=[kol_kuat], **{"color": warna, "font-weight": "700"})
+            tampilan = gaya
             event = st.dataframe(tampilan, hide_index=True, width="stretch", height=min(560, 50 + 42 * len(bagian)), row_height=42, column_config=konfigurasi, on_select="rerun", selection_mode="single-row", key=f"detail_rows_{token}")
             if event.selection.rows:
                 baris = bagian.iloc[event.selection.rows[0]]
@@ -1393,8 +1408,7 @@ def halaman_detail():
                     r1.metric("Porsi", mt.angka(baris["Jumlah"]))
                     r2.metric("Harga satuan", mt.rp(baris["Harga_Satuan_Rp"]))
                     r3.metric("Subtotal baris", mt.rp(baris["Subtotal_Rp"]))
-                    rincian = pd.DataFrame({"Informasi": [c.replace("_", " ") for c in kol], "Nilai": [tgl_id(pd.Timestamp(baris[c])) if c == "Tanggal" else str(baris[c]) for c in kol]})
-                    st.dataframe(rincian, hide_index=True, width="stretch")
+                    kartu_rincian([(c.replace("_", " "), tgl_id(pd.Timestamp(baris[c])) if c == "Tanggal" else str(baris[c])) for c in kol])
 
 
 def ganti_halaman(nama):
