@@ -604,7 +604,6 @@ def halaman_overview():
     st.markdown(
         f'<div class="ios-banner">'
         f'<div>'
-        f'<span class="ios-eyebrow">Starbud Coffee · Overview</span>'
         f'<div class="ios-banner-title">Kondisi 30 hari terakhir</div>'
         f'</div>'
         f'<span class="ios-pill">{tgl_id(tgl_min_30)} – {tgl_id(tgl_max)}</span>'
@@ -1296,22 +1295,23 @@ def halaman_detail():
     """, unsafe_allow_html=True)
     with st.container(key="detail_data"):
         st.markdown('<div class="detail-title">Detail Data</div>', unsafe_allow_html=True)
-        with st.container(border=True, key="kotak_dd_filter"):
-            a, b = st.columns([3, 1], vertical_alignment="bottom")
+        with st.container(key="dd_bar"):
+            a, b, c = st.columns([3.2, 1, 1], vertical_alignment="bottom", gap="small")
             cari = a.text_input("Cari transaksi atau menu", placeholder="ID transaksi, menu, kategori, pembayaran…", key="dd_cari")
-            b.button("Reset filter", icon=":material/restart_alt:", on_click=_reset_detail, width="stretch", key="dd_reset")
-            with st.expander("Filter tanggal & transaksi", expanded=True, icon=":material/tune:"):
-                c1, c2, c3 = st.columns([1.5, 1, 1])
-                rentang = c1.date_input("Tanggal transaksi", value=(awal, akhir), min_value=awal, max_value=akhir, format="DD/MM/YYYY", key="dd_tanggal")
-                kategori = c2.multiselect("Kategori", sorted(sumber["Kategori"].dropna().unique()), placeholder="Semua kategori", key="dd_kategori")
+            with b.popover("Filter analisis", icon=":material/tune:", width="stretch"):
+                st.markdown('<div class="ios-box-head">Filter analisis</div>', unsafe_allow_html=True)
+                rentang = st.date_input("Tanggal transaksi", value=(awal, akhir), min_value=awal, max_value=akhir, format="DD/MM/YYYY", key="dd_tanggal")
+                c1, c2 = st.columns(2)
+                kategori = c1.multiselect("Kategori", sorted(sumber["Kategori"].dropna().unique()), placeholder="Semua kategori", key="dd_kategori")
                 opsi_produk = sorted(sumber.loc[sumber["Kategori"].isin(kategori) if kategori else pd.Series(True, index=sumber.index), "Nama_Produk"].dropna().unique())
                 if "dd_produk" in st.session_state:
                     st.session_state["dd_produk"] = [p for p in st.session_state["dd_produk"] if p in opsi_produk]
-                produk = c3.multiselect("Menu", opsi_produk, placeholder="Semua menu", key="dd_produk")
-                c4, c5, c6 = st.columns(3)
-                bayar = c4.multiselect("Pembayaran", sorted(sumber["Metode_Pembayaran"].dropna().unique()), placeholder="Semua pembayaran", key="dd_bayar")
-                tipe = c5.multiselect("Tipe pesanan", sorted(sumber["Tipe_Pesanan"].dropna().unique()), placeholder="Semua tipe", key="dd_tipe")
-                promo = c6.selectbox("Status promo", ["Semua", "Promo", "Nonpromo"], disabled="Is_Promo" not in sumber.columns, key="dd_promo")
+                produk = c2.multiselect("Menu", opsi_produk, placeholder="Semua menu", key="dd_produk")
+                c3, c4 = st.columns(2)
+                bayar = c3.multiselect("Pembayaran", sorted(sumber["Metode_Pembayaran"].dropna().unique()), placeholder="Semua pembayaran", key="dd_bayar")
+                tipe = c4.multiselect("Tipe pesanan", sorted(sumber["Tipe_Pesanan"].dropna().unique()), placeholder="Semua tipe", key="dd_tipe")
+                promo = st.selectbox("Status promo", ["Semua", "Promo", "Nonpromo"], disabled="Is_Promo" not in sumber.columns, key="dd_promo")
+            c.button("Reset filter", icon=":material/restart_alt:", on_click=_reset_detail, width="stretch", key="dd_reset")
         if len(rentang) != 2:
             st.info("Pilih tanggal akhir untuk menampilkan hasil.")
             return
@@ -1333,7 +1333,7 @@ def halaman_detail():
         s4.metric("Porsi hasil filter", mt.angka(hasil["Jumlah"].sum()))
         kol = [c for c in ["Tanggal", "Waktu", "ID_Transaksi", "Nama_Produk", "Kategori", "Varian", "Jumlah", "Harga_Satuan_Rp", "Subtotal_Rp", "Is_Promo", "Metode_Pembayaran", "Tipe_Pesanan", "Hari", "Slot_Waktu"] if c in sumber.columns]
         with st.container(border=True, key="kotak_dd_tabel"):
-            c1, c2, c3 = st.columns([1.5, 1, 1], vertical_alignment="bottom")
+            c1, c2, c3 = st.columns([1.6, 1, 1], vertical_alignment="bottom")
             urutan = {"Terbaru": ("Tanggal", False), "Terlama": ("Tanggal", True), "Subtotal terbesar": ("Subtotal_Rp", False), "Porsi terbanyak": ("Jumlah", False), "Menu A–Z": ("Nama_Produk", True)}
             mode = c1.selectbox("Urutkan hasil", list(urutan), key="dd_urut")
             ukuran = c2.selectbox("Baris per halaman", [10, 25, 50, 100], index=1, key="dd_ukuran")
@@ -1344,7 +1344,6 @@ def halaman_detail():
             hasil = hasil.sort_values(sort_cols, ascending=naik, kind="stable").reset_index(drop=True)
             ekspor = hasil[kol].copy()
             ekspor["Tanggal"] = pd.to_datetime(ekspor["Tanggal"]).dt.strftime("%Y-%m-%d")
-            c3.download_button("Unduh hasil CSV", ekspor.to_csv(index=False).encode("utf-8-sig"), file_name="penjualan_starbud.csv", mime="text/csv", disabled=hasil.empty, icon=":material/download:", width="stretch", key="dd_unduh")
             ringkas = [c for c in ["Tanggal", "ID_Transaksi", "Nama_Produk", "Jumlah", "Subtotal_Rp", "Metode_Pembayaran", "Tipe_Pesanan"] if c in kol]
             kolom = st.multiselect("Kolom tabel", kol, default=ringkas, format_func=lambda c: {"Nama_Produk": "Menu", "Subtotal_Rp": "Subtotal", "Jumlah": "Porsi", "ID_Transaksi": "ID Transaksi"}.get(c, c.replace("_", " ")), key="dd_kolom")
             if hasil.empty:
@@ -1359,11 +1358,16 @@ def halaman_detail():
                 st.session_state["dd_signature"] = signature
             jumlah_hal = max(1, math.ceil(len(hasil) / ukuran))
             st.session_state["dd_halaman"] = min(st.session_state.get("dd_halaman", 1), jumlah_hal)
-            halaman = st.number_input("Halaman", min_value=1, max_value=jumlah_hal, step=1, key="dd_halaman")
+            halaman = c3.number_input("Halaman", min_value=1, max_value=jumlah_hal, step=1, key="dd_halaman")
             start = (halaman - 1) * ukuran
             bagian = hasil.iloc[start:start + ukuran]
-            st.caption(f"Baris {start + 1}–{start + len(bagian)} dari {mt.angka(len(hasil))} · Halaman {halaman}/{jumlah_hal}")
-            st.caption("Pilih satu baris untuk membuka rincian. CSV memuat semua hasil filter, bukan hanya halaman ini.")
+            u1, u2 = st.container(key="dd_aksi").columns([3.2, 1], vertical_alignment="center")
+            u1.markdown(
+                f'<div class="dd-info"><i>i</i><span><b>Baris {start + 1}–{start + len(bagian)}</b> dari {mt.angka(len(hasil))} · Halaman {halaman}/{jumlah_hal}. '
+                f'Klik satu baris untuk rinciannya. CSV berisi semua <b>{mt.angka(len(hasil))} baris</b> hasil filter.</span></div>',
+                unsafe_allow_html=True,
+            )
+            u2.download_button("Unduh CSV", ekspor.to_csv(index=False).encode("utf-8-sig"), file_name="penjualan_starbud.csv", mime="text/csv", icon=":material/download:", width="stretch", key="dd_unduh")
             konfigurasi = {
                 "Tanggal": st.column_config.DatetimeColumn("Tanggal", format="DD MMM YYYY"),
                 "ID_Transaksi": st.column_config.TextColumn("ID Transaksi"),
@@ -1386,7 +1390,7 @@ def halaman_detail():
                     tampilan[kol_rp] = tampilan[kol_rp].map(mt.rp)
             def _zebra(baris_df):
                 gelap = int(baris_df.name) % 2 == 1
-                return ["background-color: #FBF3E8" if gelap else "background-color: #FFFFFF"] * len(baris_df)
+                return ["background-color: #FCF8F2" if gelap else "background-color: #FFFFFF"] * len(baris_df)
             tampilan = tampilan.reset_index(drop=True)
             gaya = tampilan.style.apply(_zebra, axis=1)
             for kol_kuat, warna in [("Subtotal_Rp", "#A85A1F"), ("Nama_Produk", "#2A1B14")]:
@@ -1399,12 +1403,23 @@ def halaman_detail():
                 with st.container(border=True, key="kotak_dd_rincian"):
                     st.markdown("#### Rincian baris terpilih")
                     st.write(f"**{baris['Nama_Produk']}** · ID {baris['ID_Transaksi']}")
-                    r1, r2, r3 = st.columns(3)
-                    r1.metric("Porsi", mt.angka(baris["Jumlah"]))
-                    r2.metric("Harga satuan", mt.rp(baris["Harga_Satuan_Rp"]))
-                    r3.metric("Subtotal baris", mt.rp(baris["Subtotal_Rp"]))
-                    kartu_rincian([(c.replace("_", " "), tgl_id(pd.Timestamp(baris[c])) if c == "Tanggal" else str(baris[c])) for c in kol])
+                    nama_kol = {"Nama_Produk": "Menu", "ID_Transaksi": "ID Transaksi", "Jumlah": "Porsi", "Harga_Satuan_Rp": "Harga Satuan", "Subtotal_Rp": "Subtotal", "Is_Promo": "Promo", "Metode_Pembayaran": "Pembayaran", "Tipe_Pesanan": "Tipe Pesanan", "Slot_Waktu": "Slot Waktu"}
 
+                    def _isi(c):
+                        v = baris[c]
+                        if pd.isna(v) or str(v).strip() in ("", "nan", "NaT", "None"):
+                            return "Tidak ada"
+                        if c == "Tanggal":
+                            return tgl_id(pd.Timestamp(v))
+                        if c in ("Harga_Satuan_Rp", "Subtotal_Rp"):
+                            return mt.rp(v)
+                        if c == "Jumlah":
+                            return mt.angka(v)
+                        if c == "Is_Promo":
+                            return "Promo" if str(v).lower() in ("true", "1", "1.0", "ya", "yes") else "Nonpromo"
+                        return str(v)
+
+                    kartu_rincian([(nama_kol.get(c, c.replace("_", " ")), _isi(c)) for c in kol], sorot=("Subtotal", "Porsi", "Harga Satuan"))
 
 def ganti_halaman(nama):
     st.session_state["hal"] = nama
@@ -1423,6 +1438,7 @@ def render_nav():
                 icon=ikon,
                 on_click=ganti_halaman,
                 args=(nama,),
+                width="stretch",
             )
     return cur
 
