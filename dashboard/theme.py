@@ -334,18 +334,26 @@ footer { visibility: hidden; }
 }
 
 [data-baseweb="tag"], [data-tag] {
-  background: #F5ECE0 !important;
-  border: 1px solid #E2D1BC !important;
-  border-radius: 7px !important;
+  background: var(--espresso) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding-left: 10px !important;
+  box-shadow: 0 2px 6px rgba(59,36,22,.28);
+  transition: background .18s, transform .18s var(--ease);
 }
 [data-baseweb="tag"]:hover, [data-tag]:hover {
-  background: #EFE1CF !important;
+  background: #A85A1F !important;
+  transform: translateY(-1px);
 }
 [data-baseweb="tag"], [data-baseweb="tag"] span, [data-tag], [data-tag] span, [data-tag] button {
-  color: var(--coffee) !important;
-  font-weight: 500 !important;
-  font-size: .84rem !important;
+  color: #FFF8EE !important;
+  font-weight: 600 !important;
+  font-size: .82rem !important;
 }
+[data-baseweb="select"] [data-baseweb="tag"] svg, [data-baseweb="tag"] [role="presentation"] svg {
+  color: #F1C99B !important; fill: #F1C99B !important;
+}
+[data-baseweb="tag"] [role="presentation"]:hover svg { color: #FFFFFF !important; fill: #FFFFFF !important; }
 
 [data-baseweb="popover"],
 [data-baseweb="popover"] > div,
@@ -365,10 +373,15 @@ footer { visibility: hidden; }
   transition: background .15s ease;
 }
 [data-baseweb="menu"] li:hover,
-[role="option"]:hover,
-[role="option"][aria-selected="true"] {
+[role="option"]:hover {
   background: #F4E9DA !important;
   color: var(--coffee) !important;
+}
+[role="option"][aria-selected="true"] {
+  background: #F3D9BC !important;
+  color: var(--coffee) !important;
+  font-weight: 700 !important;
+  box-shadow: inset 4px 0 0 var(--caramel);
 }
 [data-baseweb="calendar"],
 [data-baseweb="calendar"] * {
@@ -462,6 +475,125 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 600; color: var(--coffe
 .chart-fact { font-size: .84rem; font-weight: 500; color: var(--text2); margin-top: 2px; line-height: 1.45; }
 .chart-fact b { color: var(--coffee); font-weight: 800; }
 
+
+/* ===== Blok iOS: banner, judul kotak, pil ===== */
+.ios-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 18px 22px; border-radius: 20px; margin: 4px 0 16px; color: #FFF8EE;
+  background: linear-gradient(120deg, #2A1B14 0%, #4A2D1C 55%, #8A5327 130%);
+  box-shadow: 0 14px 30px rgba(42,27,20,.28); }
+.ios-eyebrow { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: #F1C99B; }
+.ios-banner-title { font-size: 1.4rem; font-weight: 800; color: #FFFFFF; line-height: 1.25; margin-top: 3px; }
+.ios-pill { display: inline-flex; align-items: center; padding: 7px 14px; border-radius: 999px; font-size: .84rem; font-weight: 700;
+  color: #2A1B14; background: #F6D9A8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ios-box-head { font-size: 1.04rem; font-weight: 800; color: var(--coffee); line-height: 1.3; }
+.ios-box-sub { font-size: .82rem; font-weight: 500; color: var(--text2); line-height: 1.4; margin-top: -6px; }
+.ios-peak-pill { margin-left: auto; width: fit-content; text-align: right; padding: 8px 13px; border-radius: 12px; font-size: .78rem; line-height: 1.6;
+  color: var(--text2); background: var(--ivory); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.ios-peak-pill b { color: var(--coffee); font-weight: 800; }
+.ios-peak-pill b.caramel, .caramel { color: #A85A1F; }
+.ios-mini-lbl { font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text2); text-align: center; }
+.ov-kpi-bar { height: 6px; border-radius: 999px; background: #EFE6DA; overflow: hidden; margin-top: 12px; }
+.ov-kpi-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); animation: tbGrow .7s var(--ease) backwards; transform-origin: left; }
+.ov-kpi-bar + .ov-kpi-foot { margin-top: 9px; border-top: 0; padding-top: 0; }
+
+/* ===== Filter: kolom isian jelas terpisah dari latar ===== */
+[data-testid="stExpander"] details { background: var(--white); }
+[data-testid="stExpander"] summary svg, [data-testid="stExpander"] summary [data-testid="stIconMaterial"] { color: var(--caramel) !important; }
+[data-testid="stExpander"] [data-baseweb="select"] > div,
+[data-testid="stExpander"] [data-baseweb="input"] > div,
+[data-testid="stExpander"] [data-testid="stDateInput"] [data-baseweb="input"] {
+  background: #FBF7F1 !important; border: 1.5px solid #D9C8B2 !important; border-radius: 12px !important; min-height: 44px;
+}
+[data-testid="stExpander"] [data-baseweb="select"] > div:focus-within,
+[data-testid="stExpander"] [data-baseweb="input"] > div:focus-within {
+  background: #FFFFFF !important; border-color: var(--caramel) !important; box-shadow: 0 0 0 4px rgba(194,112,46,.18) !important;
+}
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label { color: var(--coffee) !important; font-weight: 700 !important; }
+
+/* Kolom isian Streamlit versi baru (react-aria) dan lama (baseweb): putih, garis tegas, cincin fokus karamel */
+.react-aria-ComboBox > [role="group"],
+[data-testid="stDateInputField"],
+[data-testid="stTextInputRootElement"],
+[data-testid="stNumberInputContainer"] {
+  background: #FFFFFF !important; border: 1.5px solid #D9C8B2 !important; border-radius: 12px !important;
+  min-height: 44px; transition: border-color .2s, box-shadow .2s;
+}
+.react-aria-ComboBox > [role="group"]:hover, [data-testid="stDateInputField"]:hover,
+[data-testid="stTextInputRootElement"]:hover, [data-testid="stNumberInputContainer"]:hover { border-color: #B99673 !important; }
+.react-aria-ComboBox > [role="group"]:focus-within, [data-testid="stDateInputField"]:focus-within,
+[data-testid="stTextInputRootElement"]:focus-within, [data-testid="stNumberInputContainer"]:focus-within {
+  border-color: var(--caramel) !important; box-shadow: 0 0 0 4px rgba(194,112,46,.18) !important;
+}
+.react-aria-ComboBox input, [data-testid="stTextInputRootElement"] input, [data-testid="stNumberInputContainer"] input,
+[data-testid="stTextInputRootElement"] [data-baseweb="base-input"], [data-testid="stNumberInputContainer"] [data-baseweb="base-input"],
+[data-testid="stTextInputRootElement"] [data-baseweb="input"] > div {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--coffee) !important; font-weight: 600 !important;
+}
+.react-aria-ComboBox input::placeholder, [data-testid="stTextInputRootElement"] input::placeholder { color: #9A8A7B !important; opacity: 1 !important; font-weight: 500 !important; }
+.react-aria-ComboBox button svg, [data-testid="stDateInputField"] svg { color: #7A5640 !important; }
+[data-tag] button svg { color: #F1C99B !important; fill: #F1C99B !important; }
+[data-tag] button:hover svg { color: #FFFFFF !important; fill: #FFFFFF !important; }
+[data-testid="stSelectboxVirtualDropdown"] { border-radius: 14px !important; overflow: hidden; box-shadow: 0 18px 40px rgba(53,39,31,.22) !important; border: 1px solid #DFD2C2 !important; }
+[data-testid="stSelectboxVirtualDropdown"] [role="listbox"] { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+[role="option"][data-focused="true"] { background: #F4E9DA !important; }
+[role="option"][data-selected="true"] { background: #F3D9BC !important; font-weight: 700 !important; box-shadow: inset 4px 0 0 var(--caramel); }
+
+/* ===== Tabel hidup (HTML) ===== */
+.tb-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: auto; background: var(--white);
+  box-shadow: 0 1px 2px rgba(53,39,31,.04); scrollbar-width: thin; scrollbar-color: #D6C5B0 transparent; }
+.tb { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .88rem; color: var(--espresso); }
+.tb thead th { position: sticky; top: 0; z-index: 2; background: #EFE3D3; color: var(--coffee); text-align: left;
+  font-size: .71rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap;
+  padding: 11px 14px; border-bottom: 1.5px solid #D9C8B2; }
+.tb, .tb thead, .tb tbody, .tb tr { border: 0 !important; margin: 0 !important; }
+.tb th, .tb td { border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; }
+.tb th.rk, .tb td.rk { width: 1%; padding-right: 4px; }
+.tb-wrap { margin: 2px 0 12px; }
+.tb th.num, .tb td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tb tbody td { padding: 10px 14px; border-bottom: 1px solid #F1E9DE; font-weight: 500; vertical-align: middle; white-space: nowrap;
+  transition: background .18s; }
+.tb tbody tr:last-child td { border-bottom: 0; }
+.tb tbody tr:nth-child(even) td { background: #FDFAF6; }
+.tb tbody tr { animation: tbIn .4s var(--ease) backwards; }
+.tb tbody tr:nth-child(2) { animation-delay: .03s; } .tb tbody tr:nth-child(3) { animation-delay: .06s; }
+.tb tbody tr:nth-child(4) { animation-delay: .09s; } .tb tbody tr:nth-child(5) { animation-delay: .12s; }
+.tb tbody tr:nth-child(6) { animation-delay: .15s; } .tb tbody tr:nth-child(7) { animation-delay: .18s; }
+.tb tbody tr:nth-child(n+8) { animation-delay: .21s; }
+.tb tbody tr:hover td { background: #FBEBDC; }
+.tb tbody tr:hover td:first-child { box-shadow: inset 4px 0 0 var(--caramel); }
+.tb td.utama { font-weight: 700; color: var(--coffee); white-space: normal; min-width: 150px; }
+.tb td.kuat { font-weight: 800; color: var(--coffee); }
+.tb-rank { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px;
+  font-size: .8rem; font-weight: 800; background: #F1E8DD; color: var(--text2); font-variant-numeric: tabular-nums; }
+.tb-rank.r1 { background: #E3A72F; color: #2A1B14; box-shadow: 0 3px 8px rgba(227,167,47,.45); }
+.tb-rank.r2 { background: #3B2416; color: #FFF8EE; }
+.tb-rank.r3 { background: #C2702E; color: #FFFFFF; }
+.tb-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, #FFFFFF); white-space: nowrap; }
+.tb-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.tb-bar { display: flex; align-items: center; gap: 10px; min-width: 150px; }
+.tb-bar span { flex: none; width: 54px; text-align: right; font-weight: 800; color: var(--coffee); font-variant-numeric: tabular-nums; }
+.tb-bar i { flex: 1; height: 8px; border-radius: 999px; background: #F1E8DD; overflow: hidden; }
+.tb-bar b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #C2702E, #E3A72F);
+  transform-origin: left; animation: tbGrow .7s var(--ease) backwards; }
+.tb-kosong { padding: 22px; text-align: center; color: var(--text2); font-weight: 600; }
+.tb-info { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .8rem; font-weight: 600; color: var(--text2); margin: 8px 2px 0; }
+.tb-info b { color: var(--coffee); font-weight: 800; }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.kv { background: var(--ivory); border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; }
+.kv span { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--text2); }
+.kv b { display: block; font-size: .95rem; font-weight: 800; color: var(--coffee); margin-top: 2px; overflow-wrap: anywhere; }
+@keyframes tbIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes tbGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .tb tbody tr, .tb-bar b, .ov-kpi-bar i { animation: none !important; } }
+
+/* Tabel bawaan Streamlit (st.dataframe): bingkai membulat dan bayangan */
+[data-testid="stDataFrame"] { border-radius: 16px; overflow: hidden; border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 18px rgba(53,39,31,.10); transition: box-shadow .25s var(--ease); }
+[data-testid="stDataFrame"]:hover { box-shadow: 0 12px 26px rgba(53,39,31,.16); }
+[data-testid="stMetric"] { background: var(--white); border-color: var(--line); box-shadow: 0 1px 2px rgba(53,39,31,.05); border-left: 4px solid var(--caramel); }
+[data-testid="stMetricLabel"] p { color: var(--text2) !important; }
+
 @media (max-width: 1100px) {
   [data-testid="stMainBlockContainer"], .block-container { padding: 2.2rem 1.2rem 3rem; }
   .sb-title { font-size: 1.85rem; }
@@ -495,15 +627,23 @@ def apply_theme():
 
 
 def ov_kpi_card(judul: str, nilai: str, sub_html: str, foot_kiri: str, foot_kanan: str,
-                sisi: str = "sales", tip: str = "", kecil: bool = False):
+                sisi: str = "sales", tip: str = "", kecil: bool = False, pct: float | None = None, **_):
+    """Kartu KPI. `pct` (0-100) opsional: menampilkan batang kemajuan di atas catatan kaki."""
     accent = {"sales": "#3B2416", "prod": "#C2702E", "mix": "#2F7D6B"}.get(sisi, "#3B2416")
     tip_html = f'<span class="ov-tip">i<span class="ov-tip-box">{html.escape(tip)}</span></span>' if tip else ""
+    bar = ""
+    if pct is not None:
+        try:
+            lebar = max(0.0, min(100.0, float(pct)))
+        except (TypeError, ValueError):
+            lebar = 0.0
+        bar = f'<div class="ov-kpi-bar"><i style="width:{lebar:.1f}%"></i></div>'
     st.markdown(
         f'<div class="ov-kpi" style="--accent:{accent}">'
         f'<div><div class="ov-kpi-head"><span class="ov-kpi-title">{html.escape(judul)}{tip_html}</span></div>'
         f'<div class="ov-kpi-val{" sm" if kecil else ""}">{nilai}</div>'
         f'<div class="ov-kpi-sub">{sub_html}</div></div>'
-        f'<div class="ov-kpi-foot"><span>{html.escape(foot_kiri)}</span><b>{html.escape(foot_kanan)}</b></div>'
+        f'<div>{bar}<div class="ov-kpi-foot"><span>{html.escape(foot_kiri)}</span><b>{html.escape(foot_kanan)}</b></div></div>'
         f'</div>',
         unsafe_allow_html=True,
     )
@@ -563,6 +703,101 @@ def judul_grafik(judul: str, fakta: str = ""):
     """Judul kartu grafik + satu baris fakta berisi angka (bukan kalimat penjelas)."""
     f = f'<div class="chart-fact">{fakta}</div>' if fakta else ""
     st.markdown(f'<div class="chart-head">{html.escape(judul)}</div>{f}', unsafe_allow_html=True)
+
+
+WARNA_STATUS = {
+    "Ramai": "#C2412D", "Normal": "#2F7D6B", "Sepi": "#4E6E8E",
+    "Akhir Pekan": "#C2702E", "Hari Kerja": "#3B2416", "Promo": "#B98312", "Nonpromo": "#6B5B4E",
+}
+_WARNA_PIL = ["#3B2416", "#C2702E", "#2F7D6B", "#4E6E8E", "#B98312", "#8A4B6B"]
+_BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+
+def _ribuan(v: float, desimal: int = 0) -> str:
+    return f"{v:,.{desimal}f}".replace(",", "#").replace(".", ",").replace("#", ".")
+
+
+def _warna_pil(teks: str) -> str:
+    if teks in WARNA_KATEGORI:
+        return WARNA_KATEGORI[teks]
+    if teks in WARNA_STATUS:
+        return WARNA_STATUS[teks]
+    return _WARNA_PIL[sum(map(ord, teks)) % len(_WARNA_PIL)]
+
+
+def _angka(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) or (
+        hasattr(v, "dtype") and getattr(v.dtype, "kind", "") in "iuf")
+
+
+def html_tabel(df, rupiah=(), bar=(), pil=(), peringkat: str | None = None, tinggi: int | None = None,
+               label: dict | None = None, desimal: int = 2) -> str:
+    """Tabel HTML bergaya iOS: lencana peringkat, pil berwarna, batang persen, sorot baris saat disentuh.
+
+    rupiah = kolom uang; bar = kolom persen (0-100) yang digambar sebagai batang; pil = kolom teks jadi pil warna;
+    peringkat = kolom nomor urut; tinggi = tinggi maksimum (px) sebelum digulir.
+    """
+    rupiah, bar, pil, label = set(rupiah), set(bar), set(pil), label or {}
+    kolom = list(df.columns)
+    if df.empty:
+        return '<div class="tb-wrap"><div class="tb-kosong">0 baris</div></div>'
+    numerik = {c: (c in rupiah or c in bar or str(df[c].dtype)[:1] in "iuf") and c not in pil for c in kolom}
+    teks_utama = next((c for c in kolom if not numerik[c] and c != peringkat and c not in pil
+                       and "tanggal" not in str(c).lower()), None)
+    maks_bar = {}
+    for c in bar:
+        try:
+            m = float(df[c].max())
+        except (TypeError, ValueError):
+            m = 100.0
+        maks_bar[c] = m if m > 0 else 100.0
+    kepala = "".join(
+        f'<th class="{"rk" if c == peringkat else "num" if numerik[c] and c not in bar else ""}">'
+        f'{html.escape(str(label.get(c, str(c).replace("_", " "))))}</th>' for c in kolom)
+    baris = []
+    for rec in df.itertuples(index=False, name=None):
+        sel = []
+        for c, v in zip(kolom, rec):
+            kosong = v is None or (isinstance(v, float) and v != v) or str(v) in ("NaT", "nan", "<NA>")
+            if kosong:
+                sel.append('<td>-</td>')
+            elif c == peringkat:
+                try:
+                    n = int(v)
+                except (TypeError, ValueError):
+                    n = 0
+                sel.append(f'<td class="rk"><span class="tb-rank{f" r{n}" if 1 <= n <= 3 else ""}">{n}</span></td>')
+            elif c in bar:
+                f = float(v)
+                lebar = max(0.0, min(100.0, f / maks_bar[c] * 100.0))
+                sel.append(f'<td><div class="tb-bar"><span>{_ribuan(f, 1)}%</span><i><b style="width:{lebar:.1f}%"></b></i></div></td>')
+            elif c in pil:
+                s = str(v)
+                sel.append(f'<td><span class="tb-pill" style="--c:{_warna_pil(s)}">{html.escape(s)}</span></td>')
+            elif c in rupiah:
+                sel.append(f'<td class="num kuat">Rp{_ribuan(float(v))}</td>')
+            elif hasattr(v, "strftime"):
+                jam = f" {v:%H:%M}" if getattr(v, "hour", 0) or getattr(v, "minute", 0) else ""
+                sel.append(f'<td>{v.day:02d} {_BULAN[v.month - 1]} {v.year}{jam}</td>')
+            elif _angka(v):
+                f = float(v)
+                sel.append(f'<td class="num">{_ribuan(f, 0 if f == int(f) else desimal)}</td>')
+            else:
+                sel.append(f'<td class="{"utama" if c == teks_utama else ""}">{html.escape(str(v))}</td>')
+        baris.append(f'<tr>{"".join(sel)}</tr>')
+    gaya = f' style="max-height:{int(tinggi)}px"' if tinggi else ""
+    return (f'<div class="tb-wrap"{gaya}><table class="tb"><thead><tr>{kepala}</tr></thead>'
+            f'<tbody>{"".join(baris)}</tbody></table></div>')
+
+
+def tabel_hidup(df, **kw):
+    st.markdown(html_tabel(df, **kw), unsafe_allow_html=True)
+
+
+def kartu_rincian(pasangan: list[tuple[str, str]]):
+    """Kisi label–nilai untuk rincian satu baris."""
+    isi = "".join(f'<div class="kv"><span>{html.escape(str(k))}</span><b>{html.escape(str(v))}</b></div>' for k, v in pasangan)
+    st.markdown(f'<div class="kv-grid">{isi}</div>', unsafe_allow_html=True)
 
 
 def insight(teks: str):
