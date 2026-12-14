@@ -92,7 +92,6 @@ def _logo_uri():
     return "data:image/svg+xml;base64," + base64.b64encode(_LOGO.read_bytes()).decode()
 
 def render_header(status=None):
-    """Header: identitas, judul, dan status."""
     meta = [chip(status, "alert")] if status else []
     with st.container(key="header"):
         st.markdown(header_html(JUDUL, DESKRIPSI, meta, _logo_uri()), unsafe_allow_html=True)
@@ -104,7 +103,7 @@ def get_data():
         render_header(status="Database belum dikonfigurasi")
         st.error(str(e))
         st.stop()
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         render_header(status="Database tidak terhubung")
         st.error(f"Gagal memuat data ({type(e).__name__}). Periksa SUPABASE_DB_URL dan jaringan.")
         for t in db.diagnosa_url(db.secret("SUPABASE_DB_URL")):
@@ -311,7 +310,7 @@ def _form_unggah():
                 hasil = _simpan(prev)
         except PermissionError as e:
             ss["hasil_unggah"] = dict(ok=False, pesan=str(e))
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             ss["hasil_unggah"] = dict(
                 ok=False,
                 pesan=f"Penyimpanan dibatalkan ({type(e).__name__}).",
@@ -419,9 +418,7 @@ def halaman_overview():
     top_unit = by_unit.iloc[0] if not by_unit.empty else None
     top_omzet = by_omzet.iloc[0] if not by_omzet.empty else None
     total_unit = max(int(p["Unit"].sum()), 1)
-    total_omzet = max(float(k["omzet"]), 1.0)
 
-    # Baris 1: 4 Kartu KPI Gabungan (Penjualan & Produk)
     c = st.columns([1.25, 1.25, 1.25, 1.25])
     with c[0]:
         kpi_card(
@@ -465,24 +462,14 @@ def halaman_overview():
         else:
             kpi_card("Omzet Produk Terbesar", "-", "Tidak ada data", "pie", "amber", teks=True)
 
-    # Baris 2: Tren Omzet Harian (Kiri) & Peringkat 6 Produk Teratas (Kanan)[cite: 2, 3]
     h = mt.harian(df)
-    puncak_row = h.loc[h["Omzet"].idxmax()] if not h.empty else None
     l, r = st.columns([1.2, 1])
     with l:
-        with card():
-            if puncak_row is not None:
-                st.caption(
-                    f"**Tren Omzet Harian** (Fokus Penjualan) · Puncak: **{mt.rp_singkat(puncak_row['Omzet'])}** "
-                    f"({tgl_id(puncak_row['Tanggal'])}) · Rata-rata: **{mt.rp_singkat(k['avg_hari'])}**"
-                )
-            else:
-                st.caption("**Tren Omzet Harian** (Fokus Penjualan)")
-            st.plotly_chart(ch.tren_omzet(h), width="stretch", config=PLOT_CONFIG)
+        plot(ch.tren_omzet(h))
     with r:
         with card():
             mode_rank = st.radio(
-                "Peringkat 6 Produk Teratas (Fokus Produk)",
+                "Peringkat Produk",
                 ["Berdasarkan Unit", "Berdasarkan Omzet"],
                 horizontal=True,
                 key="ov_rank_mode",
@@ -495,59 +482,62 @@ def halaman_overview():
                 config=PLOT_CONFIG,
             )
 
-    # Baris 3: Komposisi Pembayaran & Tipe Pesanan (Kiri) | Kategori & Top 5 Menu (Kanan)[cite: 2, 3]
+    kat = mt.omzet_kategori(df)
     bayar = mt.komposisi(df, "Metode_Pembayaran")
     tipe = mt.komposisi(df, "Tipe_Pesanan")
-    kat = mt.omzet_kategori(df)
     menu = mt.omzet_menu(df)
 
-    b_kiri, b_kanan = st.columns([1.05, 1.2])
+    rangkuman_kat_saluran = []
+    for row in kat.itertuples():
+        rangkuman_kat_saluran.append({
+            "Kelompok": "Kategori",
+            "Item": row.Kategori,
+            "Omzet": row.Omzet,
+            "Porsi (%)": round(float(row.Persen), 1),
+        })
+    for row in bayar.itertuples():
+        rangkuman_kat_saluran.append({
+            "Kelompok": "Pembayaran",
+            "Item": row.Metode_Pembayaran,
+            "Omzet": row.Omzet,
+            "Porsi (%)": round(float(row.Persen), 1),
+        })
+    for row in tipe.itertuples():
+        rangkuman_kat_saluran.append({
+            "Kelompok": "Tipe Pesanan",
+            "Item": row.Tipe_Pesanan,
+            "Omzet": row.Omzet,
+            "Porsi (%)": round(float(row.Persen), 1),
+        })
+
+    top5 = menu.head(5)[["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"]].copy()
+    top5 = top5.rename(
+        columns={
+            "Nama_Produk": "Nama Menu",
+            "Jumlah": "Unit",
+            "Persen": "Porsi (%)",
+        }
+    )
+
+    b_kiri, b_kanan = st.columns(2)
     with b_kiri:
         with card():
-            st.markdown("**Komposisi Metode Bayar & Tipe Pesanan** · *Fokus Penjualan*")
-            if not bayar.empty:
-                cols_bayar = st.columns(min(len(bayar), 3))
-                for idx, row in enumerate(bayar.head(3).itertuples()):
-                    cols_bayar[idx].metric(
-                        row.Metode_Pembayaran,
-                        mt.persen(row.Persen, 0),
-                        mt.rp_singkat(row.Omzet),
-                    )
-            st.plotly_chart(
-                ch.komposisi_bar(bayar, "Metode_Pembayaran", "Distribusi Omzet Metode Pembayaran"),
-                width="stretch",
-                config=PLOT_CONFIG,
-            )
-            if not tipe.empty:
-                st.caption("**Proporsi Tipe Pesanan**")
-                cols_tipe = st.columns(min(len(tipe), 3))
-                for idx, row in enumerate(tipe.head(3).itertuples()):
-                    cols_tipe[idx].metric(
-                        row.Tipe_Pesanan,
-                        mt.persen(row.Persen, 0),
-                        mt.rp_singkat(row.Omzet),
-                    )
-
+            st.markdown("**Rangkuman Kategori & Saluran**")
+            df_ringkas = pd.DataFrame(rangkuman_kat_saluran)
+            if not df_ringkas.empty:
+                st.dataframe(
+                    df_ringkas.round(1).style.format(precision=1).format(mt.rp, subset=["Omzet"]),
+                    hide_index=True,
+                    width="stretch",
+                    column_config={
+                        "Porsi (%)": st.column_config.ProgressColumn(
+                            "Porsi (%)", format="%.1f%%", min_value=0, max_value=100
+                        )
+                    },
+                )
     with b_kanan:
         with card():
-            st.markdown("**Kontribusi Kategori & Ringkasan 5 Menu Utama** · *Fokus Produk*")
-            if not kat.empty:
-                cols_kat = st.columns(min(len(kat), 3))
-                for idx, row in enumerate(kat.head(3).itertuples()):
-                    cols_kat[idx].metric(
-                        row.Kategori,
-                        mt.persen(row.Persen, 1),
-                        mt.rp_singkat(row.Omzet),
-                    )
-            top5 = menu.head(5)[["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"]].copy()
-            top5.insert(0, "No", range(1, len(top5) + 1))
-            top5 = top5.rename(
-                columns={
-                    "Nama_Produk": "Nama Menu",
-                    "Jumlah": "Unit",
-                    "Persen": "Porsi (%)",
-                }
-            )
+            st.markdown("**Rangkuman 5 Menu Teratas**")
             st.dataframe(
                 top5.round(1).style.format(precision=1).format(mt.rp, subset=["Omzet"]),
                 hide_index=True,
@@ -559,12 +549,11 @@ def halaman_overview():
                 },
             )
 
-    # Baris 4: Prediksi Penjualan & Operasional
     section("Prediksi penjualan & operasional", "", eyebrow="")
     artefak_dir = _path_artefak_prediksi("artefak_model_starbud")
     try:
         meta, models = ambil_artefak_prediksi(artefak_dir)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         st.info(f"Model prediksi belum dimuat ({type(e).__name__}): {e}")
         return
 
