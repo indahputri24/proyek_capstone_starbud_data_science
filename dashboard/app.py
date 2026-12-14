@@ -625,7 +625,7 @@ def halaman_overview():
         ov_kpi_card(
             judul="Total Omzet",
             nilai=mt.rp(k["omzet"]),
-            sub_html=f'<span style="color:#4A3025;font-weight:700">{k["hari"]} hari aktif</span> tercatat',
+            sub_html=f'<span style="color:#4A3025;font-weight:600">{k["hari"]} hari aktif</span> tercatat',
             foot_kiri="Rata-rata harian",
             foot_kanan=f"{mt.rp(k['avg_hari'])} / hari",
             sisi="sales",
@@ -635,8 +635,8 @@ def halaman_overview():
     with c[1]:
         ov_kpi_card(
             judul="Transaksi & Terjual",
-            nilai=f"{mt.angka(k['transaksi'])} <span style='font-size:.82rem;font-weight:600;color:#8C8178'>transaksi</span>",
-            sub_html=f'<span style="color:#795548;font-weight:700">{mt.angka(k["unit"])} porsi terjual</span>',
+            nilai=f"{mt.angka(k['transaksi'])} <span style='font-size:.82rem;font-weight:500;color:#8C8178'>transaksi</span>",
+            sub_html=f'<span style="color:#795548;font-weight:600">{mt.angka(k["unit"])} porsi terjual</span>',
             foot_kiri="Rata-rata keranjang",
             foot_kanan=f"{mt.angka(k['item_per_trx'], 2)} item / trx",
             sisi="mix",
@@ -649,7 +649,7 @@ def halaman_overview():
             ov_kpi_card(
                 judul="Produk Terlaris",
                 nilai=html.escape(str(top_unit["Nama_Produk"])),
-                sub_html=f'<span style="color:#B98555;font-weight:700">{mt.angka(top_unit["Unit"])} terjual</span> · {html.escape(str(top_unit["Kategori"]))}',
+                sub_html=f'<span style="color:#B98555;font-weight:600">{mt.angka(top_unit["Unit"])} terjual</span> · {html.escape(str(top_unit["Kategori"]))}',
                 foot_kiri="Porsi dari total terjual",
                 foot_kanan=f"{mt.persen(porsi_top_unit)} total terjual",
                 sisi="prod",
@@ -665,7 +665,7 @@ def halaman_overview():
             ov_kpi_card(
                 judul="Omzet Produk Terbesar",
                 nilai=html.escape(str(top_omzet["Nama_Produk"])),
-                sub_html=f'<span style="color:#4A3025;font-weight:700">{mt.rp(top_omzet["Omzet"])}</span> pendapatan menu',
+                sub_html=f'<span style="color:#4A3025;font-weight:600">{mt.rp(top_omzet["Omzet"])}</span> pendapatan menu',
                 foot_kiri="Kontribusi ke omzet",
                 foot_kanan=f"{mt.persen(kontrib_top, 1)} total omzet",
                 sisi="sales",
@@ -684,7 +684,7 @@ def halaman_overview():
     b2_kiri, b2_kanan = st.columns([1.3, 1], gap="medium")
     with b2_kiri:
         with card():
-            hdr_l, hdr_r = st.columns([1.35, 1])
+            hdr_l, hdr_r = st.columns([1.6, 1], vertical_alignment="center")
             with hdr_l:
                 st.markdown('<div class="ios-box-head">Tren Omzet Harian</div>', unsafe_allow_html=True)
                 st.markdown('<div class="ios-box-sub">Pergerakan pendapatan harian dibandingkan rata-rata</div>', unsafe_allow_html=True)
@@ -692,7 +692,6 @@ def halaman_overview():
                 if puncak_h is not None:
                     st.markdown(
                         f'<div class="ios-peak-pill">'
-                        f'<span>Puncak:</span> <b>{mt.rp_singkat(puncak_h["Omzet"])}</b> ({tgl_id(puncak_h["Tanggal"])})<br>'
                         f'<span>Rata-rata:</span> <b class="caramel">{mt.rp_singkat(h["Omzet"].mean())}</b>'
                         f'</div>',
                         unsafe_allow_html=True,
@@ -703,10 +702,9 @@ def halaman_overview():
 
     with b2_kanan:
         with card():
-            hdr_l, hdr_r = st.columns([1.15, 1.2])
+            hdr_l, hdr_r = st.columns([1.15, 1], vertical_alignment="center")
             with hdr_l:
                 st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div>', unsafe_allow_html=True)
-                st.markdown('<div class="ios-box-sub">Perbandingan 6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
             with hdr_r:
                 pilihan_rank = st.radio(
                     "Urutan",
@@ -715,6 +713,7 @@ def halaman_overview():
                     label_visibility="collapsed",
                     key="ov_rank_mode",
                 )
+            st.markdown('<div class="ios-box-sub rapat">Perbandingan 6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
             kol_rank = "Unit" if pilihan_rank == "Jumlah Terjual" else "Omzet"
             sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
             fig_rank = ch.bar_produk(sumber_rank, kol_rank, "")
@@ -863,7 +862,7 @@ def halaman_overview():
         ov_kpi_card(
             judul="Proyeksi Total Omzet",
             nilai=mt.rp(df_p["omzet_prediksi"].sum()),
-            sub_html=f'Rata-rata <span style="color:#4A3025;font-weight:700">{mt.rp(df_p["omzet_prediksi"].mean())}</span> / hari',
+            sub_html=f'Rata-rata <span style="color:#4A3025;font-weight:600">{mt.rp(df_p["omzet_prediksi"].mean())}</span> / hari',
             foot_kiri="Rentang prediksi",
             foot_kanan=rentang_pred,
             sisi="sales",
@@ -873,8 +872,8 @@ def halaman_overview():
     with p2:
         ov_kpi_card(
             judul="Proyeksi Transaksi",
-            nilai=f"{mt.angka(df_p['transaksi_prediksi'].sum())} <span style='font-size:.82rem;font-weight:600;color:#8C8178'>struk</span>",
-            sub_html=f'Rata-rata <span style="color:#795548;font-weight:700">{mt.angka(df_p["transaksi_prediksi"].mean(), 1)}</span> transaksi / hari',
+            nilai=f"{mt.angka(df_p['transaksi_prediksi'].sum())} <span style='font-size:.82rem;font-weight:500;color:#8C8178'>struk</span>",
+            sub_html=f'Rata-rata <span style="color:#795548;font-weight:600">{mt.angka(df_p["transaksi_prediksi"].mean(), 1)}</span> transaksi / hari',
             foot_kiri="Status hari ramai",
             foot_kanan=f"{hari_ramai} dari {len(df_p)} hari",
             sisi="mix",
@@ -884,8 +883,8 @@ def halaman_overview():
     with p3:
         ov_kpi_card(
             judul="Proyeksi Kebutuhan Menu",
-            nilai=f"{mt.angka(df_p['unit_prediksi'].sum())} <span style='font-size:.82rem;font-weight:600;color:#8C8178'>porsi</span>",
-            sub_html=f'Rata-rata <span style="color:#B98555;font-weight:700">{mt.angka(df_p["unit_prediksi"].mean(), 1)}</span> porsi / hari',
+            nilai=f"{mt.angka(df_p['unit_prediksi'].sum())} <span style='font-size:.82rem;font-weight:500;color:#8C8178'>porsi</span>",
+            sub_html=f'Rata-rata <span style="color:#B98555;font-weight:600">{mt.angka(df_p["unit_prediksi"].mean(), 1)}</span> porsi / hari',
             foot_kiri="Rekomendasi stok",
             foot_kanan="Aktif per menu" if pakai_menu else "Nonaktif",
             sisi="prod",
@@ -1285,9 +1284,9 @@ def halaman_detail():
     st.markdown("""
     <style>
     .st-key-detail_data [data-testid="stVerticalBlockBorderWrapper"] {border-radius:18px;}
-    .st-key-detail_data [data-testid="stMetricValue"] {font-size:1.7rem; font-weight:750;}
+    .st-key-detail_data [data-testid="stMetricValue"] {font-size:1.7rem; font-weight:650;}
     .st-key-detail_data [data-testid="stDataFrame"] {border-radius:14px; overflow:hidden;}
-    .detail-title {font-size:1.4rem;font-weight:750;color:var(--text,#2A1B14);margin-bottom:4px;}
+    .detail-title {font-size:1.4rem;font-weight:650;color:var(--text,#2A1B14);margin-bottom:4px;}
     .detail-filters {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
     .detail-filter {border-radius:20px;padding:5px 12px;background:#3B2416;color:#FFF8EE;font-size:.8rem;font-weight:600;box-shadow:0 2px 6px rgba(59,36,22,.25);}
     .detail-filter:first-child {background:#F6D9A8;color:#2A1B14;}
@@ -1395,7 +1394,7 @@ def halaman_detail():
             gaya = tampilan.style.apply(_zebra, axis=1)
             for kol_kuat, warna in [("Subtotal_Rp", "#A85A1F"), ("Nama_Produk", "#2A1B14")]:
                 if kol_kuat in tampilan.columns:
-                    gaya = gaya.set_properties(subset=[kol_kuat], **{"color": warna, "font-weight": "700"})
+                    gaya = gaya.set_properties(subset=[kol_kuat], **{"color": warna, "font-weight": "600"})
             tampilan = gaya
             event = st.dataframe(tampilan, hide_index=True, width="stretch", height=min(560, 50 + 42 * len(bagian)), row_height=42, column_config=konfigurasi, on_select="rerun", selection_mode="single-row", key=f"detail_rows_{token}")
             if event.selection.rows:
