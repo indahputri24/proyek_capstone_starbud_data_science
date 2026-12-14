@@ -713,7 +713,7 @@ def halaman_overview():
                     label_visibility="collapsed",
                     key="ov_rank_mode",
                 )
-            st.markdown('<div class="ios-box-sub rapat">Perbandingan 6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-box-sub rapat">6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
             kol_rank = "Unit" if pilihan_rank == "Jumlah Terjual" else "Omzet"
             sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
             fig_rank = ch.bar_produk(sumber_rank, kol_rank, "")
