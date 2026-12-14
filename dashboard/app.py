@@ -713,7 +713,7 @@ def halaman_overview():
                     label_visibility="collapsed",
                     key="ov_rank_mode",
                 )
-            st.markdown('<div class="ios-box-sub rapat">6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ios-box-sub rapat">Perbandingan 6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
             kol_rank = "Unit" if pilihan_rank == "Jumlah Terjual" else "Omzet"
             sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
             fig_rank = ch.bar_produk(sumber_rank, kol_rank, "")
@@ -736,7 +736,7 @@ def halaman_overview():
             pie_col1, pie_col2 = st.columns([5, 7], gap="medium", vertical_alignment="center")
             with pie_col1:
                 st.plotly_chart(
-                    _donut_komposisi(bayar, "Metode_Pembayaran", mt.rp_singkat(bayar["Omzet"].sum()), tinggi=210),
+                    _donut_komposisi(bayar, "Metode_Pembayaran", mt.rp_singkat(bayar["Omzet"].sum()), tinggi=230),
                     width="stretch",
                     config=PLOT_CONFIG,
                 )
@@ -808,13 +808,23 @@ def halaman_overview():
     # D. Model Prediksi Penjualan & Operasional
     artefak_dir = _path_artefak_prediksi()
     pakai_fallback = artefak_dir is None
+    alasan_fallback = (
+        "Folder model `artefak_model_starbud` (atau `artefak`) yang berisi `metadata_model.json` "
+        "tidak ditemukan di folder dashboard maupun folder induknya."
+        if artefak_dir is None
+        else ""
+    )
     meta = None
     models = None
     if artefak_dir is not None:
         try:
             meta, models = ambil_artefak_prediksi(artefak_dir)
-        except Exception:
+        except Exception as err:
             pakai_fallback = True
+            alasan_fallback = (
+                f"Folder model ditemukan di `{str(artefak_dir).replace(chr(92), "/").rsplit("/", 1)[-1]}`, tetapi isinya gagal dibaca "
+                f"({type(err).__name__}: {err})."
+            )
 
     tgl_akhir_data = (
         str(meta["data_terakhir"])
@@ -857,6 +867,9 @@ def halaman_overview():
             mulai_dt=pd.Timestamp(tgl_mulai),
             hari=int(jml_hari),
             sertakan_menu=pakai_menu,
+        )
+        hasil["meta"]["peringatan"] = (
+            [f"Prediksi memakai rata-rata historis, bukan model. {alasan_fallback}"] if alasan_fallback else []
         )
 
     for p_warn in hasil["meta"].get("peringatan", []):
