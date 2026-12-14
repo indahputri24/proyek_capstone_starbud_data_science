@@ -71,7 +71,16 @@ ADMIN = akses.pastikan_admin()
 @st.cache_resource
 def ambil_artefak_prediksi(artefak_dir: str = "artefak_model_starbud"):
     return muat_artefak(artefak_dir)
-    
+
+def _path_artefak_prediksi(nama_folder: str = "artefak_model_starbud") -> str:
+    lokal = BASE / nama_folder
+    if lokal.exists():
+        return str(lokal)
+    induk = BASE.parent / nama_folder
+    if induk.exists():
+        return str(induk)
+    return nama_folder
+
 @st.cache_data(ttl=300, show_spinner="Memuat data...")
 def _muat():
     raw = db.muat_transaksi(db.get_engine())
@@ -346,7 +355,6 @@ def tbl(data, rupiah=(), **kw):
     with card():
         st.dataframe(obj, hide_index=True, width="stretch", **kw)
 
-
 def pilih_n(label, total, default, maks, key):
     if total <= 3:
         return total
@@ -403,30 +411,126 @@ def _label_periode(ts, gran):
         return f"minggu {tgl_id(ts)}"
     return f"{NAMA_BULAN[ts.month]} {ts.year}"
 
-def halaman_overview(artefak_dir: str = "artefak_model_starbud"):
-    section("Ringkasan penjualan dan produk", "", eyebrow="")
+def halaman_overview():
     k = mt.kpi_penjualan(df)
     p = mt.ringkasan_produk(df)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
-    top_prod = by_unit.iloc[0] if not by_unit.empty else None
+    by_omzet = p.sort_values(["Omzet", "Unit"], ascending=False).reset_index(drop=True)
+    top_unit = by_unit.iloc[0] if not by_unit.empty else None
+    top_omzet = by_omzet.iloc[0] if not by_omzet.empty else None
+    total_unit = max(int(p["Unit"].sum()), 1)
 
-    c = st.columns([1.35, 1, 1, 1.2])
+    # 1. 4 Kartu KPI Gabungan (Penjualan & Produk)
+    c = st.columns([1.25, 1.25, 1.25, 1.25])
     with c[0]:
-        kpi_card("Total Pendapatan", mt.rp(k["omzet"]), f"{k['hari']} hari aktif, rata rata {mt.rp(k['avg_hari'])} per hari", "banknote", "caramel", True)
+        kpi_card(
+            "Total Omzet",
+            mt.rp(k["omzet"]),
+            f"Rata-rata harian {mt.rp(k['avg_hari'])} / hari",
+            "banknote",
+            "caramel",
+            True,
+        )
     with c[1]:
-        kpi_card("Total Transaksi", mt.angka(k["transaksi"]), f"{mt.angka(k['item_per_trx'], 2)} item per transaksi", "receipt", "brown")
+        kpi_card(
+            "Transaksi & Unit",
+            f"{mt.angka(k['transaksi'])} trx",
+            f"{mt.angka(k['unit'])} unit · {mt.angka(k['item_per_trx'], 2)} item/trx",
+            "receipt",
+            "brown",
+        )
     with c[2]:
-        kpi_card("Produk Terjual", mt.angka(k["unit"]) + " unit", f"{df['Nama_Produk'].nunique()} produk", "bag", "sage")
-    with c[3]:
-        if top_prod is not None:
-            kpi_card("Produk Terlaris", top_prod["Nama_Produk"], f"{mt.angka(top_prod['Unit'])} unit", "trophy", "amber", teks=True)
+        if top_unit is not None:
+            kpi_card(
+                "Produk Terlaris",
+                top_unit["Nama_Produk"],
+                f"{mt.angka(top_unit['Unit'])} unit ({mt.persen(top_unit['Unit'] / total_unit * 100)} unit)",
+                "trophy",
+                "sage",
+                teks=True,
+            )
         else:
-            kpi_card("Produk Terlaris", "-", "Tidak ada data", "trophy", "amber", teks=True)
+            kpi_card("Produk Terlaris", "-", "Tidak ada data", "trophy", "sage", teks=True)
+    with c[3]:
+        if top_omzet is not None:
+            kpi_card(
+                "Omzet Produk Terbesar",
+                top_omzet["Nama_Produk"],
+                f"{mt.rp(top_omzet['Omzet'])} ({mt.persen(top_omzet['Kontribusi'], 1)} omzet)",
+                "pie",
+                "amber",
+                teks=True,
+            )
+        else:
+            kpi_card("Omzet Produk Terbesar", "-", "Tidak ada data", "pie", "amber", teks=True)
 
     section("", eyebrow="")
     grid_insight(insight_penjualan())
 
+    # 2. Tren Omzet Harian & Peringkat 6 Produk Teratas
+    h = mt.harian(df)
+    l, r = st.columns([1.35, 1])
+    with l:
+        plot(ch.tren_omzet(h))
+    with r:
+        with card():
+            mode_rank = st.radio(
+                "Urutan peringkat produk",
+                ["Berdasarkan Unit", "Berdasarkan Omzet"],
+                horizontal=True,
+                key="ov_rank_mode",
+            )
+            sumber_rank = by_unit.head(6) if mode_rank == "Berdasarkan Unit" else by_omzet.head(6)
+            kol_rank = "Unit" if mode_rank == "Berdasarkan Unit" else "Omzet"
+            st.plotly_chart(
+                ch.bar_produk(sumber_rank, kol_rank, f"6 Produk Teratas ({mode_rank})"),
+                width="stretch",
+                config=PLOT_CONFIG,
+            )
+
+    # 3. Komposisi Pembayaran & Tipe Pesanan | Kontribusi Kategori & Top 5 Menu
+    bayar = mt.komposisi(df, "Metode_Pembayaran")
+    tipe = mt.komposisi(df, "Tipe_Pesanan")
+    kat = mt.omzet_kategori(df)
+    menu = mt.omzet_menu(df)
+
+    b_kiri, b_kanan = st.columns([1.1, 1.2])
+    with b_kiri:
+        plot(ch.komposisi_bar(bayar, "Metode_Pembayaran", "Komposisi Metode Pembayaran"))
+        with card():
+            st.markdown("**Proporsi Tipe Pesanan**")
+            cols_tipe = st.columns(max(len(tipe), 1))
+            for idx, row in enumerate(tipe.itertuples()):
+                cols_tipe[idx].metric(
+                    row.Tipe_Pesanan,
+                    mt.persen(row.Persen, 0),
+                    mt.rp_singkat(row.Omzet),
+                )
+
+    with b_kanan:
+        plot(ch.unit_kategori(kat))
+        top5 = menu.head(5)[["Nama_Produk", "Kategori", "Jumlah", "Omzet", "Persen"]].copy()
+        top5.insert(0, "No", range(1, len(top5) + 1))
+        top5 = top5.rename(
+            columns={
+                "Nama_Produk": "Nama Menu",
+                "Jumlah": "Unit",
+                "Persen": "Porsi (%)",
+            }
+        )
+        tbl(
+            top5.round(1),
+            rupiah=["Omzet"],
+            column_config={
+                "Porsi (%)": st.column_config.ProgressColumn(
+                    "Porsi (%)", format="%.1f%%", min_value=0, max_value=100
+                )
+            },
+        )
+
+    # 4. Prediksi Penjualan & Operasional
     section("Prediksi penjualan & operasional", "", eyebrow="")
+    artefak_dir = _path_artefak_prediksi("artefak_model_starbud")
     try:
         meta, models = ambil_artefak_prediksi(artefak_dir)
     except Exception as e:  # noqa: BLE001
@@ -680,7 +784,7 @@ def halaman_produk():
         if hari_n < 30:
             insight("Rentang kurang dari 30 hari, simpangan baku mudah berubah.")
         tbl(s[["Nama_Produk", "Kategori", "Rata2_Unit", "StdDev_Unit", "Maks_Unit", "Hari_Tanpa_Jual_%", "CV"]].round(2))
-        
+
     section("Penjualan terendah", "", eyebrow="")
     n2 = pilih_n("Jumlah produk", len(p), 5, 10, "n_rendah")
     rendah = by_rendah.head(n2)
