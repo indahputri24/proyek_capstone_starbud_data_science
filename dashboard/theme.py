@@ -47,14 +47,6 @@ _P = {
     "clock": "M12 6v6l4 2|M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
     "down": "M12 5v14|M19 12l-7 7-7-7",
     "cup": "M10 2v2|M14 2v2|M6 2v2|M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1",
-    "database": "M21 5c0 1.66-4.03 3-9 3S3 6.66 3 5s4.03-3 9-3 9 1.34 9 3z|M21 12c0 1.66-4.03 3-9 3s-9-1.34-9-3|M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5",
-    "user": "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
-    "sparkles": (
-        "M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z|"
-        "M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z|"
-        "M5 16l.7 1.6L7.3 18.3l-1.6.7L5 20.6l-.7-1.6-1.6-.7 1.6-.7z"
-    ),
-    "chart": "M3 3v18h18|M7 14l4-4 3 3 5-6",
 }
 
 
@@ -89,11 +81,11 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
 div[role="dialog"], div[role="dialog"] p, div[role="dialog"] label, div[role="dialog"] button,
 div[role="dialog"] h1, div[role="dialog"] h2, div[role="dialog"] h3, div[role="dialog"] h4, div[role="dialog"] h5,
 [data-baseweb="popover"], [data-baseweb="menu"], [data-baseweb="tag"],
-.sb-head, .kpi, .icard, .callout, .sec, .stp, .sb-chip, .hasil, .pred-banner, .ov-kpi {
+.sb-head, .kpi, .icard, .callout, .sec, .stp, .sb-chip, .hasil, .ov-kpi {
   font-family: var(--font) !important;
 }
 
-.stApp, .stApp p, .stApp li, .sb-desc, .sec-sub, .kpi-sub, .icard-d, .callout, .hasil-d, .pred-sub,
+.stApp, .stApp p, .stApp li, .sb-desc, .sec-sub, .kpi-sub, .icard-d, .callout, .hasil-d,
 [data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] {
   font-weight: 400;
   line-height: 1.6;
@@ -302,27 +294,6 @@ footer { visibility: hidden; }
 .callout svg { color: var(--caramel); flex: none; }
 .callout b { color: var(--coffee); font-weight: 600; }
 
-.pred-banner {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-  background: linear-gradient(125deg, #2B1E17 0%, #3E2B20 62%, #593D2D 100%);
-  border: 1px solid #5A4030; border-radius: 16px; padding: 18px 22px; margin: 18px 0 14px;
-  box-shadow: var(--shadow); color: #FFFCF7;
-}
-.pred-banner-left { display: flex; align-items: center; gap: 12px; }
-.pred-badge-ico {
-  width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; flex: none;
-  background: rgba(185,130,85,.24); border: 1px solid rgba(232,191,150,.32); color: #F0C49A;
-}
-.pred-title { font-size: 1.05rem; font-weight: 700; color: #FFFCF7; line-height: 1.3; }
-.pred-sub { font-size: .84rem; color: #DECBB7; margin-top: 2px; line-height: 1.45; }
-.pred-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pred-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
-  font-size: .8rem; font-weight: 600; background: rgba(255,252,247,.1); color: #F8EFE4;
-  border: 1px solid rgba(255,252,247,.16);
-}
-.pred-pill.warm { background: rgba(185,130,85,.24); color: #F6CFA6; border-color: rgba(210,160,110,.35); }
-
 [data-baseweb="select"] > div,
 [data-baseweb="input"] > div,
 [data-baseweb="base-input"],
@@ -479,7 +450,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 600; color: var(--coffe
     font-size: 1.15rem; font-weight: 700; color: var(--coffee);
     letter-spacing: .005em; line-height: 1.35;
   }
-  .pred-banner { padding: 14px 16px; }
   .ov-mini-grid { grid-template-columns: 1fr; }
 }
 </style>
@@ -500,26 +470,6 @@ def ov_kpi_card(judul: str, nilai: str, sub_html: str, foot_kiri: str, foot_kana
         f'<div class="ov-kpi-val{" sm" if kecil else ""}">{nilai}</div>'
         f'<div class="ov-kpi-sub">{sub_html}</div></div>'
         f'<div class="ov-kpi-foot"><span>{html.escape(foot_kiri)}</span><b>{html.escape(foot_kanan)}</b></div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-
-
-def prediction_banner(rentang_teks: str, jml_hari: int, data_terakhir: str = "", status_model: str = "Aktif"):
-    pills = [
-        f'<span class="pred-pill warm">{icon("sparkles", 13)}Model {html.escape(status_model)}</span>',
-        f'<span class="pred-pill">{icon("calendar", 13)}{jml_hari} Hari · {html.escape(rentang_teks)}</span>',
-    ]
-    if data_terakhir:
-        pills.append(f'<span class="pred-pill">{icon("database", 13)}Basis data s.d. {html.escape(data_terakhir)}</span>')
-    st.markdown(
-        f'<div class="pred-banner">'
-        f'<div class="pred-banner-left">'
-        f'<span class="pred-badge-ico">{icon("chart", 20)}</span>'
-        f'<div><div class="pred-title">Model Prediksi Penjualan &amp; Operasional</div>'
-        f'<div class="pred-sub">Simulasi interaktif proyeksi omzet, jumlah transaksi, porsi terjual, dan par stok harian</div></div>'
-        f'</div>'
-        f'<div class="pred-pills">{"".join(pills)}</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
