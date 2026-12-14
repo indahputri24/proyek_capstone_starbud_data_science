@@ -209,9 +209,15 @@ footer { visibility: hidden; }
 [class*="st-key-card_"] {
   background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
   padding: 18px 20px !important; box-shadow: var(--shadow); margin-bottom: 10px;
+  height: 100% !important; display: flex !important; flex-direction: column !important;
+  justify-content: space-between !important;
   transition: box-shadow .25s var(--ease), border-color .25s;
 }
-[class*="st-key-card_"] [data-testid="stVerticalBlock"] { gap: 0.75rem !important; }
+[class*="st-key-card_"] > [data-testid="stVerticalBlock"] {
+  flex: 1 1 auto !important;
+  justify-content: space-between !important;
+  gap: 0.75rem !important;
+}
 [class*="st-key-card_"] [data-testid="stPlotlyChart"] { margin: 0 !important; }
 [class*="st-key-card_"]:hover { box-shadow: var(--shadow-up); border-color: var(--line-strong); }
 
@@ -240,7 +246,8 @@ footer { visibility: hidden; }
 
 .ov-kpi {
   position: relative; overflow: hidden; background: var(--white); border: 1px solid var(--line); border-radius: 16px;
-  padding: 18px 20px; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 18px 20px; width: 100%; height: 100%; min-height: 158px;
+  display: flex; flex-direction: column; justify-content: space-between;
   box-shadow: var(--shadow); transition: transform .2s var(--ease), box-shadow .2s;
 }
 .ov-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
@@ -258,14 +265,17 @@ footer { visibility: hidden; }
   text-transform: none; letter-spacing: normal; transition: all .16s ease;
 }
 .ov-tip:hover .ov-tip-box { visibility: visible; opacity: 1; }
-.ov-kpi-val { font-size: 1.55rem; font-weight: 800; color: #3B2313; line-height: 1.2; margin: 10px 0 4px; overflow-wrap: anywhere; }
-.ov-kpi-val.sm { font-size: 1.15rem; }
+.ov-kpi-val { font-size: 1.5rem; font-weight: 800; color: #3B2313; line-height: 1.22; margin: 10px 0 4px; overflow-wrap: anywhere; }
+.ov-kpi-val.sm { font-size: 1.18rem; }
 .ov-kpi-sub { font-size: .8rem; font-weight: 600; color: #7A6C61; }
-.ov-kpi-foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid #EFE6DA; display: flex; justify-content: space-between; font-size: .76rem; color: #7A6C61; }
-.ov-kpi-foot b { color: #3B2313; font-weight: 700; }
+.ov-kpi-foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid #EFE6DA; display: flex; justify-content: space-between; gap: 8px; font-size: .76rem; color: #7A6C61; }
+.ov-kpi-foot b { color: #3B2313; font-weight: 700; text-align: right; }
 
 .ov-mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-.ov-mini-box { background: #FAF7F2; border: 1px solid #EAE2D6; border-radius: 12px; padding: 10px 12px; }
+.ov-mini-box {
+  background: #FAF7F2; border: 1px solid #EAE2D6; border-radius: 12px; padding: 10px 12px;
+  display: flex; flex-direction: column; justify-content: space-between; min-height: 78px;
+}
 .ov-mini-top { display: flex; justify-content: space-between; align-items: center; font-size: .76rem; font-weight: 700; color: #3B2313; }
 .ov-mini-pct { color: #C88A55; font-weight: 800; }
 .ov-mini-val { font-size: .82rem; font-weight: 700; color: #5C3A21; margin-top: 4px; }
@@ -292,7 +302,7 @@ footer { visibility: hidden; }
 .pred-banner {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
   background: linear-gradient(125deg, #2B1E17 0%, #3E2B20 62%, #593D2D 100%);
-  border: 1px solid #5A4030; border-radius: 16px; padding: 16px 20px; margin: 6px 0 14px;
+  border: 1px solid #5A4030; border-radius: 16px; padding: 18px 22px; margin: 18px 0 14px;
   box-shadow: var(--shadow); color: #FFFCF7;
 }
 .pred-banner-left { display: flex; align-items: center; gap: 12px; }
@@ -300,7 +310,7 @@ footer { visibility: hidden; }
   width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; flex: none;
   background: rgba(185,130,85,.24); border: 1px solid rgba(232,191,150,.32); color: #F0C49A;
 }
-.pred-title { font-size: 1rem; font-weight: 700; color: #FFFCF7; line-height: 1.3; }
+.pred-title { font-size: 1.05rem; font-weight: 700; color: #FFFCF7; line-height: 1.3; }
 .pred-sub { font-size: .84rem; color: #DECBB7; margin-top: 2px; line-height: 1.45; }
 .pred-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pred-pill {
@@ -309,14 +319,6 @@ footer { visibility: hidden; }
   border: 1px solid rgba(255,252,247,.16);
 }
 .pred-pill.warm { background: rgba(185,130,85,.24); color: #F6CFA6; border-color: rgba(210,160,110,.35); }
-
-.crowd-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
-  font-size: .8rem; font-weight: 600; line-height: 1.3;
-}
-.crowd-ramai { background: #F8E5D4; color: #7C471E; border: 1px solid #E5C3A3; }
-.crowd-normal { background: #E7EFEA; color: #365246; border: 1px solid #C4D6CC; }
-.crowd-sepi { background: #EFE8DF; color: #5C4D40; border: 1px solid #D9CBB9; }
 
 [data-baseweb="select"] > div,
 [data-baseweb="input"] > div,
@@ -511,24 +513,13 @@ def prediction_banner(rentang_teks: str, jml_hari: int, data_terakhir: str = "",
         f'<div class="pred-banner">'
         f'<div class="pred-banner-left">'
         f'<span class="pred-badge-ico">{icon("chart", 20)}</span>'
-        f'<div><div class="pred-title">Proyeksi Penjualan &amp; Kebutuhan Operasional</div>'
-        f'<div class="pred-sub">Estimasi rentang omzet, transaksi, porsi terjual, dan par stok harian</div></div>'
+        f'<div><div class="pred-title">Model Prediksi Penjualan &amp; Operasional</div>'
+        f'<div class="pred-sub">Simulasi interaktif proyeksi omzet, jumlah transaksi, porsi terjual, dan par stok harian</div></div>'
         f'</div>'
         f'<div class="pred-pills">{"".join(pills)}</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
-
-
-def crowd_badge(kategori: str) -> str:
-    k = (kategori or "").strip().lower()
-    if "ramai" in k or "tinggi" in k or "sibuk" in k:
-        cls = "crowd-ramai"
-    elif "sepi" in k or "rendah" in k:
-        cls = "crowd-sepi"
-    else:
-        cls = "crowd-normal"
-    return f'<span class="crowd-pill {cls}">{html.escape(kategori or "Normal")}</span>'
 
 
 def header_html(judul: str, deskripsi: str, meta: list[str] | None = None, logo_uri: str | None = None) -> str:
