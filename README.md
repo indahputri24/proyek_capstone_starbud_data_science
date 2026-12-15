@@ -1,56 +1,40 @@
-# Proyek Capstone Data Science Starbud
+## Manajemen Proyek Sistem Informasi
 
-## 1. Gambaran Umum Proyek
+Dokumentasi pengelolaan proyek **Capstone Data Science Starbud** dari perspektif *learning path Data Science* yang mencakup seluruh fase mulai dari pengolahan data, pemodelan prediktif, modul pendukung keputusan (`spk.py`), hingga antarmuka dasbor interaktif (`dashboard/`).
 
-Proyek Capstone Data Science Starbud merupakan pengembangan solusi berbasis data untuk mendukung pengelolaan operasional dan pengambilan keputusan bisnis pada UMKM kedai kopi tradisional Starbud. Proyek ini mencakup rangkaian proses ilmu data, mulai dari pengolahan dan analisis data penjualan serta stok, penyediaan data berbasis AI, pemodelan prediktif menggunakan pembelajaran mesin, hingga pengembangan dasbor interaktif untuk menyajikan informasi dan wawasan bisnis secara lebih terstruktur.
+### 1. Piagam & Ruang Lingkup Proyek
+- **Nama Proyek:** Sistem Prediksi Operasional & Dashboard Pendukung Keputusan Warkop Starbud
+- **Peran & Tanggung Jawab:** Mahasiswa Magang (*Data Science & Dashboard Developer*) — bertanggung jawab atas perencanaan proyek, pengolahan data (`analisis_data/`, `penyediaan_data_ai/`), pemodelan prediktif (`model_prediksi/`), modul keputusan (`spk.py`), desain antarmuka dasbor (`dashboard/`), pengujian *deployment*, serta dokumentasi.
+- **Pemangku Kepentingan:** Pengelola/Mitra Warkop Starbud dan Dosen Pembimbing Magang.
+- **Pendekatan Sistem:** Mengelola proyek secara terintegrasi dari hulu ke hilir: lapisan data & pemodelan *machine learning* $\rightarrow$ lapisan logika pendukung keputusan $\rightarrow$ lapisan visualisasi & antarmuka dasbor.
+- **Ruang Lingkup (*In-Scope*):** Analisis & penyediaan data AI, pemodelan prediktif, modul keputusan (SAW, logika *fuzzy*, dan tabel keputusan), serta dasbor interaktif berbasis Streamlit.
+- **Batas Luar (*Out-of-Scope*):** Integrasi mesin kasir (POS) *real-time* otomatis dan pencatatan pembukuan keuangan/pajak formal.
 
-## 2. Tujuan Proyek
+### 2. WBS, Jadwal (Gantt / CPM), & Jalur Kritis
+| Kode | Aktivitas / Paket Pekerjaan | Prasyarat | Durasi | Jadwal | Jalur Kritis |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **WBS 1** | Inisiasi, wawancara mitra & penetapan lingkup | - | 1 minggu | Minggu 1 | Ya |
+| **WBS 2** | Analisis data (`analisis_data/`) & penyediaan data AI (`penyediaan_data_ai/`) | WBS 1 | 1–2 minggu | Minggu 2–3 | Ya |
+| **WBS 3** | Pengembangan & evaluasi model prediksi (`model_prediksi/`) | WBS 2 | 2 minggu | Minggu 4–5 | Ya |
+| **WBS 4** | Pengembangan modul keputusan (`spk.py`) & integrasi dasbor (`app.py`, `metrics.py`, `charts.py`) | WBS 3 | 2 minggu | Minggu 6–7 | Ya |
+| **WBS 5** | Perancangan tema (`theme.py`), navigasi anti-*glitch* & akses (`akses.py`) | WBS 3 | 1–2 minggu | Minggu 6–7 *(paralel)* | Tidak |
+| **WBS 6** | Pengujian, perbaikan & *deployment* dasbor | WBS 4, WBS 5 | 1 minggu | Minggu 8 | Ya |
+| **WBS 7** | Dokumentasi repositori (`README.md`), serah terima & laporan magang | WBS 6 | 1 minggu | Minggu 9 | Ya |
 
-- **Analisis Performa Bisnis:** Mengidentifikasi tren penjualan, produk terlaris, pola metode pembayaran, serta informasi terkait aktivitas operasional berdasarkan data yang tersedia.
-- **Pengolahan dan Penyediaan Data:** Melakukan pengolahan, pembersihan, dan penyiapan data secara terstruktur agar dapat dimanfaatkan untuk kebutuhan analisis dan pengembangan AI.
-- **Pemodelan Prediksi:** Mengembangkan model prediktif berdasarkan data yang tersedia untuk memperoleh estimasi dan mendukung perencanaan bisnis.
-- **Visualisasi Interaktif:** Mengembangkan dasbor analitik untuk menyajikan informasi penjualan dan produk melalui visualisasi yang informatif sehingga memudahkan pemantauan dan pengambilan keputusan berbasis data.
+### 3. Estimasi Biaya & Sumber Daya
+- **Sumber Daya Manusia (SDM):** 1 mahasiswa magang + diskusi & validasi bersama pengelola mitra.
+- **Perangkat & *Tools*:** Laptop pengembangan, ekosistem Python (`pandas`, `numpy`, `scipy`, `scikit-learn`, `plotly`, `streamlit`), basis data/layanan terkait, serta Git/GitHub.
+- **Biaya & Infrastruktur:** Menyesuaikan paket *free tier* / layanan yang digunakan pada tahap pengembangan dan uji coba sehingga efisien untuk skala UMKM.
 
-## 3. Alur Pengerjaan Proyek
-Alur pengerjaan proyek ini dibagi menjadi empat tahapan utama yang saling berkaitan:
+### 4. Risiko, Kualitas, & Komunikasi Pemangku Kepentingan
+- **Risiko & Mitigasi:**
+  - *Kendala pemuatan model/data di lingkungan deployment:* Ditangani melalui pengecekan dependensi serta mekanisme *fallback* agar dasbor tetap dapat menampilkan informasi.
+  - *Istilah teknis menyulitkan pengguna operasional:* Ditangani dengan bahasa saran/prioritas yang mudah dipahami serta peletakan rincian teknis di *expander*.
+  - *Tombol navigasi tidak stabil saat re-render:* Ditangani melalui pengaturan *key* statis dan tata letak yang konsisten.
+- **Manajemen Kualitas:** Memastikan alur data bersih, perhitungan prediksi & keputusan konsisten, serta tampilan dasbor rapi dan mudah dibaca.
+- **Komunikasi:** Diskusi kebutuhan dengan pengelola mitra, pembaruan progres, serta pelaporan kepada dosen pembimbing.
 
-1. **Analisis Data (`analisis_data/`)**
-   Melakukan pemeriksaan kualitas data, pembersihan inkonsistensi, serta analisis eksploratif untuk memahami karakteristik data penjualan dan stok serta memperoleh informasi dan wawasan bisnis.
-2. **Penyediaan Data AI (`penyediaan_data_ai/`)**
-   Melakukan pengolahan, transformasi, dan penyiapan kumpulan data agar lebih terstruktur dan dapat dimanfaatkan untuk kebutuhan pengembangan AI maupun analisis lanjutan.
-3. **Pemodelan Prediksi (`model_prediksi/`)**
-   Melakukan persiapan data, pengembangan, pelatihan, dan evaluasi model prediktif sesuai dengan kebutuhan dan tujuan pemodelan.
-4. **Dasbor Interaktif (`dashboard/`)**
-   Mengembangkan aplikasi dasbor berbasis Streamlit untuk menyajikan hasil analisis produk dan penjualan melalui visualisasi interaktif serta informasi yang mendukung pemantauan bisnis.
-
-## 4. Struktur Repository
-
-```text
-proyek_capstone_starbud_data_science/
-│
-├── README.md                               # Dokumentasi utama proyek
-│
-├── analisis_data/                          # Tahap 1: Pengolahan dan analisis data
-│   ├── README.md                           # Dokumentasi proses dan hasil analisis
-│   └── notebook_analisis_data.ipynb        # Notebook pengolahan dan eksplorasi data
-│
-├── penyediaan_data_ai/                     # Tahap 2: Penyediaan data untuk AI
-│   ├── README.md                           # Dokumentasi alur penyediaan data
-│   └── notebook_penyediaan_data_AI.ipynb   # Notebook pengolahan dan penyiapan data
-│
-├── model_prediksi/                         # Tahap 3: Pengembangan model prediksi
-│   ├── README.md                           # Dokumentasi pengembangan dan evaluasi model
-│   └── notebook_model_prediksi.ipynb       # Notebook eksperimen dan pemodelan
-│
-└── dashboard/                              # Tahap 4: Pengembangan dasbor interaktif
-    ├── README.md                           # Panduan instalasi dan penggunaan dasbor
-    ├── app.py                              # Kode utama aplikasi Streamlit
-    ├── spk.py                              # Logika pendukung keputusan (SAW, fuzzy, tabel keputusan)
-    ├── charts.py                           # Fungsi visualisasi data
-    ├── cleaning.py                         # Proses pembersihan data
-    ├── data_loader.py                      # Pemuatan data
-    ├── db.py                               # Koneksi database
-    ├── metrics.py                          # Perhitungan metrik analisis
-    ├── theme.py                            # Pengaturan tampilan dasbor
-    ├── akses.py                            # Pengaturan akses aplikasi
-    └── requirements.txt                    # Daftar dependensi Python
+### 5. Pengendalian Perubahan (*Change Control*) & Penutupan Proyek
+- **CR-01:** Penambahan modul `spk.py` (metode SAW, logika *fuzzy*, dan tabel keputusan) untuk melengkapi dukungan keputusan operasional.
+- **CR-02:** Penyederhanaan bahasa keluaran pada dasbor dan perbaikan stabilitas navigasi berdasarkan evaluasi penggunaan.
+- **Penutupan Proyek:** Seluruh *notebook*, modul kode, dan dokumentasi repositori tersusun rapi, dasbor siap digunakan sebagai pendukung keputusan operasional, serta laporan akhir magang diselesaikan.
