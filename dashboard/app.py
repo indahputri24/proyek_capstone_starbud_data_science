@@ -1045,7 +1045,8 @@ def _chart_prediksi_ios(df_pred: pd.DataFrame, tampil_interval: bool) -> go.Figu
 
 def tampil_analisis_spk(hasil):
     """Analisis tambahan memakai hasil proyeksi yang sama, tanpa mengubahnya."""
-    st.markdown("### Analisis Pendukung Keputusan (SAW, Fuzzy & Tabel Keputusan)")
+    st.subheader("Saran Persiapan Harian & Prioritas Menu")
+    st.caption("Panduan praktis untuk menyiapkan stok menu berdasarkan perkiraan ramai dan penjualan.")
     try:
         from spk import (
             evaluasi_fuzzy_stok,
@@ -1063,7 +1064,7 @@ def tampil_analisis_spk(hasil):
     if daftar_hari:
         opsi_tgl = [str(item.get("tanggal", f"Hari {i+1}")) for i, item in enumerate(daftar_hari)]
         idx_pilih = st.selectbox(
-            "Pilih tanggal proyeksi untuk evaluasi SAW & Fuzzy",
+            "Pilih tanggal",
             options=range(len(daftar_hari)),
             format_func=lambda idx: opsi_tgl[idx],
             key="spk_pilih_tanggal",
@@ -1104,21 +1105,33 @@ def tampil_analisis_spk(hasil):
             )
             with st.container(key="spk_ringkasan"):
                 k1, k2, k3 = st.columns(3)
-                k1.metric("Rekomendasi Fuzzy Stok", fuzzy_info["rekomendasi_fuzzy"])
-                k2.metric("Skor Defuzzifikasi Fuzzy", f"{fuzzy_info['skor_fuzzy']} / 100")
-                k3.metric("Peluang Hari Ramai", f"{peluang_hari * 100:.1f}%")
-            with st.expander("Lihat detail derajat keanggotaan Fuzzy"):
-                st.json(fuzzy_info["keanggotaan"])
+                k1.metric("Saran Stok Hari Ini", fuzzy_info["saran_singkat"])
+                k2.metric("Peluang Hari Ramai", f"{peluang_hari * 100:.0f}%")
+                k3.metric("Indeks Kesiapan Stok", f"{fuzzy_info['skor_fuzzy']}/100")
+            st.info(fuzzy_info["penjelasan"])
             df_saw = hitung_saw_menu(df_menu_raw)
-            st.caption("Peringkat Prioritas Menu — Metode Simple Additive Weighting (SAW)")
-            st.dataframe(
-                df_saw[["peringkat_saw", "menu", "prediksi_unit", "porsi_siap", "skor_saw"]],
-                use_container_width=True,
-                hide_index=True,
+            st.markdown("**Urutan Menu yang Perlu Diprioritaskan**")
+            tampil_saw = df_saw[["peringkat", "menu", "perkiraan_porsi", "saran_stok", "prioritas"]].rename(
+                columns={
+                    "peringkat": "No",
+                    "menu": "Menu",
+                    "perkiraan_porsi": "Perkiraan Terjual (porsi)",
+                    "saran_stok": "Saran Disiapkan (porsi)",
+                    "prioritas": "Status Prioritas",
+                }
             )
+            st.dataframe(tampil_saw, use_container_width=True, hide_index=True)
+            with st.expander("Rincian perhitungan teknis (SAW & Fuzzy)"):
+                st.caption("Ditampilkan untuk keperluan dokumentasi/evaluasi metode.")
+                st.dataframe(
+                    df_saw[["peringkat", "menu", "skor_saw"]],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+                st.json(fuzzy_info["keanggotaan"])
         else:
-            st.info("Data rincian per menu pada tanggal terpilih belum tersedia untuk perhitungan SAW menu.")
-    st.caption("Tabel Keputusan Operasional Harian")
+            st.info("Rincian per menu untuk tanggal ini belum tersedia.")
+    st.markdown("**Panduan Cepat Ambil Keputusan**")
     st.dataframe(tabel_keputusan_df(), use_container_width=True, hide_index=True)
 
 
