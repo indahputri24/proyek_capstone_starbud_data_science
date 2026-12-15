@@ -950,7 +950,7 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 
 /* Navigasi utama v14: target tab Streamlit langsung, tidak bergantung pada key container.
    Tab di dalam tabpanel (misalnya Riwayat unggahan) tetap memakai gaya sebelumnya. */
-:root { --ivory: #F6F4F1; --nav-surface: #E7E1DA; --nav-border: #D6CCC1; --nav-active: #3B2416; --nav-ink: #5A4636; }
+:root { --ivory: #F6F4F1; --nav-surface: #FDFCFA; --nav-border: #E2DDD6; --nav-active: #3B2416; --nav-ink: #5A4636; }
 :is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) {
   display: flex !important; flex-wrap: nowrap !important; box-sizing: border-box;
   width: 100%; gap: 6px !important; padding: 7px !important; margin-bottom: 20px;
