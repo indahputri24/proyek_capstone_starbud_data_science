@@ -948,9 +948,20 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label { padding: 6px 5px !important; }
 .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label p { font-size: clamp(.58rem, 2.5cqw, .74rem); }
 
+/* ---------- v15: insight di dalam kartu grafik ---------- */
+.callout.in-card {
+  align-items: flex-start; gap: 10px; margin: 6px 0 14px; padding: 12px 14px;
+  background: #FAF7F2; border: 1px solid var(--line); border-radius: 12px; box-shadow: none;
+  font-size: .86rem; font-weight: 400; line-height: 1.55; color: var(--text2);
+}
+.callout.in-card svg { margin-top: 2px; }
+.callout.in-card b { font-weight: 600; color: var(--coffee); }
+[class*="st-key-card_"] > [data-testid="stElementContainer"]:has(.callout.in-card) { margin-top: auto; }
+@media (max-width: 640px) { .callout.in-card { font-size: .84rem; padding: 11px 12px; } }
+
 /* Navigasi utama v14: target tab Streamlit langsung, tidak bergantung pada key container.
    Tab di dalam tabpanel (misalnya Riwayat unggahan) tetap memakai gaya sebelumnya. */
-:root { --ivory: #F6F4F1; --nav-surface: #FDFCFA; --nav-border: #E2DDD6; --nav-active: #3B2416; --nav-ink: #5A4636; }
+:root { --ivory: #F6F4F1; --nav-surface: #E7E1DA; --nav-border: #D6CCC1; --nav-active: #3B2416; --nav-ink: #5A4636; }
 :is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) {
   display: flex !important; flex-wrap: nowrap !important; box-sizing: border-box;
   width: 100%; gap: 6px !important; padding: 7px !important; margin-bottom: 20px;
@@ -1170,8 +1181,10 @@ def kartu_rincian(pasangan: list[tuple[str, str]], sorot=()):
     st.markdown(f'<div class="kv-grid">{isi}</div>', unsafe_allow_html=True)
 
 
-def insight(teks: str):
-    st.markdown(f'<div class="callout">{icon("bulb", 17)}<div>{teks}</div></div>', unsafe_allow_html=True)
+def insight(teks: str, kartu: bool = False):
+    """Kotak insight berikon lampu. `kartu=True` = versi ringkas di bagian bawah kartu grafik."""
+    kelas = "callout in-card" if kartu else "callout"
+    st.markdown(f'<div class="{kelas}">{icon("bulb", 17)}<div>{teks}</div></div>', unsafe_allow_html=True)
 
 
 def langkah(aktif: int, daftar: list[str]) -> str:
