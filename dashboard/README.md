@@ -103,15 +103,16 @@ Memastikan informasi umum dari penjualan dan produk dapat ditampilkan dengan ses
 
 ![Overview Hasil Model-Prediksi](screenshots/overview-hasil-prediksi.png)
 
+### 3. Pengujian Analisis Penjualan
+Memastikan visualisasi dan ringkasan data penjualan dapat ditampilkan dengan benar.
+
+<img width="1317" height="512" alt="image" src="https://github.com/user-attachments/assets/cf07b336-bcae-4216-be8c-741a67aebe01" />
+
+
 ### 2. Pengujian Analisis Produk
 Memastikan informasi dan visualisasi analisis produk dapat ditampilkan sesuai data.
 
 ![Analisis Produk](screenshots/analisis-produk.png)
-
-### 3. Pengujian Analisis Penjualan
-Memastikan visualisasi dan ringkasan data penjualan dapat ditampilkan dengan benar.
-
-![Analisis Penjualan](screenshots/analisis-penjualan.png)
 
 ### 4. Pengujian Detail Data
 Memastikan data transaksi dapat ditampilkan dalam bentuk tabel.
