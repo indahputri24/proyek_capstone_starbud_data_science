@@ -5,7 +5,7 @@ PALETTE = {
     "espresso": "#3B2416",
     "coffee": "#2A1B14",
     "latte": "#7A4E33",
-    "cream": "#F6F2EC",
+    "cream": "#f6f4f1",
     "white": "#FFFFFF",
     "beige": "#EFE8DE",
     "sand": "#CDB08C",
@@ -80,7 +80,7 @@ CSS = """
 
 :root {
   --font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  --ivory: #F6F2EC; --espresso: #3B2416; --coffee: #2A1B14; --caramel: #C2702E; --sage: #2F7D6B; --latte: #7A4E33;
+  --ivory: #f6f4f1; --espresso: #3B2416; --coffee: #2A1B14; --caramel: #C2702E; --sage: #2F7D6B; --latte: #7A4E33;
   --white: #FFFFFF; --line: #E8DFD3; --line-strong: #D6C5B0; --muted: #6B5B4E; --field: #FFFFFF;
   --text2: #5A4A3E; --up: #1F6B58; --up-bg: #E3F1EC; --down: #A8321F; --down-bg: #FBE6E1;
   --r: 16px; --r-sm: 10px;
@@ -647,7 +647,7 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 [data-testid="stCaptionContainer"] p { color: var(--text2) !important; }
 
 :root {
-  --ivory: #FAF6F0; --line: #EBE6DE; --line-strong: #DDD3C6; --r: 20px; --r-sm: 12px;
+  --ivory: #f6f4f1; --line: #ECE6DD; --line-strong: #DDD3C6; --r: 20px; --r-sm: 12px;
   --shadow: 0 1px 2px rgba(42,27,20,.04), 0 6px 20px rgba(42,27,20,.06);
   --shadow-up: 0 2px 4px rgba(42,27,20,.05), 0 14px 30px rgba(42,27,20,.10);
 }
