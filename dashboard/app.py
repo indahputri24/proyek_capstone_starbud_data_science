@@ -85,6 +85,19 @@ def tgl_id(ts) -> str:
     return f"{ts.day} {NAMA_BULAN[ts.month]} {ts.year}"
 
 
+def rentang_tgl_id(mulai, akhir) -> str:
+    """Rentang ringkas untuk kartu, tetap memuat kedua tanggal."""
+    awal, akhir = pd.Timestamp(mulai), pd.Timestamp(akhir)
+    bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+    if awal == akhir:
+        return f"{awal.day} {bulan[awal.month - 1]} {awal.year}"
+    if (awal.year, awal.month) == (akhir.year, akhir.month):
+        return f"{awal.day}–{akhir.day} {bulan[akhir.month - 1]} {akhir.year}"
+    if awal.year == akhir.year:
+        return f"{awal.day} {bulan[awal.month - 1]} – {akhir.day} {bulan[akhir.month - 1]} {akhir.year}"
+    return f"{awal.day} {bulan[awal.month - 1]} {awal.year} – {akhir.day} {bulan[akhir.month - 1]} {akhir.year}"
+
+
 ADMIN = akses.pastikan_admin()
 
 
@@ -875,7 +888,7 @@ def halaman_overview():
     for p_warn in hasil["meta"].get("peringatan", []):
         st.warning(p_warn)
 
-    rentang_pred = f"{df_p['tanggal'].iloc[0]} s.d. {df_p['tanggal'].iloc[-1]}"
+    rentang_pred = rentang_tgl_id(df_p["tanggal"].iloc[0], df_p["tanggal"].iloc[-1])
     hari_ramai = int((df_p["kategori_keramaian"] == "Ramai").sum())
     p1, p2, p3 = st.columns(3, gap="medium")
     with p1:
