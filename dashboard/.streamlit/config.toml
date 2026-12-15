@@ -2,7 +2,7 @@
 base = "light"
 primaryColor = "#C2702E"
 backgroundColor = "#f6f4f1"
-secondaryBackgroundColor = "#F4EFE6" 
+secondaryBackgroundColor = "#F3EEE6" 
 textColor = "#2A1B14"
 borderColor = "#EBE6DE"
 dataframeHeaderBackgroundColor = "#FAF6F0"
