@@ -220,6 +220,21 @@ model_prediksi/
     └── grafik_aktual_vs_prediksi_uji.png
 ```
 
+## Modul pendukung keputusan (SPK)
+
+Selain keluaran model prediktif di atas, hasil proyeksi harian dan per menu dapat dimanfaatkan pada lapisan pendukung keputusan operasional (`spk.py` / alur keputusan aplikasi) untuk membantu pengelola Warkop Starbud menyusun rencana harian:
+
+| Kebutuhan operasional | Dasar perhitungan / masukan | Keluaran keputusan |
+|---|---|---|
+| Prioritas menu (SAW) | Skor multi-kriteria (misalnya proyeksi unit/porsi siap, potensi omzet/margin, atau tingkat permintaan menu) dengan bobot kriteria yang dinormalisasi | Urutan peringkat prioritas menu |
+| Saran penyiapan stok (*fuzzy*) | Variabel linguistik dari hasil prediksi & kondisi operasional (misalnya peluang hari ramai dan proyeksi kebutuhan unit/porsi) melalui aturan *fuzzy* | Rekomendasi level penyiapan stok (*par stok* / porsi siap) |
+| Panduan keputusan harian | Tabel keputusan berbasis kombinasi kondisi (misalnya status `Ramai` / `Tidak ramai`, rentang omzet/unit, dan tingkat layanan `q`) | Arahan tindakan operasional harian yang ringkas |
+
+### Hubungan model prediksi dan modul SPK
+- **Model prediksi (`fitur.py`, `latih_model.py`, `prediksi.py`, `ekspor_prediksi.py`)** bertugas menghitung estimasi kuantitatif berbasis data historis (1 Jan – 31 Okt 2026): proyeksi omzet, transaksi, unit harian, peluang hari ramai, serta prediksi unit/porsi siap per menu.
+- **Modul keputusan (SAW, logika *fuzzy*, dan tabel keputusan)** mengolah estimasi dan parameter tersebut menjadi urutan prioritas, saran level stok, serta panduan keputusan agar lebih mudah dibaca saat operasional harian tanpa mencampuradukkan metode peramalan statistik/*machine learning* dengan metode SPK.
+- **Catatan integrasi:** Jika modul SPK dijalankan bersamaan dengan ekspor atau pemanggilan layanan prediksi, pastikan berkas artefak model (`artefak/`) dan struktur keluaran harian/menu (`prediksi_starbud.json` atau keluaran `prediksi_harian()`) tersedia dan valid.
+  
 ## Keterbatasan
 
 - Data simulasi 10 bulan: belum memuat pola tahunan (Ramadan, Lebaran, libur akhir tahun) dan tidak mengenal cuaca, acara lokal, atau promo besar.
