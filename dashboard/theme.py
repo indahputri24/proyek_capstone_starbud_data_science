@@ -18,7 +18,6 @@ PALETTE = {
     "line": "#E8DFD3",
     "text2": "#5A4A3E",
 }
-# Nama lama yang masih dipakai app.py dipetakan ke palet baru, supaya tidak ada KeyError.
 PALETTE.update({
     "primary": PALETTE["espresso"], "dark": PALETTE["coffee"], "text": PALETTE["ink"],
     "accent": PALETTE["amber"], "secondary": PALETTE["gold"], "sage": PALETTE["teal"],
@@ -29,16 +28,12 @@ PALETTE.update({
 
 
 class _Palet(dict):
-    """Kunci warna yang tidak dikenal jatuh ke espresso, bukan menghentikan halaman."""
-
     def __missing__(self, kunci):
         return self["espresso"]
 
 
 PALETTE = _Palet(PALETTE)
-# Urutan warna untuk grafik komposisi: tiap irisan beda rona.
 WARNA_URUT = ["#3B2416", "#C2702E", "#2F7D6B", "#E3A72F", "#4E6E8E", "#8A4B6B", "#7A4E33", "#CDB08C"]
-# Tiap kategori punya rona berbeda (bukan sesama cokelat) supaya langsung terbedakan di grafik.
 WARNA_KATEGORI = {"Kopi": "#3B2416", "Makanan": "#C2702E", "Teh": "#2F7D6B", "Milo": "#4E6E8E", "Jeruk": "#E3A72F"}
 WARNA_TIPE_HARI = {"Hari Kerja": "#3B2416", "Akhir Pekan": "#C2702E"}
 
@@ -463,7 +458,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .hasil-t { font-size: 1.25rem; font-weight: 600; color: var(--coffee); line-height: 1.3; }
 .hasil-d { font-size: .9rem; font-weight: 400; color: #6E5F52; margin-top: 5px; line-height: 1.5; }
 
-/* ===== Kejelasan informasi: angka besar, label kontras, aksen tegas ===== */
 .sec { margin: 30px 0 12px; }
 .sec-title { font-size: 1.22rem; font-weight: 700; gap: 10px; }
 .sec-title:not(:empty)::before { content: ""; width: 5px; height: 1.1em; border-radius: 3px; background: var(--caramel); flex: none; }
@@ -495,8 +489,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .chart-fact { font-size: .84rem; font-weight: 500; color: var(--text2); margin-top: 2px; line-height: 1.45; }
 .chart-fact b { color: var(--coffee); font-weight: 700; }
 
-
-/* ===== Blok iOS: banner, judul kotak, pil ===== */
 .ios-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   padding: 18px 22px; border-radius: 20px; margin: 4px 0 16px; color: #FFF8EE;
   background: linear-gradient(120deg, #2A1B14 0%, #4A2D1C 55%, #8A5327 130%);
@@ -516,7 +508,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .ov-kpi-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); animation: tbGrow .7s var(--ease) backwards; transform-origin: left; }
 .ov-kpi-bar + .ov-kpi-foot { margin-top: 9px; border-top: 0; padding-top: 0; }
 
-/* ===== Filter: kolom isian jelas terpisah dari latar ===== */
 [data-testid="stExpander"] details { background: var(--white); }
 [data-testid="stExpander"] summary svg, [data-testid="stExpander"] summary [data-testid="stIconMaterial"] { color: var(--caramel) !important; }
 [data-testid="stExpander"] [data-baseweb="select"] > div,
@@ -530,7 +521,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 }
 [data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label { color: var(--coffee) !important; font-weight: 600 !important; }
 
-/* Kolom isian Streamlit versi baru (react-aria) dan lama (baseweb): putih, garis tegas, cincin fokus karamel */
 .react-aria-ComboBox > [role="group"],
 [data-testid="stDateInputField"],
 [data-testid="stTextInputRootElement"],
@@ -558,7 +548,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 [role="option"][data-focused="true"] { background: #F4E9DA !important; }
 [role="option"][data-selected="true"] { background: #F3D9BC !important; font-weight: 600 !important; box-shadow: inset 4px 0 0 var(--caramel); }
 
-/* ===== Tabel hidup (HTML) ===== */
 .tb-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: auto; background: var(--white);
   box-shadow: 0 1px 2px rgba(53,39,31,.04); scrollbar-width: thin; scrollbar-color: #D6C5B0 transparent; }
 .tb { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .88rem; color: var(--espresso); }
@@ -607,14 +596,12 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 @keyframes tbGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .tb tbody tr, .tb-bar b, .ov-kpi-bar i { animation: none !important; } }
 
-/* Tabel bawaan Streamlit (st.dataframe): bingkai membulat dan bayangan */
 [data-testid="stDataFrame"] { border-radius: 16px; overflow: hidden; border: 1px solid var(--line-strong);
   box-shadow: 0 6px 18px rgba(53,39,31,.10); transition: box-shadow .25s var(--ease); }
 [data-testid="stDataFrame"]:hover { box-shadow: 0 12px 26px rgba(53,39,31,.16); }
 [data-testid="stMetric"] { background: var(--white); border-color: var(--line); box-shadow: 0 1px 2px rgba(53,39,31,.05); border-left: 4px solid var(--caramel); }
 [data-testid="stMetricLabel"] p { color: var(--text2) !important; }
 
-/* ===== Kartu sebaris selalu sama tinggi ===== */
 [data-testid="stHorizontalBlock"]:has(.ov-kpi, .kpi, .icard, [data-testid="stMetric"]) { align-items: stretch !important; }
 [data-testid="stColumn"]:has(> [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] :is(.ov-kpi, .kpi, .icard)) > [data-testid="stVerticalBlock"] { height: 100%; }
 [data-testid="stElementContainer"]:has(.ov-kpi, .kpi, .icard) { flex: 1 1 auto !important; display: flex !important; flex-direction: column !important; }
@@ -640,7 +627,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
   box-shadow: 0 1px 2px rgba(53,39,31,.06), 0 8px 20px rgba(53,39,31,.10) !important; transition: transform .2s var(--ease), box-shadow .2s; }
 [data-testid="stMetric"]:hover { transform: translateY(-2px); box-shadow: 0 2px 6px rgba(53,39,31,.08), 0 14px 28px rgba(53,39,31,.16) !important; }
 
-/* Kotak grafik/tabel yang berjajar: kotak terakhir di tiap kolom mengisi sisa tinggi baris */
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:last-child:has(> [class*="st-key-card_"]) {
   flex: 1 1 auto !important; }
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:last-child > [class*="st-key-card_"] {
@@ -650,7 +636,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 
 [class*="st-key-card_"] .tb-wrap { margin-top: 12px; }
 
-/* ===== Kotak berbingkai: putih, terangkat dari latar ===== */
 [class*="st-key-kotak_"] { background: var(--white) !important; border: 1px solid #D9C8B2 !important; border-radius: 18px !important;
   box-shadow: var(--shadow) !important; padding: 18px 20px !important; }
 [class*="st-key-kotak_"] [data-testid="stExpander"] { box-shadow: none; border-color: #D9C8B2 !important; }
@@ -661,8 +646,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .kv { background: #FBF1E3; border-color: #E6D3BA; }
 [data-testid="stCaptionContainer"] p { color: var(--text2) !important; }
 
-
-/* ===== Tema bersih: latar terang, garis tipis, bayangan lembut ===== */
 :root {
   --ivory: #FAF8F5; --line: #ECE6DD; --line-strong: #DDD3C6; --r: 20px; --r-sm: 12px;
   --shadow: 0 1px 2px rgba(42,27,20,.04), 0 6px 20px rgba(42,27,20,.06);
@@ -673,7 +656,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .st-key-header::before { background: radial-gradient(circle at 92% 0%, rgba(194,112,46,.28), transparent 52%); }
 .sb-title { font-size: 2rem; letter-spacing: -.02em; }
 
-/* Tab utama: selebar halaman, tiap tab sama lebar */
 .st-key-navbar { margin: 4px 0 18px; }
 .st-key-navbar [data-testid="stHorizontalBlock"] { display: flex !important; width: 100% !important; gap: 4px !important; padding: 5px;
   border-radius: 16px; background: rgba(239,234,226,.92); border: 1px solid var(--line); box-shadow: none; backdrop-filter: blur(14px); }
@@ -701,7 +683,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 [data-testid="stPopoverBody"] input, [data-testid="stPopoverBody"] button { font-family: var(--font) !important; }
 [data-testid="stPopoverBody"] .ios-box-head { margin-bottom: 8px; }
 
-/* Kartu: tanpa garis tebal di sisi, penanda warna jadi titik kecil */
 [class*="st-key-card_"], .kpi, .ov-kpi, .icard { border-color: var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
 [class*="st-key-card_"] { padding: 22px 24px !important; }
 .kpi::before, .ov-kpi::before { display: none; }
@@ -727,7 +708,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 [data-testid="stMetric"]:hover { transform: translateY(-1px); box-shadow: var(--shadow-up) !important; }
 [data-testid="stMetricValue"] { letter-spacing: -.02em; }
 
-/* Kolom isian & tombol: tinggi sama, garis tipis */
 .react-aria-ComboBox > [role="group"], [data-testid="stDateInputField"], [data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"],
 [data-testid="stExpander"] [data-baseweb="select"] > div, [data-testid="stExpander"] [data-baseweb="input"] > div {
   border-width: 1px !important; border-color: var(--line-strong) !important; border-radius: 12px !important; background: #FFFFFF !important; }
@@ -758,7 +738,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 [data-testid="stAlert"] { border-radius: 14px; }
 [data-testid="stFileUploaderDropzone"] { background: var(--white); border-color: var(--line-strong); border-radius: 18px; }
 
-/* Tabel: kepala terang, garis halus */
 .tb-wrap { border-color: var(--line); border-radius: 16px; box-shadow: none; }
 .tb thead th { background: #FAF6F0; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); padding: 12px 16px; }
 .tb tbody td { padding: 12px 16px; border-bottom-color: #F3EEE7; }
@@ -769,7 +748,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 [data-testid="stDataFrame"] { border-color: var(--line); box-shadow: none; }
 [data-testid="stDataFrame"]:hover { box-shadow: var(--shadow); }
 
-/* Kotak & Detail Data */
 [class*="st-key-kotak_"] { border-color: var(--line) !important; border-radius: var(--r) !important; padding: 22px 24px !important; }
 .st-key-kotak_dd_rincian { border-left: 1px solid var(--line) !important; background: var(--white) !important; }
 .st-key-dd_bar { background: var(--white); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow); }
@@ -816,7 +794,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
   .ov-mini-grid { grid-template-columns: 1fr; }
 }
 
-/* ===== Tema v6: huruf lebih ringan, jarak judul lega, tab putih lembut ===== */
 .stApp b, .stApp strong, .tb b, .tb strong { font-weight: 600; }
 .stApp .sb-title, .stApp .sec-title, .stApp .ios-box-head, .stApp .chart-head, .stApp .kpi-val, .stApp .ov-kpi-val, .stApp .ios-banner-title, .stApp .hasil-t,
 .stApp [data-testid="stMetricValue"], .stApp [data-testid="stMetricValue"] div, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5 {
@@ -837,7 +814,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .stApp label p, [data-testid="stWidgetLabel"] p { font-weight: 500; }
 .stApp button p, .stApp button { font-weight: 500; }
 
-/* Kartu: isi mulai dari atas, tidak direnggangkan */
 [class*="st-key-card_"], [class*="st-key-card_"] > [data-testid="stVerticalBlock"] { justify-content: flex-start !important; }
 /* Kartu komposisi: donat berada di tengah antara judul dan kotak ringkas */
 [class*="st-key-card_"]:has(.pay-list) > [data-testid="stLayoutWrapper"],
@@ -845,7 +821,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 [class*="st-key-card_"]:has(.pay-list) .ov-mini-grid { margin: 0; }
 .ios-mini-lbl { margin-bottom: -4px; }
 
-/* Pilihan Jumlah Terjual / Total Omzet: berdampingan kiri-kanan */
 .st-key-ov_rank_mode [role="radiogroup"] { display: flex; flex-direction: row !important; flex-wrap: nowrap !important; justify-content: flex-end;
   gap: 3px; padding: 4px; margin-left: auto; width: fit-content; border-radius: 12px; background: #F6F5F3; border: 1px solid var(--line); }
 .st-key-ov_rank_mode [role="radiogroup"] label { margin: 0 !important; padding: 6px 11px !important; border-radius: 9px; white-space: nowrap; cursor: pointer;
@@ -869,14 +844,12 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .st-key-ov_rank_mode [role="radiogroup"] label:has(input:checked) p { color: #FFF8EE; }
 .st-key-ov_rank_mode, .st-key-ov_rank_mode > div { width: 100%; display: flex; justify-content: flex-end; }
 
-/* Latar tab: putih lembut, bukan krem */
 .st-key-navbar [data-testid="stHorizontalBlock"] { background: #F6F5F3; border-color: #E9E7E3; }
 .stTabs [data-baseweb="tab-list"], [data-testid="stTabs"] [role="tablist"] { background: #F6F5F3; border-color: #E9E7E3; }
 [data-testid="stTabs"] [role="tab"] { font-weight: 500; }
 [data-testid="stTabs"] [role="tab"][aria-selected="true"], [data-testid="stTabs"] [role="tab"][data-selected="true"],
 .stTabs [data-baseweb="tab"][aria-selected="true"] { font-weight: 600; box-shadow: 0 1px 2px rgba(42,27,20,.10), 0 0 0 1px #E9E7E3; }
 
-/* ===== v7: kartu tanpa garis progress, kartu Komposisi ala referensi ===== */
 .ov-kpi-bar { display: none !important; }
 .ov-kpi-foot { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); }
 .sec-badge { display: inline-flex; align-items: center; margin-left: 4px; padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 600;
@@ -893,7 +866,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .pay-sep span:last-child { letter-spacing: 0; text-transform: none; font-weight: 500; }
 [class*="st-key-card_"]:has(.pay-list) .ov-mini-grid { margin: 0 0 16px; }
 
-/* ===== v8: kartu Komposisi mengisi tinggi kartu, jarak atas-bawah seimbang ===== */
 [class*="st-key-card_"]:has(.pay-list) > [data-testid="stLayoutWrapper"],
 [class*="st-key-card_"]:has(.pay-list) > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {
   flex: 1 1 auto !important; display: flex !important; margin: 10px 0 8px !important; }
@@ -909,7 +881,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .pay-row { flex: 1 1 0; min-height: 54px; max-height: 84px; padding: 9px 14px; }
 .pay-sep { margin-top: 0; padding-top: 16px; }
 
-/* ===== v9: posisi KPI konsisten, isi lega, jarak tipe pesanan ===== */
 [data-testid="stHorizontalBlock"]:has(.ov-kpi) > [data-testid="stColumn"] > [data-testid="stVerticalBlock"],
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(.ov-kpi) {
   display: flex !important; flex-direction: column !important; flex: 1 1 auto !important;
@@ -937,7 +908,6 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .tipe-grid .ov-mini-top { gap: 8px; flex-wrap: wrap; line-height: 1.5; }
 .tipe-grid .ov-mini-val, .tipe-grid .ov-mini-sub { margin: 0; line-height: 1.5; }
 
-/* v10: KPI padat tetapi sejajar; tabel proyeksi utuh */
 .ov-kpi { min-height: 224px; padding: 22px !important; gap: 12px; }
 .ov-kpi > div:first-child { grid-template-rows: minmax(30px, auto) minmax(44px, auto) minmax(32px, auto); gap: 8px; }
 .ov-kpi-val, .ov-kpi-val.sm { min-height: 44px; }
@@ -952,6 +922,13 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .tb-full .tb-pill { white-space: normal; max-width: 100%; box-sizing: border-box; }
 .tb-full .tb th { position: static; line-height: 1.5; }
 .tb-full .tb tbody tr { animation: none !important; transform: none !important; }
+
+.st-key-rank_header { container-type: inline-size; }
+.st-key-rank_header [data-testid="stHorizontalBlock"] { align-items: flex-start !important; }
+.st-key-rank_header .ios-box-head { font-size: clamp(.66rem, 3.2cqw, 1.02rem); white-space: nowrap; line-height: 1.5; padding-top: 6px; }
+.st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] { padding: 3px; gap: 2px; }
+.st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label { padding: 6px 5px !important; }
+.st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label p { font-size: clamp(.58rem, 2.5cqw, .74rem); }
 </style>
 """
 
@@ -962,10 +939,9 @@ def apply_theme():
 
 def ov_kpi_card(judul: str, nilai: str, sub_html: str, foot_kiri: str, foot_kanan: str,
                 sisi: str = "sales", tip: str = "", kecil: bool = False, pct: float | None = None, **_):
-    """Kartu KPI. `pct` diterima tetapi tidak digambar (tanpa garis progress)."""
     accent = {"sales": "#3B2416", "prod": "#C2702E", "mix": "#2F7D6B"}.get(sisi, "#3B2416")
     tip_html = f'<span class="ov-tip">i<span class="ov-tip-box">{html.escape(tip)}</span></span>' if tip else ""
-    bar = ""  # garis progress tidak ditampilkan; `pct` tetap diterima agar pemanggilan lama aman
+    bar = "" 
     st.markdown(
         f'<div class="ov-kpi" style="--accent:{accent}">'
         f'<div><div class="ov-kpi-head"><span class="ov-kpi-title">{html.escape(judul)}{tip_html}</span></div>'
@@ -1019,7 +995,6 @@ def insight_card(judul: str, isi: str, detail: str = "", ikon: str = "bulb", ton
 
 
 def delta_badge(persen: float | None, pembanding: str = "") -> str:
-    """Lencana naik/turun (hijau/merah). `persen` = perubahan dalam persen; None = tidak ada pembanding."""
     if persen is None:
         return ""
     naik = persen >= 0
@@ -1029,7 +1004,6 @@ def delta_badge(persen: float | None, pembanding: str = "") -> str:
 
 
 def judul_grafik(judul: str, fakta: str = ""):
-    """Judul kartu grafik + satu baris fakta berisi angka (bukan kalimat penjelas)."""
     f = f'<div class="chart-fact">{fakta}</div>' if fakta else ""
     st.markdown(f'<div class="chart-head">{html.escape(judul)}</div>{f}', unsafe_allow_html=True)
 
@@ -1061,11 +1035,6 @@ def _angka(v) -> bool:
 
 def html_tabel(df, rupiah=(), bar=(), pil=(), peringkat: str | None = None, tinggi: int | None = None,
                label: dict | None = None, desimal: int = 2, penuh: bool = False) -> str:
-    """Tabel HTML bergaya iOS: lencana peringkat, pil berwarna, batang persen, sorot baris saat disentuh.
-
-    rupiah = kolom uang; bar = kolom persen (0-100) yang digambar sebagai batang; pil = kolom teks jadi pil warna;
-    peringkat = kolom nomor urut; tinggi = tinggi maksimum (px) sebelum digulir.
-    """
     rupiah, bar, pil, label = set(rupiah), set(bar), set(pil), label or {}
     kolom = list(df.columns)
     if df.empty:
@@ -1128,7 +1097,6 @@ def tabel_hidup(df, **kw):
 
 
 def kartu_rincian(pasangan: list[tuple[str, str]], sorot=()):
-    """Kisi label–nilai untuk rincian satu baris. Kotak melebar mengisi baris, jadi tidak ada sela kosong."""
     isi = "".join(
         f'<div class="kv{" on" if k in sorot else ""}"><span>{html.escape(str(k))}</span><b>{html.escape(str(v))}</b></div>'
         for k, v in pasangan
