@@ -936,6 +936,22 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .tipe-grid .ov-mini-box { padding: 16px 14px; gap: 8px; min-height: 110px; }
 .tipe-grid .ov-mini-top { gap: 8px; flex-wrap: wrap; line-height: 1.5; }
 .tipe-grid .ov-mini-val, .tipe-grid .ov-mini-sub { margin: 0; line-height: 1.5; }
+
+/* v10: KPI padat tetapi sejajar; tabel proyeksi utuh */
+.ov-kpi { min-height: 224px; padding: 22px !important; gap: 12px; }
+.ov-kpi > div:first-child { grid-template-rows: minmax(30px, auto) minmax(44px, auto) minmax(32px, auto); gap: 8px; }
+.ov-kpi-val, .ov-kpi-val.sm { min-height: 44px; }
+.ov-kpi-foot { min-height: 60px; padding-top: 10px; }
+.rank-sub { margin-top: 5px; margin-bottom: 12px; }
+.st-key-rank_header { gap: 8px !important; }
+.st-key-rank_header > [data-testid="stVerticalBlock"] { gap: 8px !important; }
+.tb-wrap.tb-full { max-height: none !important; height: auto !important; overflow: visible !important; }
+.tb-full .tb { width: 100%; min-width: 0 !important; table-layout: fixed; }
+[class*="st-key-card_"] .tb-full .tb th, [class*="st-key-card_"] .tb-full .tb td {
+  min-width: 0 !important; padding: 12px 8px !important; white-space: normal !important; overflow-wrap: anywhere; }
+.tb-full .tb-pill { white-space: normal; max-width: 100%; box-sizing: border-box; }
+.tb-full .tb th { position: static; line-height: 1.5; }
+.tb-full .tb tbody tr { animation: none !important; transform: none !important; }
 </style>
 """
 
@@ -1044,7 +1060,7 @@ def _angka(v) -> bool:
 
 
 def html_tabel(df, rupiah=(), bar=(), pil=(), peringkat: str | None = None, tinggi: int | None = None,
-               label: dict | None = None, desimal: int = 2) -> str:
+               label: dict | None = None, desimal: int = 2, penuh: bool = False) -> str:
     """Tabel HTML bergaya iOS: lencana peringkat, pil berwarna, batang persen, sorot baris saat disentuh.
 
     rupiah = kolom uang; bar = kolom persen (0-100) yang digambar sebagai batang; pil = kolom teks jadi pil warna;
@@ -1101,8 +1117,9 @@ def html_tabel(df, rupiah=(), bar=(), pil=(), peringkat: str | None = None, ting
             else:
                 sel.append(f'<td class="{"utama" if c == teks_utama else ""}">{html.escape(str(v))}</td>')
         baris.append(f'<tr>{"".join(sel)}</tr>')
-    gaya = f' style="max-height:{int(tinggi)}px"' if tinggi else ""
-    return (f'<div class="tb-wrap"{gaya}><table class="tb"><thead><tr>{kepala}</tr></thead>'
+    gaya = f' style="max-height:{int(tinggi)}px"' if tinggi and not penuh else ""
+    kelas = "tb-wrap tb-full" if penuh else "tb-wrap"
+    return (f'<div class="{kelas}"{gaya}><table class="tb"><thead><tr>{kepala}</tr></thead>'
             f'<tbody>{"".join(baris)}</tbody></table></div>')
 
 
