@@ -93,6 +93,16 @@ Pengguna tanpa hak akses admin tidak dapat mengakses halaman dashboard.
 
 ![Akses Non-Admin](screenshots/akses-non-admin.png)
 
+### 2. Pengujian Overview
+Memastikan informasi umum dari penjualan dan produk dapat ditampilkan dengan sesuai
+![Overview](screenshots/overview.png)
+
+
+![Overview Model-Prediksi](screenshots/overview-model-prediksi.png)
+
+
+![Overview Hasil Model-Prediksi](screenshots/overview-hasil-prediksi.png)
+
 ### 2. Pengujian Analisis Produk
 Memastikan informasi dan visualisasi analisis produk dapat ditampilkan sesuai data.
 
