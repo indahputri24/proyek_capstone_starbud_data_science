@@ -948,9 +948,10 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label { padding: 6px 5px !important; }
 .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label p { font-size: clamp(.58rem, 2.5cqw, .74rem); }
 
-/* Navigasi utama v13: bubble iOS, scoped agar tab unggahan tidak berubah. */
+/* Navigasi utama v14: target tab Streamlit langsung, tidak bergantung pada key container.
+   Tab di dalam tabpanel (misalnya Riwayat unggahan) tetap memakai gaya sebelumnya. */
 :root { --ivory: #F6F4F1; --nav-surface: #E7E1DA; --nav-border: #D6CCC1; --nav-active: #3B2416; --nav-ink: #5A4636; }
-.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) {
+:is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) {
   display: flex !important; flex-wrap: nowrap !important; box-sizing: border-box;
   width: 100%; gap: 6px !important; padding: 7px !important; margin-bottom: 20px;
   border-radius: 999px !important; background: var(--nav-surface) !important;
@@ -958,7 +959,7 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
   box-shadow: inset 0 1px 2px rgba(255,255,255,.75), 0 5px 14px rgba(59,36,22,.07) !important;
   overflow-x: auto; scrollbar-width: thin;
 }
-.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] {
+:is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] {
   flex: 1 1 0 !important; min-width: 0; white-space: nowrap !important;
   justify-content: center; min-height: 46px; padding: 10px 14px !important;
   background: transparent !important; color: var(--nav-ink) !important;
@@ -966,23 +967,23 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
   font-weight: 500 !important; box-shadow: none !important;
   transition: background-color .15s, color .15s, box-shadow .15s;
 }
-.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] p { color: inherit !important; font-weight: inherit !important; }
-.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"]:hover { background: rgba(255,255,255,.45) !important; }
-.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"][aria-selected="true"],
-.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"][data-selected="true"] {
+:is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] p { color: inherit !important; font-weight: inherit !important; }
+:is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"]:hover { background: rgba(255,255,255,.45) !important; }
+:is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"][aria-selected="true"],
+:is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"][data-selected="true"] {
   background: var(--nav-active) !important; color: #FFF8EE !important;
   border-color: #503522 !important; font-weight: 600 !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 3px 8px rgba(59,36,22,.24) !important;
 }
-.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"]:focus-visible { outline: 2px solid var(--caramel); outline-offset: -3px; }
+:is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"]:focus-visible { outline: 2px solid var(--caramel); outline-offset: -3px; }
 .ov-kpi-foot-date { column-gap: 8px; }
 .ov-kpi-foot-date span { flex: 1 1 auto; }
 .ov-kpi-foot-date b { flex: 0 0 auto; white-space: nowrap; overflow-wrap: normal; font-size: .78rem; }
 @media (max-width: 640px) {
-  .st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] { flex: 0 0 auto !important; min-width: 110px; padding: 10px 12px !important; }
+  :is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] { flex: 0 0 auto !important; min-width: 110px; padding: 10px 12px !important; }
   .ov-kpi-foot-date b { font-size: .76rem; }
 }
-@media (prefers-reduced-motion: reduce) { .st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] { transition: none; } }
 
 </style>
 """
