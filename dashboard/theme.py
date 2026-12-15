@@ -948,16 +948,51 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label { padding: 6px 5px !important; }
 .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label p { font-size: clamp(.58rem, 2.5cqw, .74rem); }
 
-/* ---------- v15: insight di dalam kartu grafik ---------- */
-.callout.in-card {
-  align-items: flex-start; gap: 10px; margin: 6px 0 14px; padding: 12px 14px;
-  background: #FAF7F2; border: 1px solid var(--line); border-radius: 12px; box-shadow: none;
+/* ---------- v16: insight di luar kartu grafik (kotak sendiri di bawahnya) ---------- */
+.callout.in-card, .callout.luar {
+  align-items: flex-start; gap: 10px; padding: 13px 16px;
+  border: 1px solid var(--line); border-radius: 14px;
   font-size: .86rem; font-weight: 400; line-height: 1.55; color: var(--text2);
 }
-.callout.in-card svg { margin-top: 2px; }
-.callout.in-card b { font-weight: 600; color: var(--coffee); }
+.callout.in-card { margin: 6px 0 14px; background: #FAF7F2; box-shadow: none; }
+.callout.luar { margin: 0 0 6px; background: var(--white); box-shadow: var(--shadow); height: 100%; box-sizing: border-box; }
+.callout.in-card svg, .callout.luar svg { margin-top: 2px; }
+.callout.in-card b, .callout.luar b { font-weight: 600; color: var(--coffee); }
 [class*="st-key-card_"] > [data-testid="stElementContainer"]:has(.callout.in-card) { margin-top: auto; }
-@media (max-width: 640px) { .callout.in-card { font-size: .84rem; padding: 11px 12px; } }
+/* v17: tinggi alami baris mengikuti insight terpanjang, tanpa tinggi maksimum.
+   Selektor anak langsung tidak menyentuh kolom/filter di dalam kartu grafik. */
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] .callout.luar) {
+  align-items: stretch !important;
+}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .callout.luar) {
+  display: flex !important; flex-direction: column !important; flex: 1 1 auto !important;
+  height: auto !important; min-height: 0;
+}
+/* Kartu grafik tetap memakai tinggi aslinya; hanya kotak insight yang meregang. */
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .callout.luar) > [data-testid="stLayoutWrapper"] {
+  flex: 0 0 auto !important;
+}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.callout.luar) {
+  flex: 1 0 auto !important;
+}
+[data-testid="stElementContainer"]:has(.callout.luar) { margin-top: -12px; }
+[data-testid="stElementContainer"]:has(.callout.luar),
+[data-testid="stElementContainer"]:has(.callout.luar) :is([data-testid="stMarkdown"], [data-testid="stMarkdown"] > div, [data-testid="stMarkdownContainer"]) {
+  display: flex !important; flex-direction: column !important; align-items: stretch !important;
+  flex: 1 0 auto !important; margin-bottom: 0 !important;
+}
+.callout.luar {
+  display: flex; flex-direction: row; align-items: center; flex: 1 0 auto;
+  min-height: 112px; height: auto; max-height: none; margin: 0;
+  box-sizing: border-box; overflow: visible;
+}
+.callout.luar > div { min-width: 0; overflow-wrap: anywhere; }
+.callout.luar svg { flex: 0 0 auto; margin-top: 0; }
+@media (max-width: 640px) {
+  .callout.in-card, .callout.luar { font-size: .84rem; padding: 11px 12px; }
+  .callout.luar { min-height: 0; }
+  [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.callout.luar) { margin-bottom: 12px !important; }
+}
 
 /* Navigasi utama v14: target tab Streamlit langsung, tidak bergantung pada key container.
    Tab di dalam tabpanel (misalnya Riwayat unggahan) tetap memakai gaya sebelumnya. */
@@ -1181,9 +1216,9 @@ def kartu_rincian(pasangan: list[tuple[str, str]], sorot=()):
     st.markdown(f'<div class="kv-grid">{isi}</div>', unsafe_allow_html=True)
 
 
-def insight(teks: str, kartu: bool = False):
-    """Kotak insight berikon lampu. `kartu=True` = versi ringkas di bagian bawah kartu grafik."""
-    kelas = "callout in-card" if kartu else "callout"
+def insight(teks: str, kartu: bool = False, luar: bool = False):
+    """Kotak insight berikon lampu. `luar=True` = kotak sendiri di bawah kartu grafik; `kartu=True` = di dalam kartu."""
+    kelas = "callout luar" if luar else ("callout in-card" if kartu else "callout")
     st.markdown(f'<div class="{kelas}">{icon("bulb", 17)}<div>{teks}</div></div>', unsafe_allow_html=True)
 
 
