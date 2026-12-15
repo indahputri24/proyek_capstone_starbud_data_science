@@ -477,9 +477,19 @@ def card():
     return st.container(key=f"card_{_card_n}")
 
 
-def plot(fig):
+def insight_grafik(teks):
+    """Kotak insight (ikon lampu) di bagian bawah kartu grafik."""
+    try:
+        insight(teks, kartu=True)
+    except TypeError:  # theme.py lama belum mengenal varian dalam-kartu
+        insight(teks)
+
+
+def plot(fig, catatan=None):
     with card():
         st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG, key=f"plot_{_card_n}")
+        if catatan:
+            insight_grafik(catatan)
 
 
 def rapi(d):
@@ -550,6 +560,176 @@ def insight_penjualan():
         slot = cnt.sum(axis=1).idxmax()
         items.append(("Jam tersibuk", slot, f"{mt.angka(cnt.sum(axis=1).max())} transaksi", "clock", "amber"))
     return items
+
+
+def _gabung(bagian):
+    bagian = [str(x) for x in bagian]
+    if len(bagian) <= 1:
+        return "".join(bagian)
+    return ", ".join(bagian[:-1]) + " dan " + bagian[-1]
+
+
+def _jam_label(j):
+    try:
+        return f"{int(float(j)):02d}.00"
+    except (TypeError, ValueError):
+        return str(j)
+
+
+def ins_omzet_bulanan(b):
+    if b is None or len(b) < 2:
+        return ""
+    top, low = b.loc[b["Total"].idxmax()], b.loc[b["Total"].idxmin()]
+    teks = (
+        f"Omzet tertinggi <b>{top['Bulan']}</b> ({mt.rp_singkat(top['Total'])}), "
+        f"terendah <b>{low['Bulan']}</b> ({mt.rp_singkat(low['Total'])})."
+    )
+    n_min = int((b["Minuman"] > b["Makanan"]).sum())
+    total = float(b["Total"].sum())
+    if total > 0:
+        porsi = mt.persen(float(b["Minuman"].sum()) / total * 100)
+        if n_min == len(b):
+            teks += f" <b>Minuman</b> unggul di semua bulan ({porsi} omzet)"
+        else:
+            teks += f" <b>Minuman</b> unggul di {n_min} dari {len(b)} bulan ({porsi} omzet)"
+        if "Omzet_per_Hari" in b.columns:
+            awal, akhir = b.iloc[0], b.iloc[-1]
+            arah = "naik" if akhir["Omzet_per_Hari"] > awal["Omzet_per_Hari"] else "turun"
+            if akhir["Omzet_per_Hari"] == awal["Omzet_per_Hari"]:
+                arah = "tetap"
+            teks += (
+                f"; rata-rata omzet harian {arah} dari {mt.rp_singkat(awal['Omzet_per_Hari'])} ({awal['Bulan']}) "
+                f"ke {mt.rp_singkat(akhir['Omzet_per_Hari'])} ({akhir['Bulan']})"
+            )
+        teks += "."
+    return teks
+
+
+def ins_unit_kategori(kat):
+    if kat is None or kat.empty:
+        return ""
+    t = kat.sort_values("Unit", ascending=False)
+    n_bawah = 2 if len(t) >= 5 else (1 if len(t) == 4 else 0)
+    atas = t.head(min(3, len(t) - n_bawah))
+    teks = "Volume terbesar: " + _gabung(f"<b>{x.Kategori}</b> ({mt.angka(x.Unit)} unit)" for x in atas.itertuples()) + "."
+    if n_bawah:
+        bawah = t.tail(n_bawah)
+        teks += (
+            " " + _gabung(f"<b>{x.Kategori}</b> ({mt.angka(x.Unit)})" for x in bawah.itertuples())
+            + " paling rendah, cocok didorong lewat paket atau promo."
+        )
+    return teks
+
+
+def ins_tren_harian(h):
+    if h is None or len(h) < 2:
+        return ""
+    maks, mins = h.loc[h["Omzet"].idxmax()], h.loc[h["Omzet"].idxmin()]
+    teks = (
+        f"Omzet harian bergerak dari <b>{mt.rp_singkat(mins['Omzet'])}</b> ({tgl_id(mins['Tanggal'])}) "
+        f"sampai <b>{mt.rp_singkat(maks['Omzet'])}</b> ({tgl_id(maks['Tanggal'])})."
+    )
+    if "MA7" in h.columns and h["MA7"].notna().any():
+        di_atas = int((h["Omzet"] > h["MA7"]).sum())
+        awal, akhir = h["MA7"].dropna().iloc[0], h["MA7"].dropna().iloc[-1]
+        arah = "naik" if akhir > awal * 1.02 else ("turun" if akhir < awal * 0.98 else "stabil")
+        teks += (
+            f" <b>{mt.angka(di_atas)}</b> dari {mt.angka(len(h))} hari berada di atas rata-rata 7 hari, "
+            f"yang kini {mt.rp_singkat(akhir)} ({arah} dibanding awal periode)."
+        )
+    return teks
+
+
+def ins_kontribusi_kategori(kat):
+    if kat is None or kat.empty:
+        return ""
+    t = kat.sort_values("Omzet", ascending=False)
+    n_bawah = 2 if len(t) >= 5 else (1 if len(t) == 4 else 0)
+    atas = t.head(min(3, len(t) - n_bawah))
+    teks = (
+        f"Dari total omzet <b>{mt.rp_singkat(t['Omzet'].sum())}</b>, "
+        + _gabung(f"<b>{x.Kategori}</b> ({mt.persen(x.Persen)})" for x in atas.itertuples())
+        + f" menyumbang {mt.persen(atas['Persen'].sum())}."
+    )
+    if n_bawah:
+        bawah = t.tail(n_bawah)
+        teks += (
+            " " + _gabung(f"{x.Kategori} ({mt.persen(x.Persen)})" for x in bawah.itertuples())
+            + " masih kecil, jadi stok dan promosi utama sebaiknya di kategori teratas."
+        )
+    return teks
+
+
+def ins_metode_bayar(bayar, kolom="Metode_Pembayaran"):
+    if bayar is None or bayar.empty:
+        return ""
+    t = bayar.sort_values("Persen", ascending=False)
+    top = t.iloc[0]
+    teks = f"<b>{top[kolom]}</b> mendominasi <b>{mt.persen(top['Persen'])}</b> omzet"
+    if "Transaksi" in t.columns:
+        teks += f" ({mt.angka(top['Transaksi'])} transaksi)"
+    if len(t) > 1:
+        teks += f", disusul <b>{t.iloc[1][kolom]}</b> {mt.persen(t.iloc[1]['Persen'])}"
+    teks += "."
+    if len(t) > 2:
+        sisa = t.iloc[2:]
+        teks += " " + _gabung(f"{r[kolom]} ({mt.persen(r['Persen'])})" for _, r in sisa.iterrows()) + " masih kecil."
+    if str(top[kolom]).strip().lower() == "tunai":
+        teks += " Pastikan uang kembalian selalu tersedia."
+    return teks
+
+
+def ins_tipe_pesanan(tipe, kolom="Tipe_Pesanan"):
+    if tipe is None or tipe.empty:
+        return ""
+    t = tipe.sort_values("Persen", ascending=False)
+    top = t.iloc[0]
+    teks = f"<b>{top[kolom]}</b> menyumbang <b>{mt.persen(top['Persen'])}</b> omzet"
+    if len(t) > 1:
+        teks += ", di atas " + _gabung(f"{r[kolom]} ({mt.persen(r['Persen'])})" for _, r in t.iloc[1:].iterrows())
+    teks += "."
+    if len(t) > 1:
+        teks += f" Layanan {top[kolom]} jadi prioritas; {t.iloc[-1][kolom]} masih berpeluang ditingkatkan."
+    return teks
+
+
+def ins_omzet_hari(r_hari, rata_all, sel=None):
+    if r_hari is None or len(r_hari) == 0:
+        return ""
+    puncak = r_hari.idxmax()
+    if sel:
+        tanda = "+" if sel["persen"] >= 0 else "-"
+        return (
+            f"Akhir pekan rata-rata <b>{mt.rp(sel['wk'])}</b> per hari, <b>{tanda}{mt.persen(abs(sel['persen']))}</b> "
+            f"dibanding hari kerja ({mt.rp(sel['wd'])}); rata-rata keseluruhan {mt.rp(rata_all)}. "
+            f"Puncak di <b>{puncak}</b>, jadi stok dan staf perlu ditambah pada hari itu."
+        )
+    return (
+        f"Tertinggi <b>{puncak}</b> ({mt.rp(r_hari.max())}), terendah <b>{r_hari.idxmin()}</b> ({mt.rp(r_hari.min())}); "
+        f"rata-rata keseluruhan {mt.rp(rata_all)}."
+    )
+
+
+def ins_heatmap(m):
+    if m is None or m.empty or float(m.fillna(0).values.sum()) <= 0:
+        return ""
+    m = m.fillna(0)
+    sel = m.stack().sort_values(ascending=False, kind="stable")
+    (h0, j0), v0 = sel.index[0], sel.iloc[0]
+    teks = f"Paling padat <b>{h0} pukul {_jam_label(j0)}</b> ({mt.angka(v0, 1)} transaksi)"
+    berikut = sel.iloc[1:3]
+    if len(berikut):
+        teks += ", diikuti " + _gabung(f"{h} {_jam_label(j)} ({mt.angka(v, 1)})" for (h, j), v in berikut.items())
+    teks += "."
+    per_jam = m.mean(axis=0)
+    sibuk = per_jam[per_jam >= float(m.values.mean())]
+    if len(sibuk) and len(sibuk) < len(per_jam):
+        sepi = per_jam.drop(sibuk.index).sort_values().head(2).sort_index()
+        teks += (
+            f" Jam sibuk sekitar <b>{_jam_label(sibuk.index[0])}–{_jam_label(sibuk.index[-1])}</b>; "
+            f"paling sepi pukul {_gabung(_jam_label(j) for j in sepi.index)}."
+        )
+    return teks
 
 
 def _label_periode(ts, gran):
@@ -1019,46 +1199,47 @@ def halaman_penjualan():
     banyak_bulan = len(b) > 1
     h2, r_hari = mt.hari_rata(df)
     ada_jam = df["Jam"].notna().any()
+    sel = mt.selisih_akhir_pekan(h2)
+    rata_all = h2["Omzet"].mean()
+    ins_hari = ins_omzet_hari(r_hari, rata_all, sel)
     l, r = st.columns([2, 1], gap="medium")
     with l:
-        plot(ch.tren_omzet(h))
+        plot(ch.tren_omzet(h), ins_tren_harian(h))
     with r:
-        plot(ch.donut_kategori(kat))
-    insight("Teratas: " + ", ".join(f"<b>{x.Kategori}</b> {mt.persen(x.Persen)}" for x in kat.head(3).itertuples()) + ".")
+        plot(ch.donut_kategori(kat), ins_kontribusi_kategori(kat))
 
     section("Perbandingan", "", eyebrow="")
     l, r = st.columns([2, 1], gap="medium")
     with l:
-        plot(ch.omzet_bulanan(b) if banyak_bulan else ch.omzet_hari(r_hari, h2["Omzet"].mean()))
+        if banyak_bulan:
+            plot(ch.omzet_bulanan(b), ins_omzet_bulanan(b))
+        else:
+            plot(ch.omzet_hari(r_hari, rata_all), ins_hari)
     with r:
-        plot(ch.unit_kategori(kat))
-    if banyak_bulan:
-        top, low = b.loc[b["Total"].idxmax()], b.loc[b["Total"].idxmin()]
-        insight(f"Tertinggi: <b>{top['Bulan']}</b> ({mt.rp(top['Total'])}), terendah: <b>{low['Bulan']}</b> ({mt.rp(low['Total'])}).")
+        plot(ch.unit_kategori(kat), ins_unit_kategori(kat))
 
     section("Pembayaran dan pesanan", "", eyebrow="")
     bayar = mt.komposisi(df, "Metode_Pembayaran")
+    tipe = mt.komposisi(df, "Tipe_Pesanan")
     l, r = st.columns(2, gap="medium")
     with l:
-        plot(ch.komposisi_bar(bayar, "Metode_Pembayaran", "Distribusi Omzet menurut Metode Pembayaran"))
+        plot(ch.komposisi_bar(bayar, "Metode_Pembayaran", "Distribusi Omzet menurut Metode Pembayaran"), ins_metode_bayar(bayar))
     with r:
-        plot(ch.komposisi_bar(mt.komposisi(df, "Tipe_Pesanan"), "Tipe_Pesanan", "Omzet menurut Tipe Pesanan"))
-    insight(f"Terbesar: <b>{bayar.iloc[0]['Metode_Pembayaran']}</b> ({mt.persen(bayar.iloc[0]['Persen'])}), {mt.angka(bayar.iloc[0]['Transaksi'])} transaksi.")
+        plot(ch.komposisi_bar(tipe, "Tipe_Pesanan", "Omzet menurut Tipe Pesanan"), ins_tipe_pesanan(tipe))
 
     section("Pola waktu", "", eyebrow="")
     if banyak_bulan and ada_jam:
+        peta = mt.heatmap_hari_jam(df)
         l, r = st.columns(2, gap="medium")
         with l:
-            plot(ch.omzet_hari(r_hari, h2["Omzet"].mean()))
+            plot(ch.omzet_hari(r_hari, rata_all), ins_hari)
         with r:
-            plot(ch.heatmap(mt.heatmap_hari_jam(df)))
+            plot(ch.heatmap(peta), ins_heatmap(peta))
     elif banyak_bulan:
-        plot(ch.omzet_hari(r_hari, h2["Omzet"].mean()))
+        plot(ch.omzet_hari(r_hari, rata_all), ins_hari)
     elif ada_jam:
-        plot(ch.heatmap(mt.heatmap_hari_jam(df)))
-    sel = mt.selisih_akhir_pekan(h2)
-    if sel:
-        insight(f"Akhir pekan <b>{mt.rp(sel['wk'])}</b> dibanding hari kerja <b>{mt.rp(sel['wd'])}</b> ({mt.persen(sel['persen'])}), puncak <b>{r_hari.idxmax()}</b>.")
+        peta = mt.heatmap_hari_jam(df)
+        plot(ch.heatmap(peta), ins_heatmap(peta))
 
 
 def halaman_produk():
