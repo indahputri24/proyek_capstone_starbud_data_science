@@ -1,10 +1,10 @@
 [theme]
 base = "light"
 primaryColor = "#C2702E"
-backgroundColor = "#FAF8F5"
-secondaryBackgroundColor = "#F3EEE6"
+backgroundColor = "#FAF6F0"
+secondaryBackgroundColor = "#F4EFE6" 
 textColor = "#2A1B14"
-borderColor = "#DDD3C6"
+borderColor = "#EBE6DE"
 dataframeHeaderBackgroundColor = "#FAF6F0"
 dataframeBorderColor = "#ECE6DD"
 baseRadius = "12px"
