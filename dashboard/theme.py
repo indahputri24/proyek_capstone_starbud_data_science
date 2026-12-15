@@ -983,15 +983,39 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 }
 .callout.luar {
   display: flex; flex-direction: row; align-items: center; flex: 1 0 auto;
-  min-height: 112px; height: auto; max-height: none; margin: 0;
+  min-height: 5.5rem; height: auto; max-height: none; margin: 0;
   box-sizing: border-box; overflow: visible;
 }
 .callout.luar > div { min-width: 0; overflow-wrap: anywhere; }
 .callout.luar svg { flex: 0 0 auto; margin-top: 0; }
-@media (max-width: 640px) {
-  .callout.in-card, .callout.luar { font-size: .84rem; padding: 11px 12px; }
+@media (max-width: 768px) {
+  .callout.in-card, .callout.luar { font-size: .875rem; line-height: 1.6; padding: .75rem; }
   .callout.luar { min-height: 0; }
   [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.callout.luar) { margin-bottom: 12px !important; }
+}
+
+/* v18: tabel ringkas, nama menu utuh; gulir hanya di tabel pada layar sempit. */
+.tb-wrap:not(.tb-full) { max-width: 100%; min-width: 0; }
+.tb-wrap:not(.tb-full) .tb { table-layout: auto; font-size: .82rem; line-height: 1.5; }
+.tb-wrap:not(.tb-full) .tb th { font-size: .7rem; letter-spacing: .035em; }
+.tb-wrap:not(.tb-full) .tb td.utama { white-space: nowrap; min-width: 12rem; font-weight: 500; }
+.tb-wrap:not(.tb-full) .tb td.num { white-space: nowrap; font-weight: 400; }
+.tb-wrap:not(.tb-full) .tb td.kuat { font-weight: 600; }
+.tb-wrap:not(.tb-full) .tb-bar { min-width: 5.8rem; gap: .5rem; }
+.tb-wrap:not(.tb-full) .tb-bar span { width: auto; min-width: 3.2rem; font-weight: 500; }
+.tb-wrap:not(.tb-full) .tb-bar i { min-width: 1.8rem; }
+.tb-wrap:not(.tb-full) .tb th, .tb-wrap:not(.tb-full) .tb td { padding: .7rem .65rem; }
+.tb-wrap:not(.tb-full) .tb-pill { font-weight: 400; white-space: nowrap; }
+@media (max-width: 768px) {
+  /* Hanya baris berinsight langsung: filter dan kolom di dalam grafik tidak berubah. */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] .callout.luar) {
+    flex-direction: column !important; gap: 1rem !important;
+  }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] .callout.luar) > [data-testid="stColumn"] {
+    width: 100% !important; flex: 1 1 auto !important; min-width: 0 !important;
+  }
+  .tb-wrap:not(.tb-full) .tb { font-size: .8rem; }
+  .tb-wrap:not(.tb-full) .tb th, .tb-wrap:not(.tb-full) .tb td { padding: .6rem; }
 }
 
 /* Navigasi utama v14: target tab Streamlit langsung, tidak bergantung pada key container.
