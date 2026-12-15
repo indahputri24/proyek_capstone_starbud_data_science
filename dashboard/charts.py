@@ -1,3 +1,5 @@
+import math
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -21,6 +23,21 @@ def rp_singkat(v) -> str:
     return f"Rp{v:.0f}"
 
 
+def _sumbu_rp(maks, n=5) -> dict:
+    """Skala rupiah ringkas (Rp500 rb, Rp1,5 jt) agar sumbu tidak memakan lebar grafik di layar sempit."""
+    try:
+        maks = float(maks)
+    except (TypeError, ValueError):
+        maks = 0.0
+    if not maks > 0:
+        maks = 1.0
+    kasar = maks / n
+    pangkat = 10 ** math.floor(math.log10(kasar))
+    langkah = next(m * pangkat for m in (1, 2, 5, 10) if m * pangkat >= kasar)
+    nilai = [i * langkah for i in range(int(maks // langkah) + 1)]
+    return dict(tickmode="array", tickvals=nilai, ticktext=[rp_singkat(v) for v in nilai])
+
+
 def _persen(v, d=1) -> str:
     return f"{float(v):.{d}f}%".replace(".", ",")
 
@@ -42,6 +59,7 @@ def tren_omzet(h, height=380):
     f.update_layout(title="Tren Omzet Harian", hovermode="x unified")
     f.update_yaxes(**RP_TICK, rangemode="tozero")
     if len(h):
+        f.update_yaxes(**_sumbu_rp(float(h["Omzet"].max()) * 1.22))
         maks, mins = h.loc[h["Omzet"].idxmax()], h.loc[h["Omzet"].idxmin()]
         f.add_trace(go.Scatter(x=[maks["Tanggal"], mins["Tanggal"]], y=[maks["Omzet"], mins["Omzet"]], mode="markers",
                                marker=dict(size=10, color=[P["teal"], P["danger"]], line=dict(color="#FFFFFF", width=2)),
@@ -59,19 +77,24 @@ def omzet_bulanan(b):
     f.add_bar(x=b["Bulan"], y=b["Minuman"], name="Minuman", marker_color=P["espresso"],
               hovertemplate="%{x}<br>Minuman: Rp%{y:,.0f}<extra></extra>")
     f.add_bar(x=b["Bulan"], y=b["Makanan"], name="Makanan", marker_color=P["amber"],
+              text=[rp_singkat(v) for v in total], textposition="outside", textangle=0,
+              textfont=dict(size=12, color=P["ink"]), cliponaxis=False,
               hovertemplate="%{x}<br>Makanan: Rp%{y:,.0f}<extra></extra>")
-    f.add_trace(go.Scatter(x=b["Bulan"], y=total, mode="text", text=[rp_singkat(v) for v in total],
-                           textposition="top center", textfont=dict(size=12, color=P["ink"]),
-                           showlegend=False, hoverinfo="skip", cliponaxis=False))
     f.add_trace(go.Scatter(x=b["Bulan"], y=b["Omzet_per_Hari"], name="Rata-rata omzet/hari (sumbu kanan)", mode="lines+markers",
                            line=dict(color=P["teal"], width=2.8), marker=dict(size=8, line=dict(color="#FFFFFF", width=1.5)),
                            hovertemplate="%{x}<br>Rata-rata/hari: Rp%{y:,.0f}<extra></extra>"), secondary_y=True)
     f.update_layout(barmode="stack", title="Omzet Bulanan: Minuman vs Makanan")
     # Batang memakai 2/3 tinggi grafik, garis rata-rata/hari di atasnya, supaya label total tidak tertimpa.
-    f.update_yaxes(**RP_TICK, secondary_y=False, range=[0, (float(total.max()) if len(total) else 1) * 1.5 or 1])
-    f.update_yaxes(**RP_TICK, secondary_y=True, showgrid=False, tickmode="auto", nticks=6,
-                   range=[0, (float(b["Omzet_per_Hari"].max()) if len(b) else 1) * 1.06 or 1])
-    return style_fig(f)
+    maks_kiri = (float(total.max()) if len(total) else 1) * 1.5 or 1
+    maks_kanan = (float(b["Omzet_per_Hari"].max()) if len(b) else 1) * 1.06 or 1
+    f.update_yaxes(**RP_TICK, secondary_y=False, range=[0, maks_kiri])
+    f.update_yaxes(**_sumbu_rp(maks_kiri), secondary_y=False)
+    f.update_yaxes(**RP_TICK, secondary_y=True, showgrid=False, range=[0, maks_kanan])
+    f.update_yaxes(**_sumbu_rp(maks_kanan), secondary_y=True)
+    f = style_fig(f)
+    # Label yang tidak muat di atas batang sempit disembunyikan, bukan ditumpuk.
+    f.update_layout(uniformtext=dict(minsize=9, mode="hide"))
+    return f
 
 
 def top_menu(m, n=10, height=420):
@@ -130,10 +153,7 @@ def donut_kategori(k, height=380):
     # Domain sedikit diperkecil agar label irisan kecil tetap di dalam area SVG.
     f = style_fig(f, height=height)
     f.update_traces(domain=dict(x=[0.08, 0.92], y=[0.05, 0.95]))
-    f.update_layout(margin=dict(l=28, r=28, t=112, b=48),
-                    title_text="<b>Kontribusi Kategori<br>terhadap Omzet</b>",
-                    title=dict(y=0.94, yanchor="top", pad=dict(t=8)),
-                    legend=dict(font=dict(size=11), y=1.02))
+    f.update_layout(margin=dict(l=28, r=28, t=92, b=48), legend=dict(font=dict(size=11), y=1.02))
     return f
 
 
@@ -158,8 +178,12 @@ def omzet_hari(r, rata_all):
                 annotation_text=f"<b>Rata-rata Rp{rata_all:,.0f}</b>".replace(",", "."), annotation_position="top left",
                 annotation_font=dict(size=12, color=P["teal"]))
     f.update_layout(title="Rata-rata Omzet per Hari (oranye = akhir pekan)")
-    f.update_yaxes(**RP_TICK, range=[0, (float(max(r.values)) if len(r) else 1) * 1.18 or 1])
-    return style_fig(f, legend=False)
+    maks = (float(max(r.values)) if len(r) else 1) * 1.18 or 1
+    f.update_yaxes(**RP_TICK, range=[0, maks])
+    f.update_yaxes(**_sumbu_rp(maks))
+    f = style_fig(f, legend=False)
+    f.update_layout(uniformtext=dict(minsize=9, mode="hide"))
+    return f
 
 
 def sebaran_tipe_hari(h):
@@ -187,11 +211,22 @@ def slot_grouped(rata):
 def heatmap(m):
     f = px.imshow(m, aspect="auto", text_auto=".1f", color_continuous_scale=["#FBF6EE", "#F0D2A8", "#C2702E", "#3B2416"],
                   labels=dict(x="Jam", y="Hari", color="Transaksi"), title="Rata-rata Transaksi per Hari dan Jam")
-    f.update_traces(hovertemplate="%{y}, jam %{x}:00<br>%{z:.1f} transaksi<extra></extra>", textfont=dict(size=10.5),
+    f.update_traces(hovertemplate="%{y}, jam %{x}:00<br>%{z:.1f} transaksi<extra></extra>", textfont=dict(size=10),
                     xgap=2, ygap=2)
     f.update_xaxes(dtick=1, showgrid=False)
     f.update_yaxes(showgrid=False)
-    return style_fig(f, legend=False)
+    f = style_fig(f, legend=False)
+    # Skala warna ramping dan angka jam kecil-mendatar agar kotak peta tetap lebar di layar sempit.
+    f.update_layout(coloraxis_colorbar=dict(thickness=10, len=0.85, title=dict(text="Transaksi", side="right"),
+                                            tickfont=dict(size=11)))
+    # Label jam tiap 2 jam agar tidak bertumpuk di layar sempit; setiap kotak tetap mewakili satu jam.
+    try:
+        jam_awal = int(min(m.columns))
+    except (TypeError, ValueError):
+        jam_awal = None
+    f.update_xaxes(tickangle=0, tickfont=dict(size=11),
+                   **(dict(tickmode="linear", tick0=jam_awal, dtick=2) if jam_awal is not None else {}))
+    return f
 
 
 def scatter_menu(s, top_nama):
@@ -248,8 +283,8 @@ def bar_produk(t, kolom, judul, height=420):
         textposition="outside", textfont=LABEL, cliponaxis=False)
     mx = float(t[kolom].max()) if len(t) else 0
     f.update_xaxes(title="Unit terjual" if kolom == "Unit" else "Total omzet",
-                   range=[0, mx * 1.22 if mx > 0 else 1],
-                   **({} if kolom == "Unit" else dict(tickprefix="Rp", tickformat=",.0f", nticks=4, tickangle=0)))
+                   range=[0, mx * (1.22 if kolom == "Unit" else 1.36) if mx > 0 else 1],
+                   **({} if kolom == "Unit" else dict(tickangle=0, **_sumbu_rp(mx * 1.36, 4))))
     f.update_yaxes(title="", autorange="reversed", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())
     return style_fig(f, height=height)
 
@@ -274,7 +309,7 @@ def bar_kontribusi(m, height=None):
     f.add_vline(x=rata, line_dash="dash", line_color=P["teal"])
     f.update_layout(title="Kontribusi Omzet per Produk (garis putus = rata-rata " + _persen(rata, 2) + ")")
     mx = float(t["Kontribusi"].max()) if len(t) else 1
-    f.update_xaxes(title="% dari total omzet", range=[0, mx * 1.2])
+    f.update_xaxes(title="% dari total omzet", range=[0, mx * 1.3])
     f.update_yaxes(title="", autorange="reversed", categoryorder="array", categoryarray=t["Nama_Produk"].tolist())
     return style_fig(f, height=height or max(480, 22 * len(t) + 130))
 
@@ -288,7 +323,7 @@ def tren_produk_chart(w, metrik, granularitas):
                     hovertemplate="%{fullData.name}<br>%{x|%d %b %Y}<br>" + metrik + ": " + pre + "%{y:,.0f}<extra></extra>")
     f.update_xaxes(title="")
     f.update_yaxes(title="Unit terjual" if metrik == "Unit" else "Omzet",
-                   **({} if metrik == "Unit" else dict(tickprefix="Rp", tickformat=",.0f")))
+                   **({} if metrik == "Unit" else dict(rangemode="tozero", **_sumbu_rp(float(long["Nilai"].max()) * 1.08 if len(long) else 1))))
     return style_fig(f, height=420)
 
 
@@ -301,7 +336,7 @@ def kategori_gabungan(k):
                            line=dict(color=P["teal"], width=2.8), marker=dict(size=10, color=P["teal"], line=dict(color="#FFFFFF", width=1.5)),
                            hovertemplate="%{x}<br>Unit: %{y:,.0f}<extra></extra>"), secondary_y=True)
     f.update_layout(title="Omzet dan Unit Terjual per Kategori")
-    f.update_yaxes(tickprefix="Rp", tickformat=",.0f", secondary_y=False, rangemode="tozero")
+    f.update_yaxes(secondary_y=False, rangemode="tozero", **_sumbu_rp(float(k["Omzet"].max()) * 1.08 if len(k) else 1))
     f.update_yaxes(title="Unit", tickformat=",.0f", secondary_y=True, showgrid=False, rangemode="tozero", tickmode="auto")
     return style_fig(f, height=420)
 
