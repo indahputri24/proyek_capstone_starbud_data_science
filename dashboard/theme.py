@@ -948,35 +948,41 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label { padding: 6px 5px !important; }
 .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label p { font-size: clamp(.58rem, 2.5cqw, .74rem); }
 
-/* Navigasi utama v12: tab browser, tanpa pergantian key tombol. */
-.st-key-main_tabs > [data-testid="stTabs"] > div > [role="tablist"],
-.st-key-main_tabs > [data-testid="stTabs"] > [data-baseweb="tab-list"] {
-  display: flex !important; flex-wrap: nowrap !important; width: 100%;
-  gap: 4px; padding: 5px; margin-bottom: 20px; border-radius: 16px;
-  background: #F6F5F3; border: 1px solid #E9E7E3;
+/* Navigasi utama v13: bubble iOS, scoped agar tab unggahan tidak berubah. */
+:root { --ivory: #F6F4F1; --nav-surface: #E7E1DA; --nav-border: #D6CCC1; --nav-active: #3B2416; --nav-ink: #5A4636; }
+.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) {
+  display: flex !important; flex-wrap: nowrap !important; box-sizing: border-box;
+  width: 100%; gap: 6px !important; padding: 7px !important; margin-bottom: 20px;
+  border-radius: 999px !important; background: var(--nav-surface) !important;
+  border: 1px solid var(--nav-border) !important;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.75), 0 5px 14px rgba(59,36,22,.07) !important;
   overflow-x: auto; scrollbar-width: thin;
 }
-.st-key-main_tabs > [data-testid="stTabs"] > div > [role="tablist"] > [role="tab"],
-.st-key-main_tabs > [data-testid="stTabs"] > [data-baseweb="tab-list"] > [role="tab"] {
-  flex: 1 1 0 !important; min-width: 0; white-space: nowrap;
-  justify-content: center; min-height: 44px; padding: 10px 14px;
-  color: var(--muted); border-radius: 12px; font-weight: 500;
-  transition: background-color .15s, color .15s; box-shadow: none;
+.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] {
+  flex: 1 1 0 !important; min-width: 0; white-space: nowrap !important;
+  justify-content: center; min-height: 46px; padding: 10px 14px !important;
+  background: transparent !important; color: var(--nav-ink) !important;
+  border: 1px solid transparent !important; border-radius: 999px !important;
+  font-weight: 500 !important; box-shadow: none !important;
+  transition: background-color .15s, color .15s, box-shadow .15s;
 }
-.st-key-main_tabs > [data-testid="stTabs"] > div > [role="tablist"] > [role="tab"][aria-selected="true"],
-.st-key-main_tabs > [data-testid="stTabs"] > div > [role="tablist"] > [role="tab"][data-selected="true"],
-.st-key-main_tabs > [data-testid="stTabs"] > [data-baseweb="tab-list"] > [role="tab"][aria-selected="true"] {
-  background: var(--coffee); color: #FFF8EE; box-shadow: 0 3px 9px rgba(42,27,20,.16);
+.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] p { color: inherit !important; font-weight: inherit !important; }
+.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"]:hover { background: rgba(255,255,255,.45) !important; }
+.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"][aria-selected="true"],
+.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"][data-selected="true"] {
+  background: var(--nav-active) !important; color: #FFF8EE !important;
+  border-color: #503522 !important; font-weight: 600 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 3px 8px rgba(59,36,22,.24) !important;
 }
-.st-key-main_tabs > [data-testid="stTabs"] > div > [role="tablist"] > [role="tab"]:focus-visible {
-  outline: 2px solid var(--caramel); outline-offset: -2px;
-}
+.st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"]:focus-visible { outline: 2px solid var(--caramel); outline-offset: -3px; }
+.ov-kpi-foot-date { column-gap: 8px; }
+.ov-kpi-foot-date span { flex: 1 1 auto; }
+.ov-kpi-foot-date b { flex: 0 0 auto; white-space: nowrap; overflow-wrap: normal; font-size: .78rem; }
 @media (max-width: 640px) {
-  .st-key-main_tabs > [data-testid="stTabs"] > div > [role="tablist"] > [role="tab"],
-  .st-key-main_tabs > [data-testid="stTabs"] > [data-baseweb="tab-list"] > [role="tab"] {
-    flex: 0 0 auto !important; min-width: 110px; padding: 10px 12px;
-  }
+  .st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] { flex: 0 0 auto !important; min-width: 110px; padding: 10px 12px !important; }
+  .ov-kpi-foot-date b { font-size: .76rem; }
 }
+@media (prefers-reduced-motion: reduce) { .st-key-main_tabs [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] { transition: none; } }
 
 </style>
 """
@@ -991,13 +997,14 @@ def ov_kpi_card(judul: str, nilai: str, sub_html: str, foot_kiri: str, foot_kana
     """Kartu KPI. `pct` diterima tetapi tidak digambar (tanpa garis progress)."""
     accent = {"sales": "#3B2416", "prod": "#C2702E", "mix": "#2F7D6B"}.get(sisi, "#3B2416")
     tip_html = f'<span class="ov-tip">i<span class="ov-tip-box">{html.escape(tip)}</span></span>' if tip else ""
+    foot_class = "ov-kpi-foot ov-kpi-foot-date" if foot_kiri == "Rentang prediksi" else "ov-kpi-foot"
     bar = ""  # garis progress tidak ditampilkan; `pct` tetap diterima agar pemanggilan lama aman
     st.markdown(
         f'<div class="ov-kpi" style="--accent:{accent}">'
         f'<div><div class="ov-kpi-head"><span class="ov-kpi-title">{html.escape(judul)}{tip_html}</span></div>'
         f'<div class="ov-kpi-val{" sm" if kecil else ""}">{nilai}</div>'
         f'<div class="ov-kpi-sub">{sub_html}</div></div>'
-        f'<div>{bar}<div class="ov-kpi-foot"><span>{html.escape(foot_kiri)}</span><b>{html.escape(foot_kanan)}</b></div></div>'
+        f'<div>{bar}<div class="{foot_class}"><span>{html.escape(foot_kiri)}</span><b>{html.escape(foot_kanan)}</b></div></div>'
         f'</div>',
         unsafe_allow_html=True,
     )
