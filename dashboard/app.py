@@ -316,7 +316,7 @@ def _tampil_hasil(h):
         a, b = st.columns(2)
         if a.button("Lihat dashboard", type="primary", icon=":material/check:", width="stretch", key="b_selesai"):
             st.session_state.pop("hasil_unggah", None)
-            st.session_state["hal"] = "Penjualan"
+            st.session_state["_tab_default"] = "Penjualan"
             st.rerun()
         if b.button("Unggah file lain", icon=":material/upload_file:", width="stretch", key="b_lagi"):
             st.session_state.pop("hasil_unggah", None)
@@ -466,7 +466,7 @@ def card():
 
 def plot(fig):
     with card():
-        st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+        st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG, key=f"plot_{_card_n}")
 
 
 def rapi(d):
@@ -611,6 +611,7 @@ def halaman_overview():
         unsafe_allow_html=True,
     )
 
+    # A. Ringkasan Penjualan 30 Hari Terakhir
     k = mt.kpi_penjualan(df_ov)
     p = mt.ringkasan_produk(df_ov)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
@@ -677,6 +678,7 @@ def halaman_overview():
 
     st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
+    # B. Analisis Tren dan Produk
     h = mt.harian(df_ov)
     puncak_h = h.loc[h["Omzet"].idxmax()] if not h.empty else None
     b2_kiri, b2_kanan = st.columns([1.3, 1], gap="medium")
@@ -696,7 +698,7 @@ def halaman_overview():
                     )
             fig_tren = ch.tren_omzet(h)
             fig_tren.update_layout(title_text="", height=330, margin=dict(t=28, b=8, l=8, r=8))
-            st.plotly_chart(fig_tren, width="stretch", config=PLOT_CONFIG)
+            st.plotly_chart(fig_tren, width="stretch", config=PLOT_CONFIG, key="ov_tren")
 
     with b2_kanan:
         with card():
@@ -716,10 +718,11 @@ def halaman_overview():
             sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
             fig_rank = ch.bar_produk(sumber_rank, kol_rank, "")
             fig_rank.update_layout(height=330, margin=dict(t=16, b=8, l=8, r=8))
-            st.plotly_chart(fig_rank, width="stretch", config=PLOT_CONFIG)
+            st.plotly_chart(fig_rank, width="stretch", config=PLOT_CONFIG, key="ov_rank")
 
     st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
+    # C. Komposisi Penjualan
     kat = mt.omzet_kategori(df_ov)
     bayar = mt.komposisi(df_ov, "Metode_Pembayaran")
     tipe = mt.komposisi(df_ov, "Tipe_Pesanan")
@@ -802,6 +805,7 @@ def halaman_overview():
                 desimal=1,
             )
 
+    # D. Model Prediksi Penjualan & Operasional
     artefak_dir = _path_artefak_prediksi()
     pakai_fallback = artefak_dir is None
     alasan_fallback = (
@@ -913,7 +917,7 @@ def halaman_overview():
     with card():
         st.markdown('<div class="ios-box-head">Kurva Proyeksi Omzet Harian</div>', unsafe_allow_html=True)
         st.markdown('<div class="ios-box-sub">Garis utama menunjukkan prediksi tengah beserta batas bawah & atas</div>', unsafe_allow_html=True)
-        st.plotly_chart(_chart_prediksi_ios(df_p, tampil_interval), width="stretch", config=PLOT_CONFIG)
+        st.plotly_chart(_chart_prediksi_ios(df_p, tampil_interval), width="stretch", config=PLOT_CONFIG, key="ov_proyeksi")
 
     st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
     with card():
@@ -1395,7 +1399,7 @@ def halaman_detail():
             tampilan = bagian[kolom].copy()
             if "Is_Promo" in tampilan:
                 tampilan["Is_Promo"] = tampilan["Is_Promo"].astype(str).str.lower().isin(["true", "1", "1.0", "ya", "yes"]).map({True: "Promo", False: "Nonpromo"})
-            
+            # Kunci berubah ketika hasil/halaman berubah: pilihan lama tidak menunjuk baris baru.
             import hashlib
             token = hashlib.sha256(repr((signature, halaman, tuple(bagian.astype(str).itertuples(index=False, name=None)))).encode()).hexdigest()[:16]
             for kol_rp in ["Harga_Satuan_Rp", "Subtotal_Rp"]:
@@ -1434,60 +1438,15 @@ def halaman_detail():
 
                     kartu_rincian([(nama_kol.get(c, c.replace("_", " ")), _isi(c)) for c in kol], sorot=("Subtotal", "Porsi", "Harga Satuan"))
 
-def ganti_halaman(nama):
-    st.session_state["hal"] = nama
-
-
-def render_nav():
-    cur = st.session_state.get("hal", NAMA_HAL[0])
-    if cur not in NAMA_HAL:
-        cur = NAMA_HAL[0]
-    with st.container(key="navbar"):
-        cols = st.columns(len(HALAMAN), gap="small")
-        for i, (nama, ikon) in enumerate(HALAMAN):
-            cols[i].button(
-                nama,
-                key=f"{'navon' if nama == cur else 'nav'}_{i}",
-                icon=ikon,
-                on_click=ganti_halaman,
-                args=(nama,),
-                width="stretch",
-            )
-    return cur
-
-
-def kunci_halaman(cur):
-    ss = st.session_state
-    prev = ss.get("_hal_prev")
-    if prev is None:
-        ss["_arah"], ss["_par"] = "f", 0
-    elif prev != cur:
-        ss["_arah"] = "r" if NAMA_HAL.index(cur) > NAMA_HAL.index(prev) else "l"
-        ss["_par"] = 1 - ss.get("_par", 0)
-    ss["_hal_prev"] = cur
-    return f"pg_{ss['_arah']}_{'ab'[ss['_par']]}"
-
-
-df_all = get_data()
-ada_data = not df_all.empty
-
-HAL = render_nav()
-
-if HAL == "Unggah Data":
-    with st.container(key=kunci_halaman(HAL)):
-        halaman_unggah()
-    st.stop()
-
-if not ada_data:
-    st.info("Belum ada data. Buka tab Unggah Data untuk mengunggah CSV.")
-    st.stop()
-
 FILTER_KEYS = ["f_rentang", "f_tahun", "f_bulan", "f_kat", "f_prod", "f_bayar", "f_tipe"]
+FILTER_PREFIXES = ("penjualan", "produk")
 
 
-def reset_filter():
-    for k in FILTER_KEYS:
-        st.session_state.pop(k, None)
+def reset_filter(prefix=None):
+    prefixes = (prefix,) if prefix else FILTER_PREFIXES
+    for nama in prefixes:
+        for key in FILTER_KEYS:
+            st.session_state.pop(f"{nama}_{key}", None)
 
 
 def _bersihkan(key, opsi):
@@ -1495,26 +1454,15 @@ def _bersihkan(key, opsi):
         st.session_state[key] = [v for v in st.session_state[key] if v in opsi]
 
 
-tmin = df_all["Tanggal"].min().date()
-tmax = df_all["Tanggal"].max().date()
-versi_data = (tmin, tmax, len(df_all), round(float(df_all["Subtotal_Rp"].sum()), 2))
-if st.session_state.get("_versi_data") != versi_data:
-    reset_filter()
-    st.session_state["_versi_data"] = versi_data
-
-if HAL in ("Overview", "Detail Data"):
-    d0, d1 = pd.Timestamp(tmin), pd.Timestamp(tmax)
-    f_kat = sorted(df_all["Kategori"].unique())
-    f_prod = []
-    df = df_all
-else:
-    if "exp_filter" not in st.session_state:
-        st.session_state["exp_filter"] = True
+def filter_analisis(prefix):
+    """Filter terpisah agar widget kedua tab tidak berbagi identitas."""
+    if f"{prefix}_exp_filter" not in st.session_state:
+        st.session_state[f"{prefix}_exp_filter"] = True
 
     with st.expander(
         "Filter analisis",
         icon=":material/tune:",
-        key="exp_filter",
+        key=f"{prefix}_exp_filter",
     ):
         a1, a2, a3, a4 = st.columns([1.55, 1, 1.15, 1.7], gap="medium")
         rentang = a1.date_input(
@@ -1522,27 +1470,27 @@ else:
             value=(tmin, tmax),
             min_value=tmin,
             max_value=tmax,
-            key="f_rentang",
+            key=f"{prefix}_f_rentang",
             format="DD/MM/YYYY",
         )
         tahun_opsi = sorted(df_all["Tahun"].unique().tolist())
-        f_tahun = a2.multiselect("Tahun", tahun_opsi, placeholder="Semua tahun", key="f_tahun")
+        f_tahun = a2.multiselect("Tahun", tahun_opsi, placeholder="Semua tahun", key=f"{prefix}_f_tahun")
         sumber_bulan = df_all[df_all["Tahun"].isin(f_tahun)] if f_tahun else df_all
         bulan_opsi = [NAMA_BULAN[i] for i in sorted(sumber_bulan["Bulan_Ke"].unique())]
-        _bersihkan("f_bulan", bulan_opsi)
-        f_bulan = a3.multiselect("Bulan", bulan_opsi, placeholder="Semua bulan", key="f_bulan")
+        _bersihkan(f"{prefix}_f_bulan", bulan_opsi)
+        f_bulan = a3.multiselect("Bulan", bulan_opsi, placeholder="Semua bulan", key=f"{prefix}_f_bulan")
         kat_opsi = sorted(df_all["Kategori"].unique())
-        f_kat = a4.multiselect("Kategori", kat_opsi, default=kat_opsi, key="f_kat")
+        f_kat = a4.multiselect("Kategori", kat_opsi, default=kat_opsi, key=f"{prefix}_f_kat")
 
         b1, b2, b3, b4 = st.columns([2, 1.55, 1.3, 0.9], gap="medium", vertical_alignment="bottom")
         prod_opsi = sorted(df_all.loc[df_all["Kategori"].isin(f_kat), "Nama_Produk"].unique())
-        _bersihkan("f_prod", prod_opsi)
-        f_prod = b1.multiselect("Produk", prod_opsi, placeholder="Semua produk", key="f_prod")
+        _bersihkan(f"{prefix}_f_prod", prod_opsi)
+        f_prod = b1.multiselect("Produk", prod_opsi, placeholder="Semua produk", key=f"{prefix}_f_prod")
         bayar_opsi = sorted(df_all["Metode_Pembayaran"].unique())
-        f_bayar = b2.multiselect("Pembayaran", bayar_opsi, default=bayar_opsi, key="f_bayar")
+        f_bayar = b2.multiselect("Pembayaran", bayar_opsi, default=bayar_opsi, key=f"{prefix}_f_bayar")
         tipe_opsi = sorted(df_all["Tipe_Pesanan"].unique())
-        f_tipe = b3.multiselect("Tipe pesanan", tipe_opsi, default=tipe_opsi, key="f_tipe")
-        b4.button("Atur ulang", on_click=reset_filter, icon=":material/restart_alt:", width="stretch", key="b_reset")
+        f_tipe = b3.multiselect("Tipe pesanan", tipe_opsi, default=tipe_opsi, key=f"{prefix}_f_tipe")
+        b4.button("Atur ulang", on_click=reset_filter, args=(prefix,), icon=":material/restart_alt:", width="stretch", key=f"{prefix}_b_reset")
         info_filter = st.empty()
 
     if isinstance(rentang, (tuple, list)):
@@ -1568,11 +1516,51 @@ else:
     PERIODE = f"{tgl_id(d0)} sampai {tgl_id(d1)}"
     info_filter.caption(f"{mt.angka(len(df))} dari {mt.angka(len(df_all))} baris | {PERIODE}")
 
-with st.container(key=kunci_halaman(HAL)):
-    if HAL == "Detail Data" or butuh_data(df, "penjualan"):
-        {
-            "Overview": halaman_overview,
-            "Penjualan": halaman_penjualan,
-            "Produk": halaman_produk,
-            "Detail Data": halaman_detail,
-        }[HAL]()
+    return df, d0, d1, f_kat, f_prod
+
+
+def render_dashboard_tabs():
+    # All content is sent once. Switching tabs stays in the browser (no callback).
+    global df, d0, d1, f_kat, f_prod, tmin, tmax
+    ada_data = not df_all.empty
+    if ada_data:
+        tmin = df_all["Tanggal"].min().date()
+        tmax = df_all["Tanggal"].max().date()
+        versi_data = (tmin, tmax, len(df_all), round(float(df_all["Subtotal_Rp"].sum()), 2))
+        if st.session_state.get("_versi_data") != versi_data:
+            reset_filter()
+            st.session_state["_versi_data"] = versi_data
+
+    default = st.session_state.get("_tab_default", "Overview")
+    if default not in NAMA_HAL:
+        default = "Overview"
+    # A stable container scopes only the main navigation, not the upload subtabs.
+    with st.container(key="main_tabs"):
+        tabs = st.tabs(NAMA_HAL, default=default)
+        for nama, tab in zip(NAMA_HAL, tabs):
+            with tab:
+                if nama == "Unggah Data":
+                    halaman_unggah()
+                    continue
+                if not ada_data:
+                    st.info("Belum ada data. Buka tab Unggah Data untuk mengunggah CSV.")
+                    continue
+                if nama in ("Overview", "Detail Data"):
+                    df = df_all
+                    d0, d1 = pd.Timestamp(tmin), pd.Timestamp(tmax)
+                    f_kat = sorted(df_all["Kategori"].unique())
+                    f_prod = []
+                else:
+                    prefix = "penjualan" if nama == "Penjualan" else "produk"
+                    df, d0, d1, f_kat, f_prod = filter_analisis(prefix)
+                if nama == "Detail Data" or butuh_data(df, "penjualan"):
+                    {
+                        "Overview": halaman_overview,
+                        "Penjualan": halaman_penjualan,
+                        "Produk": halaman_produk,
+                        "Detail Data": halaman_detail,
+                    }[nama]()
+
+
+df_all = get_data()
+render_dashboard_tabs()
