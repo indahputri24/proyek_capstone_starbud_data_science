@@ -1055,6 +1055,110 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 }
 @media (prefers-reduced-motion: reduce) { :is([data-testid="stTabs"], .stTabs) [role="tablist"]:not([role="tabpanel"] *) > [role="tab"] { transition: none; } }
 
+/* ===== v19: responsif di semua halaman (HP, tablet, laptop) =====
+   Prinsip: kata/angka tidak pernah terpotong per huruf; yang tidak muat disusun ke bawah
+   atau digulir di dalam kotaknya sendiri, bukan dipersempit. */
+.tb th, .tb td, .tb-pill, .pay-nama small, .pay-pct, .ov-mini-val, .ov-mini-sub, .ov-mini-top span,
+.kv b, .ov-kpi-foot b, .ios-pill, .sec-badge, .detail-filter { overflow-wrap: normal; word-break: normal; }
+.ov-kpi-val { overflow-wrap: break-word; }
+
+/* Tabel: isi sel satu baris; bila layar lebih sempit dari tabel, hanya tabel yang digulir ke samping. */
+.tb-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.tb thead th { white-space: nowrap; }
+.tb-wrap.tb-full { overflow-x: auto !important; overflow-y: hidden !important; }
+.tb-full .tb { table-layout: auto; width: 100%; }
+[class*="st-key-card_"] .tb-full .tb th, [class*="st-key-card_"] .tb-full .tb td {
+  white-space: nowrap !important; overflow-wrap: normal; padding: 12px !important; }
+.tb-full .tb-pill { white-space: nowrap; max-width: none; }
+
+/* Kotak ringkas (tipe pesanan, kategori): jumlah kolom mengikuti lebar kartu. */
+.ov-mini-grid, [class*="st-key-card_"]:has(.pay-list) .tipe-grid { grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr)); }
+.ov-mini-top { gap: 6px; flex-wrap: wrap; }
+.ov-mini-box { min-width: 0; }
+
+/* Kartu Komposisi: donat di atas daftar metode bayar saat kartunya sempit (berapa pun lebar layarnya). */
+[class*="st-key-card_"]:has(.pay-list) { container-type: inline-size; container-name: kartu-bayar; }
+.pay-nama small { white-space: normal; }
+@container kartu-bayar (max-width: 500px) {  /* lebar isi kartu, tanpa tepi dalamnya */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .pay-list) { flex-direction: column !important; flex-wrap: nowrap !important; gap: .5rem !important; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .pay-list) > [data-testid="stColumn"] {
+    width: 100% !important; min-width: 100% !important; flex: 0 0 auto !important; }
+  .pay-row { flex: 0 0 auto; min-height: 52px; max-height: none; }
+}
+
+/* Keterangan (i) tidak keluar dari tepi kanan layar. */
+.ov-tip-box { max-width: calc(100vw - 32px); }
+[data-testid="stColumn"]:last-child .ov-tip:hover .ov-tip-box { transform: translate(-200px, 24px); }
+
+/* Judul + pilihan peringkat: bersusun saat kartunya sempit, dengan ukuran huruf normal. */
+@container (max-width: 400px) {
+  .st-key-rank_header [data-testid="stHorizontalBlock"] { flex-direction: column !important; flex-wrap: nowrap !important; gap: .25rem !important; }
+  .st-key-rank_header [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { width: 100% !important; min-width: 100% !important; flex: 0 0 auto !important; }
+  .st-key-rank_header .ios-box-head { font-size: 1.02rem; white-space: normal; padding-top: 2px; }
+  .st-key-rank_header .rank-sub { font-size: .8rem; white-space: normal; margin-bottom: 4px; }
+  .st-key-rank_header .st-key-ov_rank_mode, .st-key-rank_header .st-key-ov_rank_mode > div { justify-content: flex-start; }
+  .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label { padding: 7px 12px !important; }
+  .st-key-rank_header .st-key-ov_rank_mode [role="radiogroup"] label p { font-size: .8rem; }
+}
+
+/* Peta jam: angka di tiap kotak hanya tampil bila kotaknya cukup lebar; nilainya tetap muncul saat disentuh. */
+[class*="st-key-card_"]:has(.heatmap-label) { container-type: inline-size; container-name: kartu-peta; }
+@container kartu-peta (max-width: 480px) { .js-plotly-plot .heatmap-label { display: none; } }
+
+@media (min-width: 641px) and (max-width: 1100px) {
+  /* Laptop kecil/tablet: baris berisi 4 kotak atau lebih menjadi 2 per baris (di HP tetap 1 per baris). */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(4)) { flex-wrap: wrap !important; row-gap: .9rem; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:nth-child(4)) > [data-testid="stColumn"] {
+    min-width: calc(50% - 1rem) !important; flex: 1 1 calc(50% - 1rem) !important; }
+}
+
+/* Judul grafik sebagai teks biasa: turun baris sendiri, tidak terpotong. */
+.chart-judul { margin-bottom: 0; overflow-wrap: break-word; }
+@media (min-width: 901px) and (max-width: 1279px) {
+  /* Dua grafik berdampingan: sediakan dua baris judul agar kartu kiri-kanan tetap sama tinggi. */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] + [data-testid="stColumn"]) > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [class*="st-key-card_"] .chart-judul { min-height: calc(2.7em + 2px); }
+}
+
+@media (max-width: 900px) {
+  /* Tablet: baris berisi kartu grafik/tabel menjadi satu kolom selebar halaman. */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [class*="st-key-card_"]) {
+    flex-direction: column !important; flex-wrap: nowrap !important; gap: 1rem !important; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [class*="st-key-card_"]) > [data-testid="stColumn"] {
+    width: 100% !important; min-width: 100% !important; flex: 0 0 auto !important; }
+  .ov-tip:hover .ov-tip-box { transform: translate(-200px, 24px); }
+}
+
+@media (max-width: 640px) {
+  /* HP: tepi halaman dan isi kartu lebih hemat ruang, tinggi kartu mengikuti isi. */
+  [data-testid="stMainBlockContainer"], .block-container { padding: 1.25rem .9rem 3rem; }
+  [class*="st-key-card_"] { padding: 16px !important; }
+  [class*="st-key-kotak_"] { padding: 16px !important; }
+  .st-key-dd_bar { padding: 14px; }
+  .ov-kpi { min-height: 0; padding: 18px !important; gap: 10px; }
+  .ov-kpi > div:first-child { grid-template-rows: auto; gap: 6px; }
+  .ov-kpi-val, .ov-kpi-val.sm, .ov-kpi-foot { min-height: 0; }
+  .icard { min-height: 0; padding: 16px; }
+  .ios-banner { padding: 16px 18px; gap: 10px; }
+  .ios-banner-title { font-size: 1.15rem; }
+  .ios-pill { font-size: .78rem; padding: 6px 12px; }
+  .ios-peak-pill { margin-left: 0; text-align: left; }
+  .sec { margin: 24px 0 12px; }
+  .sec-badge { margin-left: 0; }
+  /* Angka ringkas (st.metric) tetap dua per baris agar halaman tidak terlalu panjang. */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) { gap: .75rem !important; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"] {
+    min-width: calc(50% - .5rem) !important; flex: 1 1 calc(50% - .5rem) !important; }
+  [data-testid="stMetric"] { padding: 12px 12px !important; min-height: 0; }
+  [data-testid="stMetricValue"], .st-key-detail_data [data-testid="stMetricValue"] { font-size: 1.12rem !important; line-height: 1.35; }
+  [data-testid="stMetricValue"] > div { white-space: normal; overflow-wrap: break-word; }
+  [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.35; }
+  .detail-title { font-size: 1.2rem; }
+  .dd-info { align-items: flex-start; font-size: .82rem; margin-bottom: 10px; }
+  .kv { flex-basis: 130px; }
+  .stp { font-size: .78rem; padding: 4px 10px 4px 5px; }
+  .hasil-t { font-size: 1.1rem; }
+}
+
 </style>
 """
 
@@ -1272,6 +1376,7 @@ def style_fig(fig, height=380, legend=True):
                         bordercolor=PALETTE["coffee"]),
         bargap=0.28,
         uniformtext=dict(minsize=10, mode="show"),
+        dragmode=False,  # usapan di atas grafik menggulir halaman (HP/tablet); zoom tetap ada di tombol grafik
     )
     judul = fig.layout.title.text
     if judul and not judul.startswith("<b>"):
