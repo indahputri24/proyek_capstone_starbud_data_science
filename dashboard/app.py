@@ -611,7 +611,6 @@ def halaman_overview():
         unsafe_allow_html=True,
     )
 
-    # A. Ringkasan Penjualan 30 Hari Terakhir
     k = mt.kpi_penjualan(df_ov)
     p = mt.ringkasan_produk(df_ov)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
@@ -678,7 +677,6 @@ def halaman_overview():
 
     st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
-    # B. Analisis Tren dan Produk
     h = mt.harian(df_ov)
     puncak_h = h.loc[h["Omzet"].idxmax()] if not h.empty else None
     b2_kiri, b2_kanan = st.columns([1.3, 1], gap="medium")
@@ -703,10 +701,9 @@ def halaman_overview():
     with b2_kanan:
         with card():
             with st.container(key="rank_header"):
-                st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div><div class="ios-box-sub rank-sub">6 menu · kontribusi</div>', unsafe_allow_html=True)
-                hdr_l, hdr_r = st.columns([1, 1.55], vertical_alignment="center")
+                hdr_l, hdr_r = st.columns([1.25, 1], gap="small", vertical_alignment="top")
                 with hdr_l:
-                    st.empty()
+                    st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div><div class="ios-box-sub rank-sub">6 menu · kontribusi</div>', unsafe_allow_html=True)
                 with hdr_r:
                     pilihan_rank = st.radio(
                         "Urutan",
@@ -723,7 +720,6 @@ def halaman_overview():
 
     st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
-    # C. Komposisi Penjualan
     kat = mt.omzet_kategori(df_ov)
     bayar = mt.komposisi(df_ov, "Metode_Pembayaran")
     tipe = mt.komposisi(df_ov, "Tipe_Pesanan")
@@ -806,7 +802,6 @@ def halaman_overview():
                 desimal=1,
             )
 
-    # D. Model Prediksi Penjualan & Operasional
     artefak_dir = _path_artefak_prediksi()
     pakai_fallback = artefak_dir is None
     alasan_fallback = (
@@ -1400,7 +1395,7 @@ def halaman_detail():
             tampilan = bagian[kolom].copy()
             if "Is_Promo" in tampilan:
                 tampilan["Is_Promo"] = tampilan["Is_Promo"].astype(str).str.lower().isin(["true", "1", "1.0", "ya", "yes"]).map({True: "Promo", False: "Nonpromo"})
-            # Kunci berubah ketika hasil/halaman berubah: pilihan lama tidak menunjuk baris baru.
+            
             import hashlib
             token = hashlib.sha256(repr((signature, halaman, tuple(bagian.astype(str).itertuples(index=False, name=None)))).encode()).hexdigest()[:16]
             for kol_rp in ["Harga_Satuan_Rp", "Subtotal_Rp"]:
