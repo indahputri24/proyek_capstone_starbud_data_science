@@ -702,18 +702,19 @@ def halaman_overview():
 
     with b2_kanan:
         with card():
-            st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div>', unsafe_allow_html=True)
-            hdr_l, hdr_r = st.columns([1, 1.55], vertical_alignment="center")
-            with hdr_l:
-                st.markdown('<div class="rank-sub">6 menu · kontribusi</div>', unsafe_allow_html=True)
-            with hdr_r:
-                pilihan_rank = st.radio(
-                    "Urutan",
-                    ["Jumlah Terjual", "Total Omzet"],
-                    horizontal=True,
-                    label_visibility="collapsed",
-                    key="ov_rank_mode",
-                )
+            with st.container(key="rank_header"):
+                st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div><div class="ios-box-sub rank-sub">6 menu · kontribusi</div>', unsafe_allow_html=True)
+                hdr_l, hdr_r = st.columns([1, 1.55], vertical_alignment="center")
+                with hdr_l:
+                    st.empty()
+                with hdr_r:
+                    pilihan_rank = st.radio(
+                        "Urutan",
+                        ["Jumlah Terjual", "Total Omzet"],
+                        horizontal=True,
+                        label_visibility="collapsed",
+                        key="ov_rank_mode",
+                    )
             kol_rank = "Unit" if pilihan_rank == "Jumlah Terjual" else "Omzet"
             sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
             fig_rank = ch.bar_produk(sumber_rank, kol_rank, "")
@@ -756,7 +757,6 @@ def halaman_overview():
                 f'<div class="pay-sep"><span>Tipe Pesanan</span><span>Total omzet · {mt.rp_singkat(tipe["Omzet"].sum())}</span></div>',
                 unsafe_allow_html=True,
             )
-            st.markdown('<div class="pay-period">Total pendapatan seluruh tipe pesanan · periode 30 hari di atas</div>', unsafe_allow_html=True)
             tipe_boxes = []
             for row in tipe.itertuples():
                 tipe_boxes.append(
@@ -915,47 +915,45 @@ def halaman_overview():
 
     st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
-    pr_kiri, pr_kanan = st.columns([1.2, 1], gap="medium")
-    with pr_kiri:
-        with card():
-            st.markdown('<div class="ios-box-head">Kurva Proyeksi Omzet Harian</div>', unsafe_allow_html=True)
-            st.markdown('<div class="ios-box-sub">Garis utama menunjukkan prediksi tengah beserta batas bawah & atas</div>', unsafe_allow_html=True)
-            st.plotly_chart(_chart_prediksi_ios(df_p, tampil_interval), width="stretch", config=PLOT_CONFIG)
+    with card():
+        st.markdown('<div class="ios-box-head">Kurva Proyeksi Omzet Harian</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ios-box-sub">Garis utama menunjukkan prediksi tengah beserta batas bawah & atas</div>', unsafe_allow_html=True)
+        st.plotly_chart(_chart_prediksi_ios(df_p, tampil_interval), width="stretch", config=PLOT_CONFIG)
 
-    with pr_kanan:
-        with card():
-            st.markdown('<div class="ios-box-head">Rincian Proyeksi Harian</div>', unsafe_allow_html=True)
-            st.markdown('<div class="ios-box-sub">Estimasi omzet, transaksi, porsi terjual, dan tingkat keramaian per hari</div>', unsafe_allow_html=True)
-            df_tampil_p = df_p.rename(
-                columns={
-                    "tanggal": "Tanggal",
-                    "hari": "Hari",
-                    "tipe_hari": "Tipe Hari",
-                    "omzet_bawah": "Omzet Min",
-                    "omzet_prediksi": "Proyeksi Omzet",
-                    "omzet_atas": "Omzet Maks",
-                    "transaksi_prediksi": "Transaksi",
-                    "unit_prediksi": "Porsi Terjual",
-                    "kategori_keramaian": "Keramaian",
-                }
-            )
-            kol_tampil_p = [
-                c for c in [
-                    "Tanggal", "Hari", "Tipe Hari", "Omzet Min", "Proyeksi Omzet",
-                    "Omzet Maks", "Transaksi", "Porsi Terjual", "Pelauang Ramai", "Keramaian"
-                ] if c in df_tampil_p.columns
-            ]
-            if "peluang_ramai" in df_tampil_p.columns:
-                df_tampil_p = df_tampil_p.rename(columns={"peluang_ramai": "Peluang Ramai"})
-                kol_tampil_p = [c if c != "Pelauang Ramai" else "Peluang Ramai" for c in kol_tampil_p]
-            kol_rp = [c for c in ["Omzet Min", "Proyeksi Omzet", "Omzet Maks"] if c in df_tampil_p.columns]
-            tabel_hidup(
-                df_tampil_p[kol_tampil_p],
-                rupiah=kol_rp,
-                pil=[c for c in ["Tipe Hari", "Keramaian"] if c in kol_tampil_p],
-                tinggi=300,
-                desimal=1,
-            )
+    st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
+    with card():
+        st.markdown('<div class="ios-box-head">Rincian Proyeksi Harian</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ios-box-sub">Estimasi omzet, transaksi, porsi terjual, dan tingkat keramaian per hari</div>', unsafe_allow_html=True)
+        df_tampil_p = df_p.rename(
+            columns={
+                "tanggal": "Tanggal",
+                "hari": "Hari",
+                "tipe_hari": "Tipe Hari",
+                "omzet_bawah": "Omzet Min",
+                "omzet_prediksi": "Proyeksi Omzet",
+                "omzet_atas": "Omzet Maks",
+                "transaksi_prediksi": "Transaksi",
+                "unit_prediksi": "Porsi Terjual",
+                "kategori_keramaian": "Keramaian",
+            }
+        )
+        kol_tampil_p = [
+            c for c in [
+                "Tanggal", "Hari", "Tipe Hari", "Omzet Min", "Proyeksi Omzet",
+                "Omzet Maks", "Transaksi", "Porsi Terjual", "Pelauang Ramai", "Keramaian"
+            ] if c in df_tampil_p.columns
+        ]
+        if "peluang_ramai" in df_tampil_p.columns:
+            df_tampil_p = df_tampil_p.rename(columns={"peluang_ramai": "Peluang Ramai"})
+            kol_tampil_p = [c if c != "Pelauang Ramai" else "Peluang Ramai" for c in kol_tampil_p]
+        kol_rp = [c for c in ["Omzet Min", "Proyeksi Omzet", "Omzet Maks"] if c in df_tampil_p.columns]
+        tabel_hidup(
+            df_tampil_p[kol_tampil_p],
+            rupiah=kol_rp,
+            pil=[c for c in ["Tipe Hari", "Keramaian"] if c in kol_tampil_p],
+            penuh=True,
+            desimal=1,
+        )
 
     if pakai_menu:
         st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
