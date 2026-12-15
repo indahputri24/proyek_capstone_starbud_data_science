@@ -114,13 +114,27 @@ def pareto(m):
 def donut_kategori(k, height=380):
     f = px.pie(k, names="Kategori", values="Omzet", hole=0.6, color="Kategori", color_discrete_map=WARNA_KATEGORI,
                title="Kontribusi Kategori terhadap Omzet")
+    # Irisan kecil (< 8%) diberi label di luar lingkaran supaya persentasenya tidak terpotong atau bertumpuk.
+    total = float(k["Omzet"].sum())
+    porsi = [(float(v) / total * 100 if total else 0) for v in k["Omzet"]]
     f.update_traces(textinfo="percent", sort=False, textfont=dict(size=13), insidetextorientation="horizontal",
+                    textposition=["inside" if p >= 8 else "outside" for p in porsi],
+                    outsidetextfont=dict(size=12, color=P["ink"]), automargin=True,
+                    texttemplate="%{percent:.1%}",
                     marker=dict(line=dict(color="#FFFFFF", width=2)),
                     hovertemplate="%{label}<br>Rp%{value:,.0f} (%{percent})<extra></extra>")
     f.add_annotation(x=0.5, y=0.5, showarrow=False, align="center",
                      text=f"<span style='font-size:11.5px;color:{P['text2']}'>Total omzet</span><br>"
                           f"<b style='font-size:17px;color:{P['coffee']}'>{rp_singkat(k['Omzet'].sum())}</b>")
-    return style_fig(f, height=height)
+    # Beri ruang eksplisit setelah style_fig (margin bawaan bawah hanya 8px).
+    # Domain sedikit diperkecil agar label irisan kecil tetap di dalam area SVG.
+    f = style_fig(f, height=height)
+    f.update_traces(domain=dict(x=[0.08, 0.92], y=[0.05, 0.95]))
+    f.update_layout(margin=dict(l=28, r=28, t=112, b=48),
+                    title_text="<b>Kontribusi Kategori<br>terhadap Omzet</b>",
+                    title=dict(y=0.94, yanchor="top", pad=dict(t=8)),
+                    legend=dict(font=dict(size=11), y=1.02))
+    return f
 
 
 def unit_kategori(k, height=380):
