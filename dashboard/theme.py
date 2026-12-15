@@ -647,11 +647,11 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 [data-testid="stCaptionContainer"] p { color: var(--text2) !important; }
 
 :root {
-  --ivory: #FAF8F5; --line: #ECE6DD; --line-strong: #DDD3C6; --r: 20px; --r-sm: 12px;
+  --ivory: #FAF6F0; --line: #EBE6DE; --line-strong: #DDD3C6; --r: 20px; --r-sm: 12px;
   --shadow: 0 1px 2px rgba(42,27,20,.04), 0 6px 20px rgba(42,27,20,.06);
   --shadow-up: 0 2px 4px rgba(42,27,20,.05), 0 14px 30px rgba(42,27,20,.10);
 }
-.stApp { background: var(--ivory); }
+.stApp { background: var(--ivory) !important; }
 .st-key-header { background: #2A1B14; border: 0; border-radius: 24px; padding: 26px 30px; box-shadow: var(--shadow); }
 .st-key-header::before { background: radial-gradient(circle at 92% 0%, rgba(194,112,46,.28), transparent 52%); }
 .sb-title { font-size: 2rem; letter-spacing: -.02em; }
