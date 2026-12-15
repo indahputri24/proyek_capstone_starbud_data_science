@@ -94,7 +94,7 @@ def ambil_artefak_prediksi(artefak_dir: str):
 
 
 def _path_artefak_prediksi() -> str | None:
-    for nama_folder in ("artefak_model_starbud", "artefak"):
+    for nama_folder in ("artefak_model_starbud"):
         lokal = BASE / nama_folder
         if (lokal / "metadata_model.json").exists():
             return str(lokal)
