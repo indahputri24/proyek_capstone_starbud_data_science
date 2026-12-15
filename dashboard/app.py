@@ -577,8 +577,16 @@ def _jam_label(j):
 
 
 def ins_omzet_bulanan(b):
-    if b is None or len(b) < 2:
+    if b is None or len(b) == 0:
         return ""
+    if len(b) == 1:
+        x = b.iloc[0]
+        teks = f"Periode ini hanya mencakup <b>{x['Bulan']}</b> dengan omzet <b>{mt.rp_singkat(x['Total'])}</b>"
+        if float(x["Total"]) > 0:
+            teks += f", {mt.persen(float(x['Minuman']) / float(x['Total']) * 100)} dari Minuman"
+        if "Omzet_per_Hari" in b.columns:
+            teks += f" (rata-rata {mt.rp_singkat(x['Omzet_per_Hari'])} per hari)"
+        return teks + ". Perluas rentang tanggal untuk membandingkan antarbulan."
     top, low = b.loc[b["Total"].idxmax()], b.loc[b["Total"].idxmin()]
     teks = (
         f"Omzet tertinggi <b>{top['Bulan']}</b> ({mt.rp_singkat(top['Total'])}), "
@@ -635,7 +643,7 @@ def ins_tren_harian(h):
         arah = "naik" if akhir > awal * 1.02 else ("turun" if akhir < awal * 0.98 else "stabil")
         teks += (
             f" <b>{mt.angka(di_atas)}</b> dari {mt.angka(len(h))} hari berada di atas rata-rata 7 hari, "
-            f"yang kini {mt.rp_singkat(akhir)} ({arah} dibanding awal periode)."
+            f"yang kini {mt.rp_singkat(akhir)} ({arah} dibanding awal periode); telusuri penyebab hari terendah."
         )
     return teks
 
@@ -673,8 +681,9 @@ def ins_metode_bayar(bayar, kolom="Metode_Pembayaran"):
     teks += "."
     if len(t) > 2:
         sisa = t.iloc[2:]
-        teks += " " + _gabung(f"{r[kolom]} ({mt.persen(r['Persen'])})" for _, r in sisa.iterrows()) + " masih kecil."
-    if str(top[kolom]).strip().lower() == "tunai":
+        teks += " " + _gabung(f"{r[kolom]} ({mt.persen(r['Persen'])})" for _, r in sisa.iterrows()) + " masih kecil"
+        teks += "; pastikan uang kembalian selalu tersedia." if str(top[kolom]).strip().lower() == "tunai" else "."
+    elif str(top[kolom]).strip().lower() == "tunai":
         teks += " Pastikan uang kembalian selalu tersedia."
     return teks
 
@@ -727,7 +736,7 @@ def ins_heatmap(m):
         sepi = per_jam.drop(sibuk.index).sort_values().head(2).sort_index()
         teks += (
             f" Jam sibuk sekitar <b>{_jam_label(sibuk.index[0])}–{_jam_label(sibuk.index[-1])}</b>; "
-            f"paling sepi pukul {_gabung(_jam_label(j) for j in sepi.index)}."
+            f"paling sepi pukul {_gabung(_jam_label(j) for j in sepi.index)}, jadi jadwal staf bisa mengikuti pola ini."
         )
     return teks
 
@@ -1196,7 +1205,6 @@ def halaman_penjualan():
     h = mt.harian(df)
     kat = mt.omzet_kategori(df)
     b = mt.bulanan_kelompok(df)
-    banyak_bulan = len(b) > 1
     h2, r_hari = mt.hari_rata(df)
     ada_jam = df["Jam"].notna().any()
     sel = mt.selisih_akhir_pekan(h2)
@@ -1211,10 +1219,7 @@ def halaman_penjualan():
     section("Perbandingan", "", eyebrow="")
     l, r = st.columns([2, 1], gap="medium")
     with l:
-        if banyak_bulan:
-            plot(ch.omzet_bulanan(b), ins_omzet_bulanan(b))
-        else:
-            plot(ch.omzet_hari(r_hari, rata_all), ins_hari)
+        plot(ch.omzet_bulanan(b), ins_omzet_bulanan(b))
     with r:
         plot(ch.unit_kategori(kat), ins_unit_kategori(kat))
 
@@ -1228,18 +1233,16 @@ def halaman_penjualan():
         plot(ch.komposisi_bar(tipe, "Tipe_Pesanan", "Omzet menurut Tipe Pesanan"), ins_tipe_pesanan(tipe))
 
     section("Pola waktu", "", eyebrow="")
-    if banyak_bulan and ada_jam:
+    # Rata-rata Omzet per Hari selalu di Pola waktu; peta jam ikut tampil bila data jam tersedia.
+    if ada_jam:
         peta = mt.heatmap_hari_jam(df)
         l, r = st.columns(2, gap="medium")
         with l:
             plot(ch.omzet_hari(r_hari, rata_all), ins_hari)
         with r:
             plot(ch.heatmap(peta), ins_heatmap(peta))
-    elif banyak_bulan:
+    else:
         plot(ch.omzet_hari(r_hari, rata_all), ins_hari)
-    elif ada_jam:
-        peta = mt.heatmap_hari_jam(df)
-        plot(ch.heatmap(peta), ins_heatmap(peta))
 
 
 def halaman_produk():
