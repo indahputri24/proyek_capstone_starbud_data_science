@@ -1,6 +1,7 @@
 import base64
 import html
 import math
+import re
 from datetime import date
 
 import pandas as pd
@@ -485,8 +486,28 @@ def insight_grafik(teks):
         insight(teks)
 
 
+def _judul_grafik(fig):
+    """Ambil judul dari grafik agar ditampilkan sebagai teks biasa di atasnya.
+
+    Judul di dalam Plotly tidak bisa turun baris, sehingga terpotong di layar sempit.
+    Ruang judul di dalam grafik ikut dikurangi; area gambarnya tidak berubah.
+    """
+    teks = " ".join(re.sub(r"<[^>]+>", " ", str(fig.layout.title.text or "")).split())
+    if not teks:
+        return ""
+    atas = fig.layout.margin.t if fig.layout.margin.t is not None else 92
+    potong = int(min(30, max(0, atas - 24)))
+    fig.update_layout(title_text="", margin_t=atas - potong)
+    if fig.layout.height:
+        fig.update_layout(height=fig.layout.height - potong)
+    return teks
+
+
 def plot(fig, catatan=None):
     with card():
+        judul = _judul_grafik(fig)
+        if judul:
+            st.markdown(f'<div class="ios-box-head chart-judul">{html.escape(judul)}</div>', unsafe_allow_html=True)
         st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG, key=f"plot_{_card_n}")
     if catatan:  # di luar kartu grafik
         insight_grafik(catatan)
