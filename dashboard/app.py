@@ -1043,6 +1043,85 @@ def _chart_prediksi_ios(df_pred: pd.DataFrame, tampil_interval: bool) -> go.Figu
     return fig
 
 
+def tampil_analisis_spk(hasil):
+    """Analisis tambahan memakai hasil proyeksi yang sama, tanpa mengubahnya."""
+    st.markdown("### Analisis Pendukung Keputusan (SAW, Fuzzy & Tabel Keputusan)")
+    try:
+        from spk import (
+            evaluasi_fuzzy_stok,
+            hitung_saw_menu,
+            siapkan_df_menu_spk,
+            tabel_keputusan_df,
+        )
+    except ModuleNotFoundError as err:
+        if err.name != "spk":
+            raise
+        st.warning("Analisis SPK belum tersedia. Letakkan spk.py di folder yang sama dengan app.py.")
+        return
+
+    daftar_hari = hasil.get("data", []) if isinstance(hasil, dict) else []
+    if daftar_hari:
+        opsi_tgl = [str(item.get("tanggal", f"Hari {i+1}")) for i, item in enumerate(daftar_hari)]
+        idx_pilih = st.selectbox(
+            "Pilih tanggal proyeksi untuk evaluasi SAW & Fuzzy",
+            options=range(len(daftar_hari)),
+            format_func=lambda idx: opsi_tgl[idx],
+            key="spk_pilih_tanggal",
+        )
+        hari_terpilih = daftar_hari[idx_pilih]
+        peluang_hari = float(hari_terpilih.get("peluang_ramai", 0.5))
+        df_menu_raw = siapkan_df_menu_spk(hari_terpilih.get("menu"))
+        if not df_menu_raw.empty:
+            rata_unit = float(df_menu_raw["prediksi_unit"].mean())
+            max_unit = float(df_menu_raw["prediksi_unit"].max())
+            fuzzy_info = evaluasi_fuzzy_stok(
+                peluang_ramai=peluang_hari,
+                prediksi_unit=max_unit,
+                rata_unit=rata_unit,
+            )
+            st.markdown(
+                """<style>
+                .st-key-spk_ringkasan [data-testid="stMetricValue"],
+                .st-key-spk_ringkasan [data-testid="stMetricValue"] > div {
+                    white-space: normal !important;
+                    overflow: visible !important;
+                    text-overflow: clip !important;
+                    overflow-wrap: normal !important;
+                    word-break: normal !important;
+                }
+                @media (max-width: 768px) {
+                    .st-key-spk_ringkasan [data-testid="stHorizontalBlock"] {
+                        flex-direction: column !important;
+                    }
+                    .st-key-spk_ringkasan [data-testid="stColumn"] {
+                        width: 100% !important;
+                        min-width: 0 !important;
+                        flex: 1 1 auto !important;
+                    }
+                }
+                </style>""",
+                unsafe_allow_html=True,
+            )
+            with st.container(key="spk_ringkasan"):
+                k1, k2, k3 = st.columns(3)
+                k1.metric("Rekomendasi Fuzzy Stok", fuzzy_info["rekomendasi_fuzzy"])
+                k2.metric("Skor Defuzzifikasi Fuzzy", f"{fuzzy_info['skor_fuzzy']} / 100")
+                k3.metric("Peluang Hari Ramai", f"{peluang_hari * 100:.1f}%")
+            with st.expander("Lihat detail derajat keanggotaan Fuzzy"):
+                st.json(fuzzy_info["keanggotaan"])
+            df_saw = hitung_saw_menu(df_menu_raw)
+            st.caption("Peringkat Prioritas Menu — Metode Simple Additive Weighting (SAW)")
+            st.dataframe(
+                df_saw[["peringkat_saw", "menu", "prediksi_unit", "porsi_siap", "skor_saw"]],
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.info("Data rincian per menu pada tanggal terpilih belum tersedia untuk perhitungan SAW menu.")
+    st.caption("Tabel Keputusan Operasional Harian")
+    st.dataframe(tabel_keputusan_df(), use_container_width=True, hide_index=True)
+
+
 def halaman_overview():
     tgl_max = df_all["Tanggal"].max()
     tgl_min_30 = max(df_all["Tanggal"].min(), tgl_max - pd.Timedelta(days=29))
@@ -1433,6 +1512,9 @@ def halaman_overview():
                     )
                     df_menu = df_menu[df_menu[kol_nama].astype(str).str.contains(cari_menu, case=False, na=False)]
                 tabel_hidup(df_menu, tinggi=380, desimal=1)
+
+    with card():
+        tampil_analisis_spk(hasil)
 
 
 def halaman_penjualan():
