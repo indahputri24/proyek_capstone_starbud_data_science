@@ -908,6 +908,34 @@ div[role="dialog"] h5 { font-size: 1.02rem; font-weight: 500; color: var(--coffe
 .pay-list { flex: 1 1 auto; justify-content: center; gap: 10px; }
 .pay-row { flex: 1 1 0; min-height: 54px; max-height: 84px; padding: 9px 14px; }
 .pay-sep { margin-top: 0; padding-top: 16px; }
+
+/* ===== v9: posisi KPI konsisten, isi lega, jarak tipe pesanan ===== */
+[data-testid="stHorizontalBlock"]:has(.ov-kpi) > [data-testid="stColumn"] > [data-testid="stVerticalBlock"],
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(.ov-kpi) {
+  display: flex !important; flex-direction: column !important; flex: 1 1 auto !important;
+  align-self: stretch !important; width: 100%; }
+.ov-kpi { padding: 24px !important; min-height: 268px; justify-content: flex-start; gap: 18px; }
+.ov-kpi > div:first-child { display: grid; grid-template-rows: minmax(38px, auto) minmax(54px, auto) minmax(40px, auto); gap: 12px; }
+.ov-kpi-head { align-items: flex-start; }
+.ov-kpi-title { line-height: 1.55; align-items: flex-start; }
+.ov-kpi-title::before { margin-top: 5px; }
+.ov-tip { flex: none; margin-top: 1px; }
+.ov-kpi-val, .ov-kpi-val.sm { margin: 0; min-height: 54px; line-height: 1.35; display: block;
+  overflow: visible; -webkit-line-clamp: unset; }
+.ov-kpi-sub { line-height: 1.6; align-content: flex-start; max-height: none; overflow: visible; }
+.ov-kpi > div:last-child { margin-top: auto; }
+.ov-kpi-foot { margin: 0; padding-top: 14px; min-height: 68px; box-sizing: border-box; line-height: 1.6; align-items: flex-start; }
+.ov-kpi-foot span, .ov-kpi-foot b { flex: 1; min-width: 0; }
+.rank-sub { font-size: clamp(.68rem, 1vw, .8rem); font-weight: 400; color: var(--text2); line-height: 1.5; white-space: nowrap; }
+.st-key-ov_rank_mode [role="radiogroup"] label { padding: 6px 8px !important; }
+.st-key-ov_rank_mode [role="radiogroup"] label p { font-size: .74rem; }
+[class*="st-key-card_"]:has(.pay-list) { padding-bottom: 28px !important; }
+.pay-sep { margin-top: 16px; gap: 12px; line-height: 1.6; flex-wrap: wrap; }
+.pay-period { font-size: .74rem; color: var(--text2); line-height: 1.6; margin-top: 4px; }
+[class*="st-key-card_"]:has(.pay-list) .tipe-grid { margin: 8px 0 24px !important; gap: 12px; }
+.tipe-grid .ov-mini-box { padding: 16px 14px; gap: 8px; min-height: 110px; }
+.tipe-grid .ov-mini-top { gap: 8px; flex-wrap: wrap; line-height: 1.5; }
+.tipe-grid .ov-mini-val, .tipe-grid .ov-mini-sub { margin: 0; line-height: 1.5; }
 </style>
 """
 
