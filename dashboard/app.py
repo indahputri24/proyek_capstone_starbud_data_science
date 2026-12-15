@@ -94,7 +94,7 @@ def ambil_artefak_prediksi(artefak_dir: str):
 
 
 def _path_artefak_prediksi() -> str | None:
-    for nama_folder in ("artefak_model_starbud"):
+    for nama_folder in ("artefak_model_starbud", "artefak"):
         lokal = BASE / nama_folder
         if (lokal / "metadata_model.json").exists():
             return str(lokal)
@@ -702,9 +702,10 @@ def halaman_overview():
 
     with b2_kanan:
         with card():
-            hdr_l, hdr_r = st.columns([1.15, 1], vertical_alignment="center")
+            st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div>', unsafe_allow_html=True)
+            hdr_l, hdr_r = st.columns([1, 1.55], vertical_alignment="center")
             with hdr_l:
-                st.markdown('<div class="ios-box-head">Peringkat Produk Terlaris</div>', unsafe_allow_html=True)
+                st.markdown('<div class="rank-sub">6 menu · kontribusi</div>', unsafe_allow_html=True)
             with hdr_r:
                 pilihan_rank = st.radio(
                     "Urutan",
@@ -713,7 +714,6 @@ def halaman_overview():
                     label_visibility="collapsed",
                     key="ov_rank_mode",
                 )
-            st.markdown('<div class="ios-box-sub rapat">6 menu teratas & kontribusinya</div>', unsafe_allow_html=True)
             kol_rank = "Unit" if pilihan_rank == "Jumlah Terjual" else "Omzet"
             sumber_rank = by_unit.head(6) if kol_rank == "Unit" else by_omzet.head(6)
             fig_rank = ch.bar_produk(sumber_rank, kol_rank, "")
@@ -753,9 +753,10 @@ def halaman_overview():
                 st.markdown(f'<div class="pay-list">{"".join(baris_bayar)}</div>', unsafe_allow_html=True)
 
             st.markdown(
-                f'<div class="pay-sep"><span>Tipe Pesanan</span><span>{mt.rp_singkat(tipe["Omzet"].sum())}</span></div>',
+                f'<div class="pay-sep"><span>Tipe Pesanan</span><span>Total omzet · {mt.rp_singkat(tipe["Omzet"].sum())}</span></div>',
                 unsafe_allow_html=True,
             )
+            st.markdown('<div class="pay-period">Total pendapatan seluruh tipe pesanan · periode 30 hari di atas</div>', unsafe_allow_html=True)
             tipe_boxes = []
             for row in tipe.itertuples():
                 tipe_boxes.append(
@@ -766,7 +767,7 @@ def halaman_overview():
                     f'<div class="ov-mini-sub">{mt.angka(row.Transaksi)} transaksi</div>'
                     f'</div>'
                 )
-            st.markdown(f'<div class="ov-mini-grid">{"".join(tipe_boxes)}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="ov-mini-grid tipe-grid">{"".join(tipe_boxes)}</div>', unsafe_allow_html=True)
 
     with b3_kanan:
         with card():
@@ -835,7 +836,7 @@ def halaman_overview():
 
     section(
         "Model Prediksi Penjualan & Operasional",
-        f"Simulasi harian omzet, transaksi, porsi terjual, dan par stok · Basis data s.d. {tgl_akhir_data}",
+        f"Proyeksi harian omzet, transaksi, porsi terjual, dan par stok (Model ML) · Basis data s.d. {tgl_akhir_data}",
         besar=True,
         badge=f"{int(st.session_state.get('ov_jml_hari', 7))} Hari",
     )
