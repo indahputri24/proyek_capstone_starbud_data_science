@@ -478,18 +478,18 @@ def card():
 
 
 def insight_grafik(teks):
-    """Kotak insight (ikon lampu) di bagian bawah kartu grafik."""
+    """Kotak insight (ikon lampu) sebagai kotak sendiri di luar kartu grafik, tepat di bawahnya."""
     try:
-        insight(teks, kartu=True)
-    except TypeError:  # theme.py lama belum mengenal varian dalam-kartu
+        insight(teks, luar=True)
+    except TypeError:  # theme.py lama belum mengenal varian luar-kartu
         insight(teks)
 
 
 def plot(fig, catatan=None):
     with card():
         st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG, key=f"plot_{_card_n}")
-        if catatan:
-            insight_grafik(catatan)
+    if catatan:  # di luar kartu grafik
+        insight_grafik(catatan)
 
 
 def rapi(d):
@@ -739,6 +739,242 @@ def ins_heatmap(m):
             f"paling sepi pukul {_gabung(_jam_label(j) for j in sepi.index)}, jadi jadwal staf bisa mengikuti pola ini."
         )
     return teks
+
+
+# ---------- Insight halaman Produk: bahasa sehari-hari, dihitung dari data ----------
+def _satu_dari(persen):
+    """52,0 -> 'lebih dari separuh'; 12,5 -> 'sekitar 1 dari 8'."""
+    if persen >= 50:
+        return "lebih dari separuh"
+    if persen <= 0:
+        return "hampir tidak ada"
+    return f"sekitar 1 dari {max(2, int(round(100 / persen)))}"
+
+
+def ins_produk_terlaris(by_unit, n, total_unit):
+    if by_unit is None or len(by_unit) == 0 or not total_unit:
+        return ""
+    a = by_unit.iloc[0]
+    porsi = a["Unit"] / total_unit * 100
+    top = by_unit.head(n)
+    teks = (
+        f"<b>{a['Nama_Produk']}</b> paling laku: {mt.angka(a['Unit'])} porsi, "
+        f"{_satu_dari(porsi)} porsi yang terjual ({mt.persen(porsi)})."
+    )
+    if len(top) > 1:
+        teks += (
+            f" {len(top)} produk di grafik ini mencakup <b>{mt.persen(top['Unit'].sum() / total_unit * 100)}</b> "
+            f"dari semua porsi, jadi stoknya jangan sampai kosong."
+        )
+    return teks
+
+
+def ins_produk_omzet(by_omzet, by_unit, n):
+    if by_omzet is None or len(by_omzet) == 0:
+        return ""
+    b, a = by_omzet.iloc[0], by_unit.iloc[0]
+    teks = (
+        f"<b>{b['Nama_Produk']}</b> menghasilkan uang terbanyak: {mt.rp_singkat(b['Omzet'])} "
+        f"({mt.persen(b['Kontribusi'])} dari total omzet). "
+    )
+    if a["Nama_Produk"] == b["Nama_Produk"]:
+        teks += "Produk ini juga yang paling laku, jadi andalan utama toko."
+    else:
+        teks += f"Yang paling laku justru <b>{a['Nama_Produk']}</b>; bedanya ada di harga jual."
+    top_u, top_o = by_unit.head(n), by_omzet.head(n)
+    hanya_omzet = [x for x in top_o["Nama_Produk"] if x not in set(top_u["Nama_Produk"])]
+    if hanya_omzet:
+        teks += f" <b>{hanya_omzet[0]}</b> tidak masuk daftar terlaris tetapi omzetnya besar, layak lebih sering ditawarkan."
+    return teks
+
+
+def ins_peta_kontribusi(p):
+    t = p[p["Omzet"] > 0]
+    if len(t) == 0:
+        return ""
+    total = t["Omzet"].sum()
+    kat = t.groupby("Kategori")["Omzet"].sum().sort_values(ascending=False)
+    besar = kat.index[0]
+    dalam = t[t["Kategori"] == besar].sort_values("Omzet", ascending=False)
+    juara = dalam.iloc[0]
+    teks = (
+        f"Kotak terbesar adalah <b>{besar}</b>: {mt.persen(kat.iloc[0] / total * 100)} omzet dari {len(dalam)} produk, "
+        f"paling besar dari <b>{juara['Nama_Produk']}</b> ({mt.persen(juara['Omzet'] / total * 100)})."
+    )
+    if len(kat) > 1:
+        teks += (
+            f" Kategori <b>{kat.index[-1]}</b> paling kecil ({mt.persen(kat.iloc[-1] / total * 100)}); "
+            f"makin besar kotaknya, makin besar uang yang dihasilkan."
+        )
+    return teks
+
+
+def ins_kontribusi_produk(p):
+    t = p[p["Omzet"] > 0].sort_values("Kontribusi", ascending=False)
+    if len(t) == 0:
+        return ""
+    rata = 100 / len(t)
+    di_atas = int((t["Kontribusi"] > rata).sum())
+    n5 = min(5, len(t))
+    return (
+        f"Kalau omzet dibagi rata, tiap produk menyumbang {mt.persen(rata)}; hanya <b>{di_atas} dari {len(t)}</b> produk "
+        f"yang melewati garis itu. {n5} produk teratas saja sudah menghasilkan <b>{mt.persen(t['Kontribusi'].head(n5).sum())}</b> "
+        f"omzet, jadi jaga stok dan rasanya."
+    )
+
+
+def _arah_tren(seri, gran):
+    """'naik' / 'turun' / 'stabil': bandingkan sepertiga awal dengan sepertiga akhir periode."""
+    v = seri.astype(float)
+    if gran != "Harian" and len(v) >= 5:
+        v = v.iloc[1:-1]  # periode pertama dan terakhir bisa belum penuh
+    if len(v) < 3:
+        return None
+    n = max(1, len(v) // 3)
+    awal, akhir = v.iloc[:n].mean(), v.iloc[-n:].mean()
+    if awal == 0 and akhir == 0:
+        return None
+    if awal == 0:
+        return "naik"
+    ubah = (akhir - awal) / awal
+    return "naik" if ubah > 0.1 else ("turun" if ubah < -0.1 else "stabil")
+
+
+def ins_tren_produk(w, pilih, gran, metrik):
+    if w is None or len(w) == 0 or not pilih:
+        return ""
+    pre, sat = ("Rp", "") if metrik == "Omzet" else ("", " porsi")
+    puncak, arah = [], {"naik": [], "turun": [], "stabil": []}
+    for nm in pilih:
+        if nm not in w.columns or w[nm].sum() == 0:
+            puncak.append(f"<b>{nm}</b> belum terjual")
+            continue
+        puncak.append(f"<b>{nm}</b> pada {_label_periode(w[nm].idxmax(), gran)} ({pre}{mt.angka(w[nm].max())}{sat})")
+        a = _arah_tren(w[nm], gran)
+        if a:
+            arah[a].append(f"<b>{nm}</b>")
+    teks = "Penjualan tertinggi: " + "; ".join(puncak) + "."
+    bagian = [f"{_gabung(v)} {k}" for k, v in arah.items() if v]
+    if bagian:
+        teks += " Dibanding awal periode, " + ", ".join(bagian)
+        teks += "; cek penyebab yang turun." if arah["turun"] else "."
+    if gran != "Harian":
+        satuan = "minggu" if gran == "Mingguan" else "bulan"
+        teks += f" Angka {satuan} pertama dan terakhir bisa belum penuh."
+    return teks
+
+
+def ins_kategori_gabungan(k):
+    if k is None or len(k) == 0:
+        return ""
+    ko = k.sort_values("Omzet", ascending=False)
+    kt, ku = ko.iloc[0], k.sort_values("Unit", ascending=False).iloc[0]
+    teks = (
+        f"<b>{kt['Kategori']}</b> menghasilkan uang terbanyak: {mt.rp_singkat(kt['Omzet'])} "
+        f"({mt.persen(kt['Kontribusi'])} omzet) dari {mt.angka(kt['Unit'])} porsi."
+    )
+    if ku["Kategori"] != kt["Kategori"]:
+        teks += f" Yang paling banyak terjual justru <b>{ku['Kategori']}</b> ({mt.angka(ku['Unit'])} porsi), karena harganya lebih murah."
+    if len(ko) > 1:
+        kk = ko.iloc[-1]
+        teks += (
+            f" <b>{kk['Kategori']}</b> paling kecil ({mt.persen(kk['Kontribusi'])}, {mt.angka(kk['Unit'])} porsi), "
+            f"bisa dicoba dijual sepaket dengan {kt['Kategori']}."
+        )
+    return teks
+
+
+def ins_sebaran_kategori(p):
+    t = p[p["Unit"] > 0]
+    baris = []
+    for kat, g in t.groupby("Kategori"):
+        if len(g) < 2:
+            continue
+        g = g.sort_values("Unit", ascending=False)
+        atas, bawah = g.iloc[0], g.iloc[-1]
+        baris.append((atas["Unit"] / bawah["Unit"], kat, atas, bawah))
+    if not baris:
+        return "Tiap kategori baru punya satu produk yang terjual, jadi belum ada yang bisa dibandingkan."
+    baris.sort(key=lambda x: x[0], reverse=True)
+    kali, kat, atas, bawah = baris[0]
+    teks = (
+        f"Tiap titik adalah satu produk. Di <b>{kat}</b> jaraknya paling lebar: <b>{atas['Nama_Produk']}</b> terjual "
+        f"{mt.angka(atas['Unit'])} porsi, sedangkan <b>{bawah['Nama_Produk']}</b> hanya {mt.angka(bawah['Unit'])}."
+    )
+    if len(baris) > 1:
+        _, kat2, atas2, bawah2 = baris[-1]
+        teks += (
+            f" <b>{kat2}</b> paling merata ({mt.angka(bawah2['Unit'])}–{mt.angka(atas2['Unit'])} porsi), "
+            f"artinya semua produknya sama-sama diminati."
+        )
+    return teks
+
+
+def ins_permintaan_top(s, n):
+    if s is None or len(s) == 0:
+        return ""
+    t0 = s.iloc[0]
+    rata, naik_turun = float(t0["Rata2_Unit"]), float(t0["StdDev_Unit"])
+    bawah, atas = max(0.0, rata - naik_turun), rata + naik_turun
+    teks = f"<b>{t0['Nama_Produk']}</b> paling banyak dipesan: rata-rata {mt.angka(rata, 1)} porsi per hari"
+    if "Maks_Unit" in s.columns:
+        teks += f", pernah sampai {mt.angka(t0['Maks_Unit'])} porsi dalam sehari"
+    return teks + (
+        f". Garis oranye menunjukkan naik-turun hariannya; untuk menu ini siapkan bahan sekitar "
+        f"<b>{mt.angka(bawah, 0)}–{mt.angka(atas, 0)} porsi</b> per hari."
+    )
+
+
+def ins_permintaan_fluktuasi(s, hari_n=None):
+    if s is None or len(s) == 0:
+        return ""
+    v = s.dropna(subset=["CV"]) if "CV" in s.columns else s.iloc[0:0]
+    teks = "Makin ke kanan makin laku, makin ke atas makin tidak menentu."
+    if len(v):
+        ramai = v[v["Rata2_Unit"] >= v["Rata2_Unit"].median()]
+        stabil = (ramai if len(ramai) else v).sort_values("CV").iloc[0]
+        labil = v.sort_values("CV", ascending=False).iloc[0]
+        teks += (
+            f" <b>{stabil['Nama_Produk']}</b> laku dan paling stabil (rata-rata {mt.angka(stabil['Rata2_Unit'], 1)} porsi per hari), "
+            f"aman disiapkan rutin."
+        )
+        if labil["Nama_Produk"] != stabil["Nama_Produk"]:
+            teks += f" <b>{labil['Nama_Produk']}</b> paling sulit ditebak"
+            kosong = labil.get("Hari_Tanpa_Jual_%")
+            if kosong is not None and pd.notna(kosong) and kosong > 0:
+                teks += f" (tidak terjual pada {mt.persen(kosong, 0)} hari)"
+            teks += ", cukup siapkan sedikit dulu."
+    if hari_n is not None and hari_n < 30:
+        teks += " Datanya kurang dari 30 hari, jadi angka ini masih mudah berubah."
+    return teks
+
+
+def ins_penjualan_terendah(rendah, total_unit, hari, n_nol=0):
+    if rendah is None or len(rendah) == 0:
+        return ""
+    z = rendah.iloc[0]
+    if z["Unit"] == 0:
+        teks = f"<b>{z['Nama_Produk']}</b> ({z['Kategori']}) tidak terjual sama sekali dalam {mt.angka(hari)} hari."
+    else:
+        per_hari = z["Unit"] / max(hari, 1)
+        laju = (
+            f"sekitar {mt.angka(per_hari, 1)} porsi per hari" if per_hari >= 1
+            else f"kira-kira 1 porsi tiap {mt.angka(1 / per_hari, 0)} hari"
+        )
+        teks = f"<b>{z['Nama_Produk']}</b> ({z['Kategori']}) paling sepi: {mt.angka(z['Unit'])} porsi dalam {mt.angka(hari)} hari, {laju}."
+    porsi = rendah["Unit"].sum() / total_unit * 100 if total_unit else 0.0
+    teks += (
+        f" {len(rendah)} produk di grafik ini menyumbang <b>{mt.persen(rendah['Kontribusi'].sum())}</b> omzet "
+        f"dan {mt.persen(porsi)} porsi"
+    )
+    if n_nol:
+        teks += f", dan ada <b>{n_nol}</b> produk yang tidak terjual"
+    teks += (
+        "; peringkatnya masih mudah berubah karena datanya kurang dari 30 hari." if hari < 30
+        else "; cek harga, posisi di menu, atau coba promo sebelum memutuskan menghapusnya."
+    )
+    return teks
+
 
 
 def _label_periode(ts, gran):
@@ -1272,29 +1508,17 @@ def halaman_produk():
     n = pilih_n("Jumlah produk", len(p), 8, 15, "n_prod")
     l, r = st.columns(2, gap="medium")
     with l:
-        plot(ch.bar_produk(by_unit.head(n), "Unit", f"{n} Produk Terlaris (jumlah terjual)"))
+        plot(ch.bar_produk(by_unit.head(n), "Unit", f"{n} Produk Terlaris (jumlah terjual)"), ins_produk_terlaris(by_unit, n, total_unit))
     with r:
-        plot(ch.bar_produk(by_omzet.head(n), "Omzet", f"{n} Produk dengan Omzet Tertinggi"))
-    kedua = len(set(by_unit.head(n)["Nama_Produk"]) & set(by_omzet.head(n)["Nama_Produk"]))
-    teks = (
-        f"Terlaris: <b>{a['Nama_Produk']}</b> ({mt.angka(a['Unit'])} terjual, {mt.persen(a['Unit'] / total_unit * 100, 2)}), "
-        f"omzet terbesar: <b>{b['Nama_Produk']}</b> ({mt.persen(b['Kontribusi'], 2)}). "
-    )
-    teks += "Produk yang sama di puncak. " if a["Nama_Produk"] == b["Nama_Produk"] else "Dipengaruhi harga dan promo. "
-    insight(teks + f"<b>{kedua}</b> dari {n} produk masuk keduanya.")
+        plot(ch.bar_produk(by_omzet.head(n), "Omzet", f"{n} Produk dengan Omzet Tertinggi"), ins_produk_omzet(by_omzet, by_unit, n))
 
     section("Kontribusi omzet", "", eyebrow="")
     tinggi_grafik = max(480, 22 * len(terjual) + 130)
     l, r = st.columns(2, gap="medium")
     with l:
-        plot(ch.treemap_kontribusi(p, tinggi_grafik))
+        plot(ch.treemap_kontribusi(p, tinggi_grafik), ins_peta_kontribusi(p))
     with r:
-        plot(ch.bar_kontribusi(p, tinggi_grafik))
-    rata = 100 / len(terjual) if len(terjual) else 0.0
-    insight(
-        f"Top 5: <b>{mt.persen(by_omzet['Kontribusi'].head(5).sum())}</b>, rata rata: <b>{mt.persen(rata, 2)}</b>, "
-        f"di atas rata rata: <b>{int((terjual['Kontribusi'] > rata).sum())}</b>/{len(terjual)} produk."
-    )
+        plot(ch.bar_kontribusi(p, tinggi_grafik), ins_kontribusi_produk(p))
 
     section("Tren produk", "", eyebrow="")
     opsi = terjual.sort_values("Unit", ascending=False)["Nama_Produk"].tolist()
@@ -1316,34 +1540,15 @@ def halaman_produk():
         st.info("Pilih minimal satu produk.")
     else:
         w = mt.tren_produk(df, pilih, gran, metrik)
-        plot(ch.tren_produk_chart(w, metrik, gran))
-        sat = " porsi" if metrik == "Unit" else ""
-        puncak = []
-        for nm in pilih:
-            if w[nm].sum() == 0:
-                puncak.append(f"<b>{nm}</b>: nihil")
-            else:
-                pre = "Rp" if metrik == "Omzet" else ""
-                nilai = f"{pre}{mt.angka(w[nm].max())}{sat}"
-                puncak.append(f"<b>{nm}</b>: {_label_periode(w[nm].idxmax(), gran)} ({nilai})")
-        catatan = " Awal atau akhir bisa tidak penuh." if gran != "Harian" else ""
-        insight("Puncak: " + "; ".join(puncak) + "." + catatan)
+        plot(ch.tren_produk_chart(w, metrik, gran), ins_tren_produk(w, pilih, gran, metrik))
 
     section("Performa kategori", "", eyebrow="")
     k = mt.kinerja_kategori(p)
     l, r = st.columns(2, gap="medium")
     with l:
-        plot(ch.kategori_gabungan(k))
+        plot(ch.kategori_gabungan(k), ins_kategori_gabungan(k))
     with r:
-        plot(ch.sebaran_kategori(p, k["Kategori"].tolist()))
-    kt, kp = k.iloc[0], k.sort_values("Omzet_per_Produk").iloc[-1]
-    teks = f"Omzet terbesar: <b>{kt['Kategori']}</b> ({mt.persen(kt['Kontribusi'])}, {int(kt['Jumlah_Produk'])} produk). "
-    teks += (
-        f"Rata rata tertinggi juga di sini ({mt.rp(kp['Omzet_per_Produk'])})."
-        if kp["Kategori"] == kt["Kategori"]
-        else f"Rata rata tertinggi: <b>{kp['Kategori']}</b> ({mt.rp(kp['Omzet_per_Produk'])})."
-    )
-    insight(teks)
+        plot(ch.sebaran_kategori(p, k["Kategori"].tolist()), ins_sebaran_kategori(p))
     tbl(
         k[["Kategori", "Jumlah_Produk", "Unit", "Omzet", "Kontribusi", "Omzet_per_Produk", "Unit_per_Produk"]].round(2),
         rupiah=["Omzet", "Omzet per Produk"],
@@ -1353,52 +1558,26 @@ def halaman_produk():
     section("Permintaan harian menu", "", eyebrow="")
     hari_n = (df["Tanggal"].max() - df["Tanggal"].min()).days + 1
     if hari_n < 2:
-        st.info("Pilih rentang minimal 2 hari untuk menghitung simpangan baku permintaan harian.")
+        st.info("Pilih rentang minimal 2 hari untuk melihat naik-turun permintaan harian.")
     else:
         s = mt.statistik_menu(df)
         n3 = pilih_n("Jumlah menu", len(s), 10, 15, "n_minta")
         top_n = s.head(n3)["Nama_Produk"].tolist()
         l, r = st.columns(2, gap="medium")
         with l:
-            plot(ch.top_prioritas(s, n3))
+            plot(ch.top_prioritas(s, n3), ins_permintaan_top(s, n3))
         with r:
-            plot(ch.scatter_menu(s, top_n))
-        t0, v0 = s.iloc[0], s.sort_values("CV", ascending=False).iloc[0]
-        insight(
-            f"Rata rata permintaan tertinggi: <b>{t0['Nama_Produk']}</b> ({mt.angka(t0['Rata2_Unit'], 2)} porsi per hari, "
-            f"simpangan baku {mt.angka(t0['StdDev_Unit'], 2)}). Fluktuasi relatif terbesar: "
-            f"<b>{v0['Nama_Produk']}</b> (CV {mt.angka(v0['CV'], 2)}). Ini permintaan dari data penjualan, bukan level stok."
-        )
-        if hari_n < 30:
-            insight("Rentang kurang dari 30 hari, simpangan baku mudah berubah.")
+            plot(ch.scatter_menu(s, top_n), ins_permintaan_fluktuasi(s, hari_n))
         tbl(s[["Nama_Produk", "Kategori", "Rata2_Unit", "StdDev_Unit", "Maks_Unit", "Hari_Tanpa_Jual_%", "CV"]].round(2))
 
     section("Penjualan terendah", "", eyebrow="")
     n2 = pilih_n("Jumlah produk", len(p), 5, 10, "n_rendah")
     rendah = by_rendah.head(n2)
     hari = (d1 - d0).days + 1
-    med = float(p["Unit"].median())
-    l, r = st.columns([1.35, 1], gap="medium")
-    with l:
-        plot(ch.bar_produk(rendah, "Unit", f"{n2} Produk dengan Penjualan Terendah (jumlah terjual)", max(300, 62 * n2 + 130)))
-    with r:
-        t0 = (
-            f"<b>{z['Nama_Produk']}</b> ({z['Kategori']}) "
-            + ("tidak terjual." if z["Unit"] == 0 else f"terendah: {mt.angka(z['Unit'])} terjual ({mt.angka(z['Unit'] / hari, 2)} per hari).")
-        )
-        insight(t0)
-        insight(
-            f"{n2} terbawah: <b>{mt.persen(rendah['Kontribusi'].sum(), 2)}</b> omzet dan "
-            f"<b>{mt.persen(rendah['Unit'].sum() / total_unit * 100, 2)}</b> porsi, median {mt.angka(med)}."
-        )
-        sebaran = rendah["Kategori"].value_counts()
-        insight("Kategori: " + ", ".join(f"<b>{kk}</b> ({v})" for kk, v in sebaran.items()) + ".")
-        if n_nol:
-            insight(f"<b>{n_nol}</b> produk tidak terjual.")
-        if hari < 30:
-            insight("Rentang kurang dari 30 hari, peringkat mudah berubah.")
-        else:
-            insight("Cek harga, posisi menu, dan promo.")
+    plot(
+        ch.bar_produk(rendah, "Unit", f"{n2} Produk dengan Penjualan Terendah (jumlah terjual)", max(300, 62 * n2 + 130)),
+        ins_penjualan_terendah(rendah, total_unit, hari, n_nol),
+    )
 
     section("Tabel peringkat", "", eyebrow="")
     with card():
