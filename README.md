@@ -45,6 +45,7 @@ proyek_capstone_starbud_data_science/
 └── dashboard/                              # Tahap 4: Pengembangan dasbor interaktif
     ├── README.md                           # Panduan instalasi dan penggunaan dasbor
     ├── app.py                              # Kode utama aplikasi Streamlit
+    ├── spk.py                              # Logika pendukung keputusan (SAW, fuzzy, tabel keputusan)
     ├── charts.py                           # Fungsi visualisasi data
     ├── cleaning.py                         # Proses pembersihan data
     ├── data_loader.py                      # Pemuatan data
@@ -52,18 +53,4 @@ proyek_capstone_starbud_data_science/
     ├── metrics.py                          # Perhitungan metrik analisis
     ├── theme.py                            # Pengaturan tampilan dasbor
     ├── akses.py                            # Pengaturan akses aplikasi
-    └──  requirements.txt                    # Daftar dependensi Python
-```
-
-
-## 5. Tools & Technologies
-
-- **Bahasa Pemrograman:** Python
-- **Pengolahan dan Analisis Data:** Pandas, NumPy
-- **Visualisasi Data:** Matplotlib, Seaborn, Plotly
-- **AI dan Machine Learning:** Scikit-learn, Google Gemini API (jika digunakan)
-- **Dashboard dan Aplikasi Web:** Streamlit, Next.js
-- **Database:** PostgreSQL, Supabase
-- **Lingkungan Pengembangan:** Google Colab, Jupyter Notebook, Visual Studio Code
-- **Version Control:** Git dan GitHub
-
+    └── requirements.txt                    # Daftar dependensi Python
