@@ -188,7 +188,7 @@ Pelaksanaan proyek mengikuti timeline kegiatan Capstone ASAH 2026 dan pembagian 
 | Integrasi dan pengujian | [Tanggal] | [Tanggal] | [Status] |
 | Dokumentasi dan evaluasi | [Tanggal] | [Tanggal] | [Status] |
 
-**Catatan:** Perhitungan CPM, lintasan kritis, dan Gantt Chart dapat ditambahkan apabila tersedia data durasi serta tanggal pelaksanaan yang dapat dipertanggungjawabkan. Jangan menggunakan angka estimasi sebagai realisasi proyek.
+<img width="1056" height="1230" alt="image" src="https://github.com/user-attachments/assets/112125f7-4a4e-4600-9fe8-6aaf8c65e17f" />
 
 ---
 
