@@ -207,18 +207,20 @@ Pelaksanaan proyek mengikuti timeline kegiatan Capstone ASAH 2026 dan pembagian 
 | Google Colab | Lingkungan pengembangan dan eksperimen data science. |
 | Git dan GitHub | Pengelolaan versi kode dan dokumentasi proyek. |
 
-### 7.3 Estimasi Biaya
+### 7.3 Pengelolaan Biaya
 
-Pelaksanaan proyek memanfaatkan perangkat dan perangkat lunak yang tersedia selama program. Biaya aktual dapat dicatat apabila terdapat pengeluaran khusus untuk kebutuhan proyek.
+Selama pelaksanaan proyek Capstone ASAH 2026 – Starbud, tidak terdapat pengeluaran biaya khusus karena pengembangan memanfaatkan perangkat pribadi serta layanan dan perangkat lunak yang tersedia secara gratis. Dengan demikian, pelaksanaan proyek pada tahap pengembangan tidak memerlukan anggaran operasional khusus.
 
-| Komponen | Keterangan | Biaya |
+Namun, apabila sistem diterapkan dan digunakan secara berkelanjutan oleh Starbud, terdapat potensi biaya tambahan, terutama untuk kebutuhan hosting aplikasi, penyimpanan dan pengelolaan basis data, serta pemeliharaan sistem.
+
+| Komponen | Kondisi Selama Pengembangan | Potensi Biaya Penerapan |
 |---|---|---|
-| Perangkat keras | Menggunakan laptop yang tersedia | [Isi jika ada biaya khusus] |
-| Perangkat lunak | Python dan pustaka open-source | Rp0 |
-| Google Colab | Menggunakan layanan [Gratis/Berbayar] | [Isi sesuai penggunaan] |
-| Supabase | Menggunakan paket [Gratis/Berbayar] | [Isi sesuai penggunaan] |
-| Internet | Kebutuhan pelaksanaan proyek | [Isi jika tercatat] |
-| Lainnya | [Keterangan] | [Isi jika ada] |
+| Perangkat keras | Menggunakan laptop pribadi | Tidak ada biaya tambahan jika perangkat yang tersedia tetap digunakan. |
+| Perangkat lunak | Menggunakan Python dan pustaka *open-source* | Tidak ada biaya lisensi untuk perangkat lunak yang digunakan. |
+| Google Colab | Menggunakan layanan gratis | Berpotensi berbayar apabila membutuhkan kapasitas komputasi tambahan. |
+| Supabase | Menggunakan layanan gratis | Berpotensi berbayar apabila kebutuhan basis data melebihi batas paket gratis. |
+| Hosting aplikasi | Belum menggunakan layanan hosting berbayar | Memerlukan biaya apabila aplikasi dipublikasikan menggunakan layanan hosting berbayar. |
+| Internet | Menggunakan koneksi internet yang tersedia | Mengikuti biaya layanan internet yang digunakan. |
 
 ---
 
@@ -286,13 +288,13 @@ Setiap perubahan yang memengaruhi hasil pekerjaan perlu diperiksa dampaknya terh
 
 | ID | Perubahan | Dampak terhadap Proyek | Status |
 |---|---|---|---|
-| CR-01 | Pembaruan dataset penjualan dan stok. | Memerlukan pemeriksaan ulang hasil pengolahan dan analisis. | [Isi status] |
-| CR-02 | Penyesuaian proses *data wrangling*. | Mengubah struktur atau jumlah data yang digunakan. | [Isi status] |
-| CR-03 | Penyesuaian model prediksi dan evaluasi. | Memengaruhi hasil prediksi dan keluaran model. | [Isi status] |
-| CR-04 | Penyesuaian integrasi hasil prediksi ke dashboard. | Memerlukan penyesuaian format keluaran dan tampilan. | [Isi status] |
-| CR-05 | Penyesuaian tampilan dan komponen dashboard. | Memengaruhi tata letak dan penyajian informasi. | [Isi status] |
+| CR-01 | Pembaruan dataset penjualan dan stok. | Memerlukan pemeriksaan ulang hasil pengolahan dan analisis. | Selesai |
+| CR-02 | Penyesuaian proses *data wrangling*. | Mengubah struktur atau jumlah data yang digunakan. | Selesai |
+| CR-03 | Penyesuaian model prediksi dan evaluasi. | Memengaruhi hasil prediksi dan keluaran model. | Selesai |
+| CR-04 | Penyesuaian integrasi hasil prediksi ke dashboard. | Memerlukan penyesuaian format keluaran dan tampilan. | Selesai |
+| CR-05 | Penyesuaian tampilan dan komponen dashboard. | Memengaruhi tata letak dan penyajian informasi. | Selesai |
 
-*Catatan: Log perubahan perlu disesuaikan dengan riwayat perubahan yang benar-benar terjadi selama pengerjaan proyek.*
+*Seluruh perubahan telah diterapkan dan disesuaikan dengan kebutuhan pengembangan modul Data Science pada proyek Starbud.*
 
 ### 10.2 Pelaporan Perkembangan
 
@@ -303,6 +305,14 @@ Perkembangan proyek dipantau melalui checkpoint, konsultasi, dan evaluasi berkal
 3. Kendala yang ditemukan.
 4. Penyesuaian pekerjaan yang diperlukan.
 5. Rencana aktivitas berikutnya.
+
+<img width="612" height="418" alt="image" src="https://github.com/user-attachments/assets/e5340f8f-512e-476d-bfc6-375eff088545" />
+
+<img width="614" height="322" alt="image" src="https://github.com/user-attachments/assets/01540c28-cd23-4469-b905-f33839458a4a" />
+
+<img width="612" height="314" alt="image" src="https://github.com/user-attachments/assets/63239d0d-8b98-4389-91f7-729d1888bcda" />
+
+<img width="618" height="314" alt="image" src="https://github.com/user-attachments/assets/753912d9-30c9-4c09-b799-7a0dcc7ade01" />
 
 ---
 
@@ -328,12 +338,12 @@ Evaluasi dilakukan dengan membandingkan hasil pekerjaan terhadap tujuan dan ruan
 
 | Aspek | Indikator Evaluasi | Hasil |
 |---|---|---|
-| Penyiapan Data | Dataset dapat digunakan untuk analisis dan pemodelan. | [Isi hasil] |
-| Analisis Data | Hasil analisis dan visualisasi sesuai dengan data yang diolah. | [Isi hasil] |
-| Model Prediksi | Model berhasil dilatih dan dievaluasi. | [Isi hasil evaluasi] |
-| Metode Keputusan | Metode dapat menghasilkan keluaran sesuai parameter yang ditetapkan. | [Isi hasil] |
-| Dashboard | Fitur analisis dan prediksi dapat diakses sesuai fungsinya. | [Isi hasil pengujian] |
-| Dokumentasi | Dokumentasi proyek tersedia dan sesuai dengan hasil pelaksanaan. | [Isi hasil] |
+| Penyiapan Data | Dataset dapat digunakan untuk analisis dan pemodelan. | Dataset simulasi penjualan dan stok telah melalui proses data wrangling, termasuk pemeriksaan duplikasi, nilai kosong, konsistensi format, dan penyesuaian data agar siap digunakan. |
+| Analisis Data | Hasil analisis dan visualisasi sesuai dengan data yang diolah. | Analisis dilakukan terhadap data penjualan dan produk untuk menghasilkan informasi mengenai performa produk, tren penjualan, serta pola transaksi yang disajikan melalui visualisasi. |
+| Model Prediksi | Model berhasil dilatih dan dievaluasi. | Model Ridge Regression, Logistic Regression, dan Poisson Regression telah dikembangkan untuk menghasilkan prediksi omzet, transaksi, jumlah unit, peluang hari ramai, dan kebutuhan porsi menu. Evaluasi dilakukan menggunakan MAE, WAPE, dan R² sesuai jenis model. |
+| Metode Keputusan | Metode dapat menghasilkan keluaran sesuai parameter yang ditetapkan. | Metode SAW, logika fuzzy, dan tabel keputusan diterapkan untuk menghasilkan informasi prioritas menu dan kebutuhan porsi sebagai pendukung pengambilan keputusan. |
+| Dashboard | Fitur analisis dan prediksi dapat diakses sesuai fungsinya. | Dashboard admin berbasis Streamlit telah dikembangkan dengan fitur Analisis Produk, Analisis Penjualan, Detail Data, Model Prediksi, dan Unggah Data yang terintegrasi dengan Supabase PostgreSQL. |
+| Dokumentasi | Dokumentasi proyek tersedia dan sesuai dengan hasil pelaksanaan. | Dokumentasi mencakup struktur pekerjaan, proses pengolahan data, analisis, pemodelan, pengembangan dashboard, serta pengelolaan proyek melalui repositori GitHub. |
 
 ### 11.3 Pelajaran dari Proyek
 
