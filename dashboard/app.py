@@ -14,6 +14,7 @@ import charts as ch
 import cleaning
 import db
 import metrics as mt
+from layanan_ti import tampilkan_manajemen_layanan
 from data_loader import BASE, NAMA_BULAN, siapkan_penjualan
 from theme import (
     PALETTE,
@@ -1797,8 +1798,8 @@ def halaman_detail():
         with st.container(key="dd_bar"):
             a, b, c = st.columns([3.2, 1, 1], vertical_alignment="bottom", gap="small")
             cari = a.text_input("Cari transaksi atau menu", placeholder="ID transaksi, menu, kategori, pembayaran…", key="dd_cari")
-            with b.popover("Filter data", icon=":material/tune:", width="stretch"):
-                st.markdown('<div class="ios-box-head">Filter data</div>', unsafe_allow_html=True)
+            with b.popover("Filter analisis", icon=":material/tune:", width="stretch"):
+                st.markdown('<div class="ios-box-head">Filter analisis</div>', unsafe_allow_html=True)
                 rentang = st.date_input("Tanggal transaksi", value=(awal, akhir), min_value=awal, max_value=akhir, format="DD/MM/YYYY", key="dd_tanggal")
                 c1, c2 = st.columns(2)
                 kategori = c1.multiselect("Kategori", sorted(sumber["Kategori"].dropna().unique()), placeholder="Semua kategori", key="dd_kategori")
@@ -2046,3 +2047,7 @@ def render_dashboard_tabs():
 
 df_all = get_data()
 render_dashboard_tabs()
+
+# Dokumentasi layanan terpisah dari analisis dan prediksi.
+with st.expander("Manajemen Layanan TI", expanded=False):
+    tampilkan_manajemen_layanan()
