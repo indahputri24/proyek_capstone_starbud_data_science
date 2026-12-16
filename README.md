@@ -74,3 +74,22 @@ Setiap perubahan signifikan pada fitur model, ambang kelayakan menu, modul keput
 | CSI-01 | Data latih/uji masih berupa data simulasi 10 bulan (Jan–Okt 2026) | Melakukan pelatihan ulang model secara berkala setelah data operasional riil terkumpul lebih panjang | Perbandingan metrik evaluasi pada periode data terbaru |
 | CSI-02 | Permintaan unit per menu memiliki variasi harian yang tinggi | Meninjau ulang pilihan tingkat layanan (*service level*) porsi siap berdasarkan kebutuhan operasional | Keseimbangan tingkat pemenuhan stok (*fill rate*) dan sisa unit |
 | CSI-03 | Ekstrapolasi tren > 30 hari berpotensi menurunkan akurasi | Menjaga pembaruan rutin dan menampilkan peringatan otomatis saat melebihi 30 hari | Pengurangan risiko penggunaan prediksi kedaluwarsa |
+
+## Tata kelola TI
+
+Bagian ini merangkum penyelarasan tujuan operasional UMKM Warkop Starbud dengan kontrol analitik dan layanan *dashboard* (ditinjau secara proporsional menggunakan sudut pandang kerangka kerja COBIT 2019 untuk skala proyek capstone).
+
+### 1. Pemangku kepentingan & penyelarasan tujuan (*goal cascade*)
+
+- **Pemangku Kepentingan:** Pengelola UMKM Starbud (penentu arah kebutuhan usaha & pengguna utama), Tim Pengembang (*Data Science* & *Full-Stack* sebagai pelaksana teknis), serta Mentor Capstone ASAH 2026.
+- **Penyelarasan Tujuan:** Kebutuhan pengelola Starbud untuk memantau tren penjualan dan menekan risiko kelebihan maupun kekurangan stok diterjemahkan menjadi sasaran analitik (prediksi omzet, transaksi, unit harian, peluang hari ramai, serta rekomendasi porsi siap per menu) dengan mempertimbangkan skala usaha kecil dan keterbatasan data historis simulasi 10 bulan (Jan–Okt 2026) sebagai batasan desain.
+
+### 2. Pemetaan kontrol & rekomendasi domain COBIT 2019
+
+| Domain COBIT 2019 | Penerapan Saat Ini pada Proyek Starbud | Rekomendasi Tata Kelola Lanjutan |
+|---|---|---|
+| **EDM** (*Evaluate, Direct, Monitor*) | Penetapan batasan keandalan prediksi melalui peringatan otomatis saat rentang prediksi melebihi 30 hari dari data terakhir. | Pengelola meninjau kesesuaian rekomendasi stok dengan kondisi lapangan secara berkala sebelum mengambil keputusan pembelian bahan. |
+| **APO** (*Align, Plan, Organize*) | Pembagian peran yang jelas antara jalur *Data Science* (data, model, aturan keputusan) dan *Full-Stack* (aplikasi & basis data Supabase). | Penetapan penanggung jawab tunggal di pihak pengelola Starbud untuk pengelolaan akun admin dan pembaruan data pascaproyek. |
+| **BAI** (*Build, Acquire, Implement*) | Penyaringan menu aktif ($\ge 100$ hari terjual) serta pencatatan versi setiap perubahan model dan aturan keputusan sebelum diterapkan. | Dokumentasi singkat setiap kali dilakukan pembaruan ambang kelayakan menu atau penyesuaian bobot keputusan. |
+| **DSS** (*Deliver, Service, Support*) | Pembatasan akses fitur unggah dan pengelolaan analitik melalui autentikasi admin pada *dashboard* Streamlit serta alur penanganan kendala. | Cadangan (*backup*) berkala data transaksi pada Supabase PostgreSQL dan prosedur pembaruan data bulanan yang terjadwal. |
+| **MEA** (*Monitor, Evaluate, Assess*) | Evaluasi performa model secara *out-of-sample* (MAE, WAPE, $R^2$, AUC, *Brier score*) serta simulasi tingkat pemenuhan stok (*fill rate*). | Pelatihan ulang (*retraining*) model secara berkala setelah data transaksi riil Starbud terkumpul lebih panjang. |
