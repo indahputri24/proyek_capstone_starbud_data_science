@@ -175,18 +175,7 @@ Urutan pekerjaan disusun berdasarkan ketergantungan antaraktivitas. Penyiapan da
 
 ### 6.2 Timeline Proyek
 
-Pelaksanaan proyek mengikuti timeline kegiatan Capstone ASAH 2026 dan pembagian pekerjaan tim. Jadwal rinci perlu disesuaikan dengan tanggal aktual pelaksanaan setiap aktivitas.
-
-| Aktivitas | Tanggal Mulai | Tanggal Selesai | Status |
-|---|---|---|---|
-| Pemahaman kebutuhan analitik | [Tanggal] | [Tanggal] | [Status] |
-| Penyiapan dan pembersihan data | [Tanggal] | [Tanggal] | [Status] |
-| Analisis data | [Tanggal] | [Tanggal] | [Status] |
-| Pengembangan model prediksi | [Tanggal] | [Tanggal] | [Status] |
-| Penerapan metode keputusan | [Tanggal] | [Tanggal] | [Status] |
-| Pengembangan dashboard | [Tanggal] | [Tanggal] | [Status] |
-| Integrasi dan pengujian | [Tanggal] | [Tanggal] | [Status] |
-| Dokumentasi dan evaluasi | [Tanggal] | [Tanggal] | [Status] |
+Pelaksanaan proyek mengikuti timeline kegiatan Capstone ASAH 2026 dan pembagian pekerjaan tim.
 
 <img width="1056" height="1230" alt="image" src="https://github.com/user-attachments/assets/112125f7-4a4e-4600-9fe8-6aaf8c65e17f" />
 
