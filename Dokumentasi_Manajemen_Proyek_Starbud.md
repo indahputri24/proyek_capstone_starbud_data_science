@@ -1,5 +1,4 @@
 # Dokumentasi Manajemen Proyek Sistem Informasi
-## Capstone ASAH 2026 – Starbud
 
 Dokumentasi ini menjelaskan penerapan prinsip Manajemen Proyek Sistem Informasi dalam pengelolaan *workstream* Data Science pada proyek Capstone ASAH 2026 – Starbud. Proyek berfokus pada pengembangan sistem analisis penjualan dan pendukung keputusan persediaan untuk UMKM warung kopi tradisional Starbud.
 
@@ -141,18 +140,9 @@ Dokumentasi kode, struktur proyek, serta perubahan pekerjaan digunakan untuk mem
 
 ## 5. Work Breakdown Structure (WBS)
 
-WBS digunakan untuk menguraikan pekerjaan Data Science menjadi paket-paket aktivitas yang lebih terstruktur sehingga proses pelaksanaan dan pemantauan dapat dilakukan secara sistematis.
+WBS disusun dengan membagi pekerjaan Data Science menjadi lima kelompok utama, yaitu perencanaan kebutuhan analitik, penyiapan data, analisis dan pemodelan, integrasi dashboard, serta pengujian dan dokumentasi.
 
-| Kode WBS | Paket Kerja | Rincian Aktivitas | Masukan | Keluaran | Ketergantungan |
-|---|---|---|---|---|---|
-| DS-1.0 | Pemahaman Kebutuhan Analitik | Identifikasi kebutuhan operasional dan kebutuhan informasi penjualan serta stok. | Informasi operasional Starbud | Rumusan kebutuhan analitik dan target prediksi | - |
-| DS-2.0 | Penyiapan dan Pembersihan Data | Penyusunan dataset, pemeriksaan duplikasi, *missing values*, konsistensi format, dan pengolahan data. | Dataset simulasi penjualan dan stok | Dataset siap analisis dan pemodelan | DS-1.0 |
-| DS-3.0 | Analisis Data | Analisis produk, penjualan, tren, dan visualisasi *insight*. | Dataset hasil pengolahan | Hasil analisis dan visualisasi | DS-2.0 |
-| DS-4.0 | Pemodelan Prediksi | *Feature engineering*, pelatihan model, dan evaluasi prediksi. | Dataset siap latih | Model prediksi tervalidasi | DS-2.0 |
-| DS-5.0 | Metode Pendukung Keputusan | Penerapan SAW, logika *fuzzy*, dan tabel keputusan. | Hasil prediksi dan parameter bisnis | Prioritas menu dan saran porsi siap | DS-4.0 |
-| DS-6.0 | Pengembangan Dashboard | Implementasi fitur analisis produk, analisis penjualan, detail data, dan model prediksi. | Hasil analisis dan model | Dashboard admin berbasis Streamlit | DS-3.0, DS-5.0 |
-| DS-7.0 | Integrasi dan Pengujian | Integrasi dengan Supabase PostgreSQL dan pengujian fungsi dashboard. | Dashboard dan basis data | Modul dashboard yang terintegrasi dan teruji | DS-6.0 |
-| DS-8.0 | Dokumentasi dan Evaluasi | Penyusunan dokumentasi, evaluasi pekerjaan, dan laporan. | Hasil pelaksanaan proyek | Dokumentasi dan laporan akhir | DS-7.0 |
+<img width="7600" height="850" alt="mermaid-diagram (3)" src="https://github.com/user-attachments/assets/30c1f854-b993-4968-8fbf-57b9336202f0" />
 
 ---
 
@@ -162,16 +152,7 @@ WBS digunakan untuk menguraikan pekerjaan Data Science menjadi paket-paket aktiv
 
 Urutan pekerjaan disusun berdasarkan ketergantungan antaraktivitas. Penyiapan data menjadi dasar analisis dan pemodelan, sedangkan hasil analisis dan prediksi menjadi masukan bagi pengembangan dashboard.
 
-| Urutan | Aktivitas | Ketergantungan |
-|---|---|---|
-| 1 | Pemahaman kebutuhan analitik | - |
-| 2 | Penyiapan dan pembersihan data | Pemahaman kebutuhan |
-| 3 | Analisis data dan visualisasi | Penyiapan data |
-| 4 | Pengembangan model prediksi | Penyiapan data |
-| 5 | Penerapan metode keputusan | Model prediksi |
-| 6 | Pengembangan dashboard | Analisis dan metode keputusan |
-| 7 | Integrasi dan pengujian | Pengembangan dashboard |
-| 8 | Dokumentasi dan evaluasi | Penyelesaian pekerjaan |
+<img width="2248" height="550" alt="mermaid-diagram (4)" src="https://github.com/user-attachments/assets/92ce39cc-d444-458d-807e-e3541d294972" />
 
 ### 6.2 Timeline Proyek
 
