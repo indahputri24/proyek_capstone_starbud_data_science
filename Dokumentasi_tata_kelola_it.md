@@ -279,10 +279,4 @@ Pembahasan mencakup identifikasi stakeholder, prinsip dan komponen tata kelola, 
 
 Hasil analisis juga menghasilkan rekomendasi untuk memperkuat pengelolaan akses, kualitas data, evaluasi model, pengendalian perubahan, dan pemantauan sistem. Melalui analisis ini, konsep tata kelola TI dapat digunakan untuk memahami kesesuaian pengelolaan sistem dengan kebutuhan proyek serta mengidentifikasi aspek yang masih dapat ditingkatkan.
 
----
 
-## 11. Referensi
-
-1. ISACA. (2018). *COBIT 2019 Framework: Introduction and Methodology*.
-2. ISACA. (2018). *COBIT 2019 Framework: Governance and Management Objectives*.
-3. ISACA. (2018). *COBIT 2019 Design Guide: Designing an Information and Technology Governance Solution*.
