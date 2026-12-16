@@ -1,33 +1,3 @@
-## Manajemen Proyek Sistem Informasi
-
-Dokumentasi pengelolaan bagian pekerjaan **Data Science & Dashboard Admin** dalam proyek kelompok **Capstone ASAH 2026 – Starbud** (digitalisasi UMKM warung kopi tradisional Starbud). Dalam struktur tim lintas jalur, tanggung jawab saya berfokus pada *workstream* **Data Science Specialist**, sementara pengembangan website profil UMKM, *AI Chatbot*, dan fitur *AI Full-Stack* dikerjakan oleh anggota tim lain.
-
-### 1. Piagam & Ruang Lingkup (*Workstream* Data Science)
-- **Proyek Kelompok:** Digitalisasi UMKM Warung Kopi Tradisional Starbud (Studi Independen ASAH 2026).
-- **Fokus Pekerjaan Individual:** Penyusunan Dataset Dummy, *Data Wrangling*, Analisis Data, Model Prediksi (*Forecasting*), dan Dashboard Admin Streamlit.
-- **Pemangku Kepentingan:** Mitra UMKM Starbud, rekan satu tim lintas *learning path* (*AI Full-Stack*), dan Dosen Pembimbing / Mentor ASAH 2026.
-- **Ruang Lingkup Pekerjaan Saya (*In-Scope*):**
-  - Penyusunan dataset *dummy* penjualan dan stok yang sesuai konteks operasional Starbud.
-  - *Data wrangling* (bersama tim), analisis produk/penjualan/persediaan, dan visualisasi *insight*.
-  - Pengembangan model prediksi (*forecasting*) dan integrasi ke dashboard Streamlit (*Analisis Produk*, *Analisis Penjualan*, *Detail Data*, *Model Prediksi*) dengan basis data Supabase PostgreSQL.
-- **Batas Luar Pekerjaan Saya (*Out-of-Scope*):** Pengembangan *Website Profil UMKM*, *AI Chatbot*, dan arsitektur *full-stack* di luar modul dashboard Data Science.
-
-### Work Breakdown Structure (WBS) — Data Science
-
-| Kode WBS | Paket Kerja | Rincian Aktivitas | Masukan | Keluaran | Ketergantungan |
-|---|---|---|---|---|---|
-| **DS-1.0** | Pemahaman Kebutuhan Analitik | Diskusi operasional harian & kebutuhan stok bersama pengelola Starbud | Informasi operasional UMKM Starbud | Rumusan target prediksi (omzet, transaksi, unit, hari ramai, & porsi siap) | - |
-| **DS-2.0** | Penyiapan & Pembersihan Data | Ekstraksi data dari Supabase PostgreSQL, agregasi harian/per menu, & filter menu aktif (≥ 100 hari terjual) | Data simulasi historis (Jan–Okt 2026) | Dataset harian dan per menu siap latih | DS-1.0 |
-| **DS-3.0** | Pemodelan & Evaluasi Prediksi | Pelatihan model Ridge Regression, Logistic Regression, & Regresi Poisson dengan fitur kalender + tren | Dataset bersih (DS-2.0) | Model tervalidasi (*rolling-origin* Jul–Sep & uji Okt 2026) | DS-2.0 |
-| **DS-4.0** | Aturan Pendukung Keputusan | Perhitungan peringkat prioritas menu (SAW), klasifikasi level permintaan (*fuzzy*), & tabel keputusan *par stok* | Keluaran prediksi & parameter bisnis | Rekomendasi prioritas menu dan saran porsi siap | DS-3.0 |
-| **DS-5.0** | Ekspor & Integrasi Dashboard | Pembentukan struktur keluaran JSON, penambahan peringatan horizon > 30 hari, & integrasi ke *dashboard* admin Streamlit | Hasil prediksi & aturan keputusan (DS-4.0) | Berkas keluaran JSON & tampilan analitik pada *dashboard* admin | DS-4.0 |
-
-### 3. Sumber Daya, Kualitas, & Risiko Teknis
-- **Sumber Daya & *Tools*:** Python, `pandas`, `numpy`, `matplotlib`, `seaborn`, `scikit-learn`, SQL, PostgreSQL/Supabase, Streamlit, Google Colab, dan Git/GitHub.
-- **Manajemen Kualitas Data & Dashboard:** Pemeriksaan duplikasi, *missing values*, konsistensi format dan identitas produk/bahan sebelum analisis dan pemodelan; serta pembatasan akses dashboard khusus untuk admin.
-- **Risiko & Mitigasi:**
-  - *Keterbatasan catatan transaksi aktual UMKM tradisional:* Dimitigasi dengan menyusun dataset *dummy* yang representatif terhadap karakter operasional Starbud (dan menyatakannya secara transparan sebagai data simulasi).
-  - *Ketergantungan antar-anggota tim:* Dipisahkan dengan pembagian modul yang jelas antara jalur *Data Science* dan jalur *AI Full-Stack*.
 
 ## Manajemen layanan TI
 
