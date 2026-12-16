@@ -30,37 +30,48 @@ Dokumentasi pengelolaan bagian pekerjaan **Data Science & Dashboard Admin** dala
   - *Keterbatasan catatan transaksi aktual UMKM tradisional:* Dimitigasi dengan menyusun dataset *dummy* yang representatif terhadap karakter operasional Starbud (dan menyatakannya secara transparan sebagai data simulasi).
   - *Ketergantungan antar-anggota tim:* Dipisahkan dengan pembagian modul yang jelas antara jalur *Data Science* dan jalur *AI Full-Stack*.
 
-# Manajemen Layanan TI — Proyek Analitik & Dashboard Starbud
+## Manajemen layanan TI
 
-Dokumen ini merangkum pengelolaan layanan analitik dan *dashboard* admin Warkop Starbud dari sudut pandang Manajemen Layanan Teknologi Informasi (mengacu pada prinsip ITIL secara proporsional untuk skala proyek capstone).
+Bagian ini merangkum pengelolaan layanan analitik dan *dashboard* admin Warkop Starbud dari sudut pandang Manajemen Layanan Teknologi Informasi (mengacu pada prinsip ITIL secara proporsional untuk skala proyek capstone).
 
-## 1. Nilai Layanan & Katalog Layanan
+### 1. Nilai layanan & katalog layanan
+
 Layanan ini membantu pengelola/admin Warkop Starbud membaca kondisi penjualan, memperkirakan kebutuhan harian, serta menyusun prioritas menu dan penyiapan stok (*par stok*).
 
 | Layanan | Pengguna | Cakupan Utama |
 |---|---|---|
 | Analisis Produk & Penjualan | Admin / Pengelola Starbud | Ringkasan penjualan, tren waktu, dan performa menu |
 | Prediksi Omzet, Ramai & Porsi Siap | Admin / Pengelola Starbud | Prakiraan harian, peluang hari ramai, rekomendasi porsi siap, dan saran keputusan |
-| Detail Data & Validasi | Admin / Analis Data | Peninjauan data dan status peringatan rentang prediksi |
-| Info Layanan & Bantuan | Admin / Tim Pengembang | Katalog layanan, SLA/OLA, alur insiden/permintaan, catatan rilis, dan CSI register |
+| Detail Data & Validasi | Admin / Analis Data | Peninjauan data historis dan status peringatan rentang prediksi |
+| Dokumentasi & Dukungan Analitik | Admin / Tim Pengembang | Katalog layanan, SLA/OLA, alur insiden/permintaan, catatan rilis, dan CSI register |
 
-## 2. SLA dan OLA
+### 2. SLA dan OLA
+
 - **SLA Pembaruan Data & Model:** Pembaruan dilakukan secara berkala ketika data baru tersedia (misalnya bulanan), disertai peringatan otomatis bila rentang prediksi melebihi 30 hari dari data terakhir.
 - **SLA Penanganan Kendala:** Respons awal atas laporan kendala ditargetkan maksimal 1x24 jam pada masa dukungan proyek.
 - **OLA (Pembagian Peran Internal):**
-  - *Data Science:* menyiapkan data, melatih & mengevaluasi model prediksi, menjalankan modul keputusan, serta mengekspor keluaran.
+  - *Data Science:* menyiapkan data, melatih dan mengevaluasi model prediksi, menjalankan modul keputusan, serta mengekspor keluaran.
   - *Full-Stack / Basis Data:* menghubungkan antarmuka aplikasi dengan basis data Supabase PostgreSQL dan menampilkan keluaran ke pengguna.
 
-## 3. Manajemen Perubahan, Rilis, dan Konfigurasi
-Setiap perubahan signifikan pada fitur model, ambang kelayakan menu, modul keputusan, atau tampilan layanan dicatat versinya sebelum digunakan pada alur utama agar mudah ditelusuri bila terjadi perbedaan hasil.
+### 3. Manajemen perubahan, rilis, dan konfigurasi
 
-## 4. Service Desk (Insiden dan Permintaan Layanan)
-- **Insiden (*Incident*):** Gangguan yang menghambat layanan berjalan normal, seperti gagal memuat data dari basis data, tampilan gagal dimuat, atau peringatan batas horizon prediksi muncul. Penanganannya fokus pada pemulihan fungsi dan pengecekan sumber data/konfigurasi.
+Setiap perubahan signifikan pada fitur model, ambang kelayakan menu, modul keputusan, atau struktur keluaran dicatat versinya sebelum digunakan pada alur utama agar mudah ditelusuri bila terjadi perbedaan hasil.
+
+| Versi | Perubahan / Konfigurasi | Status |
+|---|---|---|
+| v1.0 | Model peramalan kalender + tren, evaluasi *rolling-origin* (Jul–Sep) & uji (Okt 2026) | Aktif |
+| v1.1 | Penambahan modul pendukung keputusan (SAW, logika *fuzzy*, tabel keputusan) | Aktif |
+| v1.2 | Dokumentasi tata kelola layanan analitik (katalog layanan, SLA/OLA, service desk, CSI register) | Aktif |
+
+### 4. Service desk (insiden dan permintaan layanan)
+
+- **Insiden (*Incident*):** Gangguan yang menghambat layanan berjalan normal, seperti gagal memuat data dari basis data, tampilan gagal dimuat, atau munculnya peringatan batas horizon prediksi. Penanganannya fokus pada pemulihan fungsi serta pengecekan sumber data dan konfigurasi.
 - **Permintaan Layanan (*Service Request*):** Permintaan rutin atau penyesuaian konfigurasi, seperti pembaruan prediksi untuk periode baru atau penyesuaian tingkat layanan (*service level*) porsi siap.
 
-## 5. Continual Service Improvement (CSI) Register
+### 5. Continual Service Improvement (CSI) register
+
 | ID | Kondisi / Evaluasi Saat Ini | Tindakan Peningkatan Berkelanjutan | Target Evaluasi |
 |---|---|---|---|
 | CSI-01 | Data latih/uji masih berupa data simulasi 10 bulan (Jan–Okt 2026) | Melakukan pelatihan ulang model secara berkala setelah data operasional riil terkumpul lebih panjang | Perbandingan metrik evaluasi pada periode data terbaru |
-| CSI-02 | Permintaan unit per menu memiliki variasi harian yang tinggi | Meninjau ulang pilihan tingkat layanan (*service level*) porsi siap berdasarkan kebutuhan operasional | Keseimbangan tingkat pemenuhan stok dan sisa unit |
+| CSI-02 | Permintaan unit per menu memiliki variasi harian yang tinggi | Meninjau ulang pilihan tingkat layanan (*service level*) porsi siap berdasarkan kebutuhan operasional | Keseimbangan tingkat pemenuhan stok (*fill rate*) dan sisa unit |
 | CSI-03 | Ekstrapolasi tren > 30 hari berpotensi menurunkan akurasi | Menjaga pembaruan rutin dan menampilkan peringatan otomatis saat melebihi 30 hari | Pengurangan risiko penggunaan prediksi kedaluwarsa |
