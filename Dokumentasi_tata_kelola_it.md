@@ -1,5 +1,4 @@
 # Dokumentasi Tata Kelola Teknologi Informasi
-## Proyek Capstone ASAH 2026 – Starbud
 
 ## 1. Pendahuluan
 
