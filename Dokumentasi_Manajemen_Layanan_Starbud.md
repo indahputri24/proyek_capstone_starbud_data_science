@@ -49,13 +49,8 @@ Pengelolaan layanan melibatkan beberapa pihak dengan tanggung jawab yang berbeda
 
 Pengelolaan layanan dashboard dilakukan melalui tahapan yang disesuaikan dengan proses pengembangan proyek. Tahapan ini menggambarkan penerapan pengelolaan layanan secara praktis dan tidak dimaksudkan sebagai implementasi seluruh tahapan formal ITIL.
 
-| Tahapan | Aktivitas pada Proyek Starbud | Hasil |
-|---|---|---|
-| Identifikasi kebutuhan | Mengidentifikasi kebutuhan pengelola terhadap informasi penjualan, produk, stok, dan prediksi operasional. | Daftar kebutuhan layanan dan fitur dashboard. |
-| Perancangan layanan | Menentukan cakupan layanan, pengguna, fitur, kebutuhan data, serta rancangan pengelolaan layanan. | Katalog layanan dan rancangan SLA/OLA. |
-| Pengembangan dan transisi | Mengembangkan dashboard, mengintegrasikan basis data, menguji fitur, serta mendokumentasikan perubahan. | Dashboard dan fitur analitik yang dapat digunakan. |
-| Operasi layanan | Menyediakan fitur analisis, detail data, model prediksi, dan unggah data untuk kebutuhan admin. | Layanan analitik yang mendukung aktivitas pengelola. |
-| Evaluasi dan peningkatan | Meninjau hasil pengujian, mengevaluasi keterbatasan data dan model, serta menyusun tindakan peningkatan. | Catatan evaluasi dan CSI Register. |
+<img width="616" height="1402" alt="mermaid-diagram (5)" src="https://github.com/user-attachments/assets/9e031527-64ac-4002-924a-0ed67a7ac3a4" />
+
 
 ## 4. Service Level Agreement (SLA) dan Operational Level Agreement (OLA)
 
@@ -139,23 +134,11 @@ Permintaan layanan merupakan permintaan rutin dari pengguna yang tidak selalu di
 
 Alur penanganan dirancang melalui tahapan berikut:
 
-| Tahapan | Aktivitas | Pihak yang Terlibat |
-|---|---|---|
-| 1. Identifikasi | Admin mengidentifikasi kendala atau kebutuhan layanan yang muncul. | Admin / Pengelola |
-| 2. Pelaporan | Admin menyampaikan deskripsi kendala atau permintaan kepada tim pengembang. | Admin / Pengelola |
-| 3. Pencatatan | Informasi laporan dicatat berdasarkan jenis, deskripsi, dan komponen layanan yang terdampak. | Tim Pengembang |
-| 4. Pemeriksaan | Tim terkait memeriksa sumber kendala, seperti data, koneksi basis data, konfigurasi, atau modul aplikasi. | Tim Data Science / Full-Stack |
-| 5. Penanganan | Perbaikan atau penyesuaian dilakukan sesuai dengan sumber masalah dan tanggung jawab tim. | Tim Terkait |
-| 6. Verifikasi | Fungsi layanan diperiksa kembali untuk memastikan kendala telah ditangani. | Tim Pengembang |
-| 7. Penyelesaian | Hasil penanganan disampaikan kepada admin dan dicatat sebagai dokumentasi. | Tim Pengembang |
-
-Apabila kendala berkaitan dengan pengolahan data atau hasil model, pemeriksaan dilakukan oleh tim Data Science. Apabila kendala berkaitan dengan antarmuka, integrasi aplikasi, atau koneksi basis data, pemeriksaan dilakukan oleh tim Full-Stack / Basis Data.
+<img width="1056" height="2178" alt="mermaid-diagram (6)" src="https://github.com/user-attachments/assets/129e2a19-2909-4cef-a7a0-4194cedb6775" />
 
 ## 7. Continual Service Improvement (CSI) Register
 
-Continual Service Improvement (CSI) merupakan pendekatan peningkatan layanan secara berkelanjutan melalui evaluasi kondisi saat ini, identifikasi peluang perbaikan, dan penentuan target evaluasi.
-
-Pada proyek Starbud, CSI Register digunakan untuk mendokumentasikan keterbatasan layanan analitik serta tindakan peningkatan yang dapat dilakukan berdasarkan hasil evaluasi.
+<img width="1018" height="1818" alt="mermaid-diagram (7)" src="https://github.com/user-attachments/assets/0a7c5e24-9a7b-4ebc-853c-f80d4468a898" />
 
 ### 7.1 Daftar Peningkatan Layanan
 
