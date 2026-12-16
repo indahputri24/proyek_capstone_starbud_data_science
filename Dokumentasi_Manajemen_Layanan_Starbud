@@ -1,0 +1,199 @@
+# Manajemen Layanan Teknologi Informasi
+
+## 1. Pendahuluan
+
+Dokumentasi ini menjelaskan pengelolaan layanan analitik dan dashboard admin Warkop Starbud dari perspektif Manajemen Layanan Teknologi Informasi (MLTI). Pengelolaan layanan mengacu pada prinsip dan praktik ITIL secara proporsional sesuai dengan ruang lingkup proyek Capstone ASAH 2026.
+
+Dashboard admin Starbud dikembangkan untuk membantu pengelola dalam memahami kondisi penjualan, memantau performa produk, memperkirakan kebutuhan operasional, serta mendukung pengambilan keputusan berdasarkan data. Oleh karena itu, pengelolaan layanan tidak hanya memperhatikan fungsionalitas aplikasi, tetapi juga kebutuhan pengguna, pembagian tanggung jawab, penanganan kendala, pengelolaan perubahan, dan evaluasi layanan.
+
+Dokumentasi ini mencakup katalog layanan, rancangan Service Level Agreement (SLA), Operational Level Agreement (OLA), manajemen perubahan dan rilis, prosedur penanganan insiden dan permintaan layanan, serta Continual Service Improvement (CSI) Register.
+
+## 2. Nilai Layanan dan Katalog Layanan
+
+### 2.1 Nilai Layanan
+
+Layanan dashboard analitik memberikan nilai bagi Warkop Starbud dengan menyediakan informasi yang membantu pengelola memahami kondisi usaha berdasarkan data. Informasi tersebut dapat digunakan untuk memantau performa menu, membaca tren penjualan, memperkirakan kebutuhan harian, serta mempertimbangkan prioritas menu dan penyiapan stok (*par stock*).
+
+Nilai layanan yang diberikan meliputi:
+
+- **Informasi penjualan:** membantu admin memahami perkembangan penjualan dan performa produk.
+- **Dukungan perencanaan operasional:** menyediakan hasil prediksi omzet, potensi hari ramai, dan kebutuhan porsi siap.
+- **Pengelolaan data:** menyediakan fasilitas untuk meninjau, memvalidasi, dan memperbarui data yang digunakan dalam analisis.
+- **Dukungan pengambilan keputusan:** menyediakan hasil analisis dan metode pendukung keputusan sebagai bahan pertimbangan pengelola.
+
+### 2.2 Katalog Layanan
+
+Katalog layanan menjelaskan jenis layanan yang tersedia, pengguna yang dituju, dan cakupan fungsionalitasnya.
+
+| Layanan | Pengguna | Cakupan Utama |
+|---|---|---|
+| Analisis Produk dan Penjualan | Admin / Pengelola Starbud | Ringkasan penjualan, tren waktu, dan performa menu. |
+| Prediksi Omzet, Hari Ramai, dan Porsi Siap | Admin / Pengelola Starbud | Prakiraan omzet, transaksi, unit terjual, peluang hari ramai, dan estimasi kebutuhan porsi siap. |
+| Detail Data dan Validasi | Admin / Analis Data | Peninjauan data historis, pemeriksaan data, dan informasi peringatan rentang prediksi. |
+| Unggah Data | Admin / Pengelola Starbud | Pengunggahan data baru, validasi, proses pembersihan data, dan pemeriksaan hasil sebelum data digunakan. |
+| Dokumentasi dan Dukungan Analitik | Admin / Tim Pengembang | Dokumentasi penggunaan, rancangan SLA/OLA, prosedur penanganan kendala, catatan perubahan, dan evaluasi layanan. |
+
+### 2.3 Pihak yang Terlibat
+
+Pengelolaan layanan melibatkan beberapa pihak dengan tanggung jawab yang berbeda.
+
+| Pihak | Peran dan Tanggung Jawab |
+|---|---|
+| Pemilik / Pengelola Starbud | Menyampaikan kebutuhan bisnis, memberikan informasi operasional, dan menggunakan hasil analisis sebagai bahan pertimbangan keputusan. |
+| Admin | Mengakses dashboard, meninjau informasi analitik, dan melakukan pengelolaan data melalui fitur yang tersedia. |
+| Tim Data Science | Menyiapkan dan mengolah data, mengembangkan serta mengevaluasi model prediksi, dan menyusun metode pendukung keputusan. |
+| Tim Full-Stack / Basis Data | Mengembangkan integrasi aplikasi dengan basis data dan mendukung penyajian fungsionalitas dashboard. |
+| Mentor Capstone | Memberikan arahan, masukan, dan evaluasi terhadap proses pengembangan proyek. |
+
+## 3. Siklus Pengelolaan Layanan TI
+
+Pengelolaan layanan dashboard dilakukan melalui tahapan yang disesuaikan dengan proses pengembangan proyek. Tahapan ini menggambarkan penerapan pengelolaan layanan secara praktis dan tidak dimaksudkan sebagai implementasi seluruh tahapan formal ITIL.
+
+| Tahapan | Aktivitas pada Proyek Starbud | Hasil |
+|---|---|---|
+| Identifikasi kebutuhan | Mengidentifikasi kebutuhan pengelola terhadap informasi penjualan, produk, stok, dan prediksi operasional. | Daftar kebutuhan layanan dan fitur dashboard. |
+| Perancangan layanan | Menentukan cakupan layanan, pengguna, fitur, kebutuhan data, serta rancangan pengelolaan layanan. | Katalog layanan dan rancangan SLA/OLA. |
+| Pengembangan dan transisi | Mengembangkan dashboard, mengintegrasikan basis data, menguji fitur, serta mendokumentasikan perubahan. | Dashboard dan fitur analitik yang dapat digunakan. |
+| Operasi layanan | Menyediakan fitur analisis, detail data, model prediksi, dan unggah data untuk kebutuhan admin. | Layanan analitik yang mendukung aktivitas pengelola. |
+| Evaluasi dan peningkatan | Meninjau hasil pengujian, mengevaluasi keterbatasan data dan model, serta menyusun tindakan peningkatan. | Catatan evaluasi dan CSI Register. |
+
+## 4. Service Level Agreement (SLA) dan Operational Level Agreement (OLA)
+
+### 4.1 Service Level Agreement (SLA)
+
+SLA merupakan rancangan target tingkat layanan yang digunakan sebagai acuan dalam pengelolaan dashboard analitik Starbud. Target berikut disusun berdasarkan kebutuhan layanan dan ruang lingkup dukungan proyek capstone, bukan merupakan hasil pengukuran ketersediaan sistem secara operasional.
+
+| Aspek Layanan | Target / Ketentuan | Keterangan |
+|---|---|---|
+| Pembaruan Data | Dilakukan ketika data baru tersedia dan direncanakan secara berkala, misalnya bulanan. | Data yang diperbarui menjadi dasar analisis dan pemodelan berikutnya. |
+| Pembaruan Model | Model dievaluasi dan diperbarui setelah tersedia data terbaru yang memadai. | Pembaruan mempertimbangkan hasil evaluasi model. |
+| Rentang Prediksi | Peringatan ditampilkan ketika rentang prediksi melebihi 30 hari dari data terakhir. | Peringatan membantu pengguna mempertimbangkan keterbatasan hasil prediksi. |
+| Penanganan Kendala | Target respons awal maksimal 1 × 24 jam selama masa dukungan proyek. | Target berlaku sebagai rancangan penanganan laporan kendala. |
+| Akses Layanan | Dashboard ditujukan untuk pengguna admin yang memiliki akses melalui mekanisme autentikasi aplikasi. | Ketersediaan akses juga bergantung pada aplikasi dan koneksi basis data. |
+
+Target respons awal tidak sama dengan target penyelesaian kendala. Waktu penyelesaian bergantung pada jenis gangguan, sumber masalah, dan kebutuhan perbaikan.
+
+### 4.2 Operational Level Agreement (OLA)
+
+OLA menjelaskan pembagian tanggung jawab internal antartim yang terlibat dalam pengelolaan layanan.
+
+| Tim | Tanggung Jawab |
+|---|---|
+| Data Science | Menyiapkan dan mengolah data, mengembangkan serta mengevaluasi model prediksi, menjalankan modul pendukung keputusan, dan menyiapkan keluaran analitik. |
+| Full-Stack / Basis Data | Mengembangkan antarmuka aplikasi, menghubungkan aplikasi dengan Supabase PostgreSQL, serta mendukung penyajian dan pengelolaan data pada dashboard. |
+
+Pembagian tanggung jawab tersebut membantu memastikan bahwa pengembangan dan pemeliharaan komponen layanan dilakukan sesuai dengan bidang pekerjaan masing-masing tim.
+
+## 5. Manajemen Perubahan, Rilis, dan Konfigurasi
+
+Manajemen perubahan dilakukan untuk mendokumentasikan perubahan pada komponen analitik yang dapat memengaruhi hasil layanan. Perubahan yang dimaksud mencakup pembaruan model, penyesuaian metode pendukung keputusan, perubahan parameter, serta penyesuaian struktur keluaran.
+
+Setiap perubahan signifikan perlu dicatat agar versi yang digunakan dapat ditelusuri dan perbedaan hasil analisis dapat diperiksa kembali.
+
+### 5.1 Catatan Versi dan Perubahan
+
+| Versi | Perubahan / Konfigurasi | Status |
+|---|---|---|
+| v1.0 | Pengembangan model peramalan berbasis kalender dan tren, dengan evaluasi *rolling-origin* periode Juli–September 2026 serta pengujian Oktober 2026. | Aktif |
+| v1.1 | Penambahan modul pendukung keputusan menggunakan metode SAW, logika *fuzzy*, dan tabel keputusan. | Aktif |
+| v1.2 | Penyusunan dokumentasi pengelolaan layanan analitik yang mencakup katalog layanan, rancangan SLA/OLA, prosedur dukungan, dan CSI Register. | Aktif |
+
+### 5.2 Pengendalian Perubahan
+
+Perubahan pada layanan analitik perlu memperhatikan beberapa hal berikut:
+
+1. Mengidentifikasi komponen yang akan diubah, seperti data, model prediksi, parameter, atau metode pendukung keputusan.
+2. Memeriksa alasan perubahan dan dampaknya terhadap hasil analisis.
+3. Melakukan pengujian terhadap komponen yang mengalami perubahan.
+4. Mencatat versi, deskripsi perubahan, dan hasil pemeriksaan.
+5. Menggunakan versi yang telah diperiksa pada alur layanan utama.
+
+Pengendalian tersebut bertujuan menjaga keterlacakan perubahan dan mengurangi risiko penggunaan komponen yang belum diperiksa.
+
+## 6. Service Desk: Penanganan Insiden dan Permintaan Layanan
+
+Bagian ini menjelaskan rancangan prosedur dukungan layanan untuk membantu admin dan tim pengembang menangani kendala maupun permintaan terkait dashboard. Prosedur ini merupakan rancangan alur dukungan proyek, bukan klaim bahwa aplikasi telah memiliki sistem tiket atau service desk khusus.
+
+### 6.1 Insiden (*Incident*)
+
+Insiden merupakan gangguan yang menyebabkan layanan tidak berjalan sebagaimana mestinya. Contoh insiden pada dashboard Starbud meliputi:
+
+- Dashboard gagal memuat data dari Supabase PostgreSQL.
+- Halaman atau komponen visualisasi tidak berhasil ditampilkan.
+- Proses unggah data mengalami kegagalan.
+- Data yang ditampilkan tidak sesuai dengan data yang tersimpan.
+- Terjadi kesalahan konfigurasi pada modul analitik atau model prediksi.
+
+Penanganan insiden difokuskan pada pemulihan fungsi layanan dan pemeriksaan penyebab gangguan.
+
+### 6.2 Permintaan Layanan (*Service Request*)
+
+Permintaan layanan merupakan permintaan rutin dari pengguna yang tidak selalu disebabkan oleh gangguan sistem. Contohnya:
+
+- Permintaan pembaruan data untuk periode terbaru.
+- Permintaan pembaruan hasil prediksi setelah data baru tersedia.
+- Permintaan pemeriksaan hasil analisis atau data historis.
+- Permintaan penyesuaian tingkat layanan (*service level*) porsi siap untuk kebutuhan operasional.
+
+### 6.3 Alur Penanganan Insiden dan Permintaan Layanan
+
+Alur penanganan dirancang melalui tahapan berikut:
+
+| Tahapan | Aktivitas | Pihak yang Terlibat |
+|---|---|---|
+| 1. Identifikasi | Admin mengidentifikasi kendala atau kebutuhan layanan yang muncul. | Admin / Pengelola |
+| 2. Pelaporan | Admin menyampaikan deskripsi kendala atau permintaan kepada tim pengembang. | Admin / Pengelola |
+| 3. Pencatatan | Informasi laporan dicatat berdasarkan jenis, deskripsi, dan komponen layanan yang terdampak. | Tim Pengembang |
+| 4. Pemeriksaan | Tim terkait memeriksa sumber kendala, seperti data, koneksi basis data, konfigurasi, atau modul aplikasi. | Tim Data Science / Full-Stack |
+| 5. Penanganan | Perbaikan atau penyesuaian dilakukan sesuai dengan sumber masalah dan tanggung jawab tim. | Tim Terkait |
+| 6. Verifikasi | Fungsi layanan diperiksa kembali untuk memastikan kendala telah ditangani. | Tim Pengembang |
+| 7. Penyelesaian | Hasil penanganan disampaikan kepada admin dan dicatat sebagai dokumentasi. | Tim Pengembang |
+
+Apabila kendala berkaitan dengan pengolahan data atau hasil model, pemeriksaan dilakukan oleh tim Data Science. Apabila kendala berkaitan dengan antarmuka, integrasi aplikasi, atau koneksi basis data, pemeriksaan dilakukan oleh tim Full-Stack / Basis Data.
+
+## 7. Continual Service Improvement (CSI) Register
+
+Continual Service Improvement (CSI) merupakan pendekatan peningkatan layanan secara berkelanjutan melalui evaluasi kondisi saat ini, identifikasi peluang perbaikan, dan penentuan target evaluasi.
+
+Pada proyek Starbud, CSI Register digunakan untuk mendokumentasikan keterbatasan layanan analitik serta tindakan peningkatan yang dapat dilakukan berdasarkan hasil evaluasi.
+
+### 7.1 Daftar Peningkatan Layanan
+
+| ID | Kondisi / Evaluasi Saat Ini | Tindakan Peningkatan Berkelanjutan | Target Evaluasi |
+|---|---|---|---|
+| CSI-01 | Data latih dan uji masih menggunakan data simulasi selama 10 bulan, yaitu Januari–Oktober 2026. | Melakukan pelatihan ulang dan evaluasi model secara berkala setelah data operasional riil terkumpul dalam periode yang lebih panjang. | Membandingkan metrik evaluasi model pada periode data terbaru. |
+| CSI-02 | Permintaan unit per menu memiliki variasi harian yang tinggi. | Meninjau kembali pilihan tingkat layanan (*service level*) porsi siap berdasarkan pola permintaan dan kebutuhan operasional. | Menjaga keseimbangan antara tingkat pemenuhan stok (*fill rate*) dan jumlah sisa unit. |
+| CSI-03 | Ekstrapolasi tren lebih dari 30 hari berpotensi menurunkan akurasi hasil prediksi. | Mempertahankan pembaruan data secara berkala dan menampilkan peringatan otomatis ketika rentang prediksi melebihi 30 hari dari data terakhir. | Mengurangi risiko penggunaan hasil prediksi yang sudah kurang relevan dengan kondisi terbaru. |
+
+### 7.2 Mekanisme Evaluasi Peningkatan
+
+Evaluasi terhadap tindakan peningkatan dilakukan dengan memperhatikan beberapa aspek berikut:
+
+1. **Relevansi data:** memeriksa ketersediaan dan kualitas data terbaru yang digunakan untuk analisis dan pemodelan.
+2. **Kinerja model:** membandingkan hasil evaluasi model menggunakan metrik yang sesuai dengan jenis prediksi.
+3. **Kesesuaian hasil analitik:** meninjau apakah keluaran analisis dan prediksi masih relevan dengan kebutuhan operasional Starbud.
+4. **Fungsionalitas layanan:** memeriksa apakah fitur dashboard berjalan sesuai dengan kebutuhan pengguna.
+5. **Tindak lanjut:** mendokumentasikan hasil evaluasi dan menentukan kebutuhan perubahan atau peningkatan berikutnya.
+
+CSI Register dapat diperbarui apabila ditemukan keterbatasan baru atau terdapat perubahan kebutuhan layanan.
+
+## 8. Evaluasi Pengelolaan Layanan
+
+Evaluasi dilakukan untuk meninjau kesesuaian layanan yang dikembangkan dengan kebutuhan pengguna dan ruang lingkup proyek.
+
+| Aspek Evaluasi | Indikator | Hasil / Bukti |
+|---|---|---|
+| Nilai Layanan | Layanan menyediakan informasi yang mendukung pemantauan penjualan dan kebutuhan operasional. | Dashboard menyediakan analisis produk, penjualan, dan hasil prediksi. |
+| Katalog Layanan | Jenis layanan, pengguna, dan cakupan fitur terdokumentasi. | Tersedia katalog layanan pada dokumentasi ini. |
+| Pembagian Tanggung Jawab | Tanggung jawab pengembangan komponen layanan dibedakan berdasarkan bidang pekerjaan. | Tersedia rancangan OLA untuk tim Data Science dan Full-Stack / Basis Data. |
+| Pengelolaan Perubahan | Perubahan komponen analitik memiliki catatan versi dan deskripsi. | Tersedia catatan versi dan perubahan pada dokumentasi. |
+| Dukungan Layanan | Terdapat rancangan penanganan insiden dan permintaan layanan. | Tersedia prosedur penanganan pada bagian Service Desk. |
+| Peningkatan Layanan | Keterbatasan dan peluang peningkatan layanan terdokumentasi. | Tersedia CSI Register beserta target evaluasi. |
+
+Hasil evaluasi tersebut menunjukkan bahwa pengelolaan layanan analitik telah dirancang dengan memperhatikan kebutuhan pengguna, pembagian tanggung jawab, pengendalian perubahan, dukungan layanan, dan peningkatan berkelanjutan. Penerapan praktik manajemen layanan disesuaikan dengan skala dan kondisi proyek capstone.
+
+## 9. Penutup
+
+Dokumentasi Manajemen Layanan Teknologi Informasi ini menjadi acuan pengelolaan layanan analitik dan dashboard admin Warkop Starbud. Penyusunan katalog layanan, rancangan SLA dan OLA, pencatatan perubahan, prosedur penanganan insiden dan permintaan layanan, serta CSI Register diharapkan dapat mendukung pengelolaan dashboard secara lebih terstruktur.
+
+Penerapan prinsip ITIL dalam proyek ini disesuaikan dengan ruang lingkup pengembangan dan kebutuhan operasional Starbud. Dokumentasi dapat dikembangkan lebih lanjut apabila layanan telah digunakan secara operasional, terutama dalam pengukuran ketersediaan layanan, pencatatan insiden aktual, evaluasi pencapaian SLA, dan pembaruan CSI Register.
