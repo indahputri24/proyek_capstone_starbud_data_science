@@ -12,16 +12,15 @@ Dokumentasi pengelolaan bagian pekerjaan **Data Science & Dashboard Admin** dala
   - Pengembangan model prediksi (*forecasting*) dan integrasi ke dashboard Streamlit (*Analisis Produk*, *Analisis Penjualan*, *Detail Data*, *Model Prediksi*) dengan basis data Supabase PostgreSQL.
 - **Batas Luar Pekerjaan Saya (*Out-of-Scope*):** Pengembangan *Website Profil UMKM*, *AI Chatbot*, dan arsitektur *full-stack* di luar modul dashboard Data Science.
 
-### 2. WBS & Alur Pengerjaan (*Workstream* Data Science)
-| Kode | Paket Pekerjaan | Keterangan / Keterlibatan | Prasyarat |
-| :--- | :--- | :--- | :---: |
-| **WBS 1** | Pemahaman konteks bisnis UMKM Starbud & penentuan lingkup data | Kolaborasi tim | - |
-| **WBS 2** | Penyusunan dataset *dummy* penjualan & stok | Individual (Saya) | WBS 1 |
-| **WBS 3** | *Data wrangling* & pembersihan data (`analisis_data/`, `penyediaan_data_ai/`) | Bersama anggota tim | WBS 2 |
-| **WBS 4** | Analisis eksploratif, visualisasi & penyusunan *insight* bisnis | Bagian Data Science (Saya) | WBS 3 |
-| **WBS 5** | Pengembangan & evaluasi model prediksi / *forecasting* (`model_prediksi/`) | Individual (Saya) | WBS 3 |
-| **WBS 6** | Integrasi dashboard Streamlit & koneksi Supabase PostgreSQL (`dashboard/`) | Individual (Saya) | WBS 4, WBS 5 |
-| **WBS 7** | Pengujian tampilan, penyusunan dokumentasi (`README.md`) & laporan | Individual & tim | WBS 6 |
+### Work Breakdown Structure (WBS) — Jalur Data Science
+
+| Kode WBS | Paket Kerja | Rincian Aktivitas | Masukan | Keluaran | Ketergantungan |
+|---|---|---|---|---|---|
+| **DS-1.0** | Pemahaman Kebutuhan Analitik | Diskusi operasional harian & kebutuhan stok bersama pengelola Starbud | Informasi operasional UMKM Starbud | Rumusan target prediksi (omzet, transaksi, unit, hari ramai, & porsi siap) | - |
+| **DS-2.0** | Penyiapan & Pembersihan Data | Ekstraksi data dari Supabase PostgreSQL, agregasi harian/per menu, & filter menu aktif (≥ 100 hari terjual) | Data simulasi historis (Jan–Okt 2026) | Dataset harian dan per menu siap latih | DS-1.0 |
+| **DS-3.0** | Pemodelan & Evaluasi Prediksi | Pelatihan model Ridge Regression, Logistic Regression, & Regresi Poisson dengan fitur kalender + tren | Dataset bersih (DS-2.0) | Model tervalidasi (*rolling-origin* Jul–Sep & uji Okt 2026) | DS-2.0 |
+| **DS-4.0** | Aturan Pendukung Keputusan | Perhitungan peringkat prioritas menu (SAW), klasifikasi level permintaan (*fuzzy*), & tabel keputusan *par stok* | Keluaran prediksi & parameter bisnis | Rekomendasi prioritas menu dan saran porsi siap | DS-3.0 |
+| **DS-5.0** | Ekspor & Integrasi Dashboard | Pembentukan struktur keluaran JSON, penambahan peringatan horizon > 30 hari, & integrasi ke *dashboard* admin Streamlit | Hasil prediksi & aturan keputusan (DS-4.0) | Berkas keluaran JSON & tampilan analitik pada *dashboard* admin | DS-4.0 |
 
 ### 3. Sumber Daya, Kualitas, & Risiko Teknis
 - **Sumber Daya & *Tools*:** Python, `pandas`, `numpy`, `matplotlib`, `seaborn`, `scikit-learn`, SQL, PostgreSQL/Supabase, Streamlit, Google Colab, dan Git/GitHub.
