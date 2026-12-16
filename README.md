@@ -12,7 +12,7 @@ Dokumentasi pengelolaan bagian pekerjaan **Data Science & Dashboard Admin** dala
   - Pengembangan model prediksi (*forecasting*) dan integrasi ke dashboard Streamlit (*Analisis Produk*, *Analisis Penjualan*, *Detail Data*, *Model Prediksi*) dengan basis data Supabase PostgreSQL.
 - **Batas Luar Pekerjaan Saya (*Out-of-Scope*):** Pengembangan *Website Profil UMKM*, *AI Chatbot*, dan arsitektur *full-stack* di luar modul dashboard Data Science.
 
-### Work Breakdown Structure (WBS) — Jalur Data Science
+### Work Breakdown Structure (WBS) — Data Science
 
 | Kode WBS | Paket Kerja | Rincian Aktivitas | Masukan | Keluaran | Ketergantungan |
 |---|---|---|---|---|---|
