@@ -14,7 +14,6 @@ import charts as ch
 import cleaning
 import db
 import metrics as mt
-from layanan_ti import tampilkan_manajemen_layanan
 from data_loader import BASE, NAMA_BULAN, siapkan_penjualan
 from theme import (
     PALETTE,
@@ -2047,7 +2046,3 @@ def render_dashboard_tabs():
 
 df_all = get_data()
 render_dashboard_tabs()
-
-# Dokumentasi layanan terpisah dari analisis dan prediksi.
-with st.expander("Manajemen Layanan TI", expanded=False):
-    tampilkan_manajemen_layanan()
