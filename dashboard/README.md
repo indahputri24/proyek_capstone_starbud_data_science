@@ -130,7 +130,9 @@ Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Keuangan A
 > <img width="1320" height="555" alt="image" src="https://github.com/user-attachments/assets/83181e8d-dfc4-45c5-ba12-618271a38537" />
 >
 > <img width="1318" height="817" alt="image" src="https://github.com/user-attachments/assets/aa3b6418-f6a1-430f-89e1-17944abca442" />
-> 
+>
+> <img width="1318" height="797" alt="image" src="https://github.com/user-attachments/assets/4d89056d-739a-4336-8b4c-b3bddc3ffbf9" />
+>
 ---
 
 > *Lampiran A-5 (AD-05) — Tampilan Tab Penjualan: KPI Pendapatan, transaksi, dan filter analisis*
