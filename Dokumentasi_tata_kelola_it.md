@@ -1,35 +1,34 @@
 # Dokumentasi Tata Kelola Teknologi Informasi
+## Proyek Capstone ASAH 2026 – Starbud
 
 ## 1. Pendahuluan
 
 ### 1.1 Latar Belakang
 
-Proyek Capstone ASAH 2026 – Starbud merupakan proyek pengembangan sistem digital untuk mendukung pengelolaan usaha Warkop Starbud. Salah satu bagian dari sistem yang dikembangkan adalah dashboard admin yang menyediakan informasi analisis produk, penjualan, data transaksi, dan hasil model prediksi.
+Proyek Capstone ASAH 2026 – Starbud merupakan proyek pengembangan sistem digital untuk mendukung pengelolaan usaha Warkop Starbud. Salah satu bagian dari sistem yang dikembangkan adalah dashboard admin yang menyediakan informasi mengenai analisis produk, penjualan, detail data, dan hasil model prediksi.
 
 Pengembangan dashboard melibatkan tim Data Science dan Full-Stack yang bekerja sama dalam menentukan kebutuhan fitur, mengembangkan sistem, serta melakukan pengujian. Dashboard juga dilengkapi autentikasi untuk membatasi akses pengguna.
 
-Dalam proyek ini, konsep Tata Kelola Teknologi Informasi dianalisis menggunakan kerangka COBIT 2019. Analisis dilakukan untuk mengidentifikasi pemangku kepentingan, memahami hubungan tujuan bisnis dan TI, mengevaluasi pengelolaan sistem, serta menyusun rekomendasi perbaikan yang sesuai dengan kondisi proyek.
+Dalam proyek ini, konsep Tata Kelola Teknologi Informasi diterapkan melalui analisis menggunakan kerangka COBIT 2019. Pembahasan mencakup identifikasi stakeholder, pembagian tanggung jawab, penyelarasan tujuan bisnis dengan tujuan TI, serta analisis pengelolaan dan pengendalian sistem.
 
 ### 1.2 Tujuan
 
 Dokumentasi ini bertujuan untuk:
-- Mengidentifikasi stakeholder yang terlibat dalam pengelolaan TI proyek Starbud.
-- Menganalisis penerapan prinsip dan komponen tata kelola TI berdasarkan COBIT 2019.
-- Menghubungkan kebutuhan bisnis dengan tujuan TI melalui pendekatan goal cascade.
-- Menganalisis domain tata kelola dan manajemen COBIT 2019 yang relevan.
+- Mengidentifikasi stakeholder yang terlibat dalam pengembangan dan penggunaan dashboard Starbud.
+- Mengidentifikasi prinsip dan komponen tata kelola TI berdasarkan COBIT 2019.
+- Menganalisis hubungan antara tujuan bisnis dan tujuan TI melalui pendekatan goal cascade.
+- Menganalisis domain tata kelola dan manajemen COBIT 2019 yang relevan dengan proyek.
 - Menyusun rekomendasi untuk meningkatkan pengelolaan dashboard admin Starbud.
 
 ### 1.3 Ruang Lingkup
 
 Pembahasan difokuskan pada pengelolaan dashboard admin Starbud, meliputi penentuan kebutuhan fitur, pembagian tanggung jawab tim, pengelolaan data, autentikasi, pengembangan dan pengujian sistem, serta evaluasi model prediksi.
 
-Analisis COBIT 2019 dalam dokumentasi ini merupakan pemetaan konseptual berdasarkan kondisi proyek capstone, bukan hasil audit atau implementasi formal seluruh proses COBIT 2019.
-
 ---
 
 ## 2. Identifikasi Stakeholder
 
-Stakeholder merupakan pihak yang memiliki keterlibatan atau kepentingan terhadap pengembangan dan penggunaan teknologi informasi pada proyek Starbud.
+Stakeholder merupakan pihak yang memiliki keterlibatan dan kepentingan dalam pengembangan maupun penggunaan teknologi informasi pada proyek Starbud.
 
 ### 2.1 Identifikasi Stakeholder
 
@@ -39,7 +38,7 @@ Stakeholder merupakan pihak yang memiliki keterlibatan atau kepentingan terhadap
 | Admin Starbud | Menggunakan dashboard untuk mengakses informasi produk, penjualan, data, dan hasil prediksi. |
 | Tim Data Science | Menyiapkan dan mengolah data, melakukan analisis, mengembangkan model prediksi, serta menyediakan visualisasi analitik. |
 | Tim Full-Stack | Mengembangkan aplikasi, menangani autentikasi, serta mengintegrasikan dashboard dengan database. |
-| Mentor Capstone | Memberikan arahan, bimbingan, dan evaluasi terhadap pelaksanaan proyek. |
+| Mentor Capstone | Memberikan arahan, bimbingan, dan evaluasi selama pelaksanaan proyek. |
 
 ### 2.2 Hubungan Antarstakeholder
 
@@ -47,8 +46,9 @@ Kebutuhan fitur dashboard ditentukan melalui diskusi antara tim Data Science dan
 
 Admin menjadi pengguna dashboard yang telah dilengkapi autentikasi. Sementara itu, mentor memberikan bimbingan dan evaluasi selama pelaksanaan proyek.
 
-<img width="1674" height="1112" alt="mermaid-diagram" src="https://github.com/user-attachments/assets/ec84018b-c67a-4848-93f9-bd560e98f54d" />
+<img width="1674" height="1112" alt="mermaid-diagram" src="https://github.com/user-attachments/assets/8b5d0d81-8a79-4a43-b1c0-4ad17e40271b" />
 
+---
 
 ## 3. Prinsip dan Komponen Tata Kelola TI COBIT 2019
 
@@ -56,22 +56,22 @@ Admin menjadi pengguna dashboard yang telah dilengkapi autentikasi. Sementara it
 
 COBIT 2019 memiliki prinsip yang menjadi dasar dalam merancang sistem tata kelola dan manajemen TI. Beberapa prinsip yang relevan dengan proyek Starbud dijelaskan sebagai berikut.
 
-| Prinsip | Penerapan dalam Konteks Proyek Starbud |
+| Prinsip | Keterkaitan dengan Proyek Starbud |
 |---|---|
 | Provide Stakeholder Value | Pengembangan dashboard diarahkan untuk menyediakan informasi produk dan penjualan yang dapat membantu pengelolaan usaha. |
 | Holistic Approach | Pengembangan dashboard melibatkan data, aplikasi, database, autentikasi, dan sumber daya manusia dari beberapa tim. |
 | Dynamic Governance System | Kebutuhan fitur dan pengembangan sistem disesuaikan melalui diskusi dan evaluasi selama pelaksanaan proyek. |
-| Governance Distinct from Management | Pengelolaan kebutuhan dan pengembangan teknis dilakukan oleh tim proyek, sedangkan kebutuhan bisnis menjadi pertimbangan dalam menentukan arah pengembangan. |
-| Tailored to Enterprise Needs | Pengelolaan TI disesuaikan dengan skala usaha Starbud dan ruang lingkup dashboard admin. |
+| Governance Distinct from Management | Pengelolaan kebutuhan bisnis menjadi dasar arah pengembangan, sedangkan tim teknis menjalankan kegiatan pengembangan sistem sesuai tanggung jawabnya. |
+| Tailored to Enterprise Needs | Pengelolaan TI disesuaikan dengan skala usaha Starbud dan kebutuhan dashboard admin. |
 | End-to-End Governance System | Pengembangan dashboard mempertimbangkan keterkaitan kebutuhan bisnis, pengolahan data, aplikasi, database, dan pengguna. |
 
 ### 3.2 Komponen Sistem Tata Kelola
 
-COBIT 2019 memiliki komponen yang saling berhubungan untuk mendukung efektivitas sistem tata kelola TI. Komponen tersebut dianalisis berdasarkan kondisi proyek Starbud.
+COBIT 2019 memiliki tujuh komponen yang saling berhubungan untuk mendukung efektivitas sistem tata kelola TI. Keterkaitannya dengan proyek Starbud dijelaskan sebagai berikut.
 
-| Komponen COBIT 2019 | Kondisi pada Proyek Starbud |
+| Komponen COBIT 2019 | Keterkaitan dengan Proyek Starbud |
 |---|---|
-| Processes | Terdapat kegiatan pengolahan data, pengembangan dashboard, pengujian fitur, integrasi, dan evaluasi model prediksi. |
+| Processes | Kegiatan pengolahan data, pengembangan dashboard, pengujian fitur, integrasi, dan evaluasi model prediksi. |
 | Organizational Structures | Keterlibatan pemilik Starbud, admin, tim Data Science, tim Full-Stack, dan mentor capstone. |
 | Principles, Policies and Frameworks | Pengelolaan proyek mengacu pada pembagian tanggung jawab dan ruang lingkup kerja tim. |
 | Information | Data transaksi, data produk, data stok, hasil analisis, dan keluaran model prediksi. |
@@ -96,7 +96,7 @@ Aspek yang menjadi perhatian meliputi:
 
 ### 4.2 Faktor Desain
 
-Faktor desain digunakan untuk menyesuaikan sistem tata kelola dengan karakteristik dan kebutuhan organisasi.
+Faktor desain digunakan untuk menyesuaikan sistem tata kelola dengan karakteristik dan kebutuhan organisasi. Berikut identifikasi faktor desain yang berkaitan dengan proyek Starbud.
 
 | Faktor Desain | Kondisi Proyek Starbud |
 |---|---|
@@ -112,7 +112,7 @@ Faktor desain digunakan untuk menyesuaikan sistem tata kelola dengan karakterist
 | Technology Adoption Strategy | Memanfaatkan Streamlit dan Supabase PostgreSQL sebagai teknologi pendukung dashboard. |
 | Enterprise Size | Sistem dikembangkan untuk mendukung kebutuhan UMKM Starbud. |
 
-Faktor desain tersebut digunakan sebagai dasar analisis untuk menentukan aspek tata kelola yang perlu diperhatikan. Penilaian ini bersifat kualitatif dan tidak menggunakan perhitungan tingkat prioritas formal COBIT Design Toolkit.
+Faktor desain tersebut menjadi pertimbangan dalam menentukan aspek tata kelola TI yang sesuai dengan kebutuhan dan kondisi proyek Starbud.
 
 ---
 
@@ -120,22 +120,20 @@ Faktor desain tersebut digunakan sebagai dasar analisis untuk menentukan aspek t
 
 ### 5.1 Identifikasi Tujuan Bisnis
 
-Tujuan bisnis yang menjadi dasar pengembangan dashboard Starbud adalah mendukung pengelolaan usaha melalui penyediaan informasi produk, penjualan, dan hasil prediksi. Informasi tersebut diharapkan dapat membantu pemilik atau pengelola dalam memahami kondisi usaha dan mempertimbangkan keputusan operasional.
+Tujuan bisnis yang menjadi dasar pengembangan dashboard Starbud adalah mendukung pengelolaan usaha melalui penyediaan informasi produk, penjualan, dan hasil prediksi. Informasi tersebut diharapkan dapat membantu pemilik atau pengelola memahami kondisi usaha dan mempertimbangkan keputusan operasional.
 
 ### 5.2 Penyelarasan Tujuan Bisnis dan Tujuan TI
 
-Berdasarkan tujuan tersebut, dilakukan pemetaan konseptual terhadap Enterprise Goals dan Alignment Goals COBIT 2019.
+Pemetaan tujuan bisnis dan tujuan TI dilakukan dengan mengacu pada COBIT 2019. Tujuan bisnis Starbud dalam mendukung pengelolaan usaha melalui informasi produk, penjualan, dan prediksi dikaitkan dengan Enterprise Goals dan Alignment Goals yang relevan.
 
-| Tingkatan | Kode | Tujuan | Relevansi terhadap Starbud |
+| Tingkatan | Kode | Tujuan | Keterkaitan dengan Starbud |
 |---|---|---|---|
 | Enterprise Goal | EG08 | Optimization of Internal Business Process | Mendukung proses pengelolaan usaha melalui informasi yang lebih terstruktur. |
 | Alignment Goal | AG05 | Delivery of I&T Services in Line with Business Requirements | Dashboard dikembangkan berdasarkan kebutuhan informasi dan fitur yang dibahas oleh tim. |
 | Alignment Goal | AG07 | Security of Information, Processing Infrastructure and Applications | Dashboard menggunakan autentikasi untuk membatasi akses admin. |
 | Alignment Goal | AG09 | Delivery of Programs on Time, Within Budget and Meeting Requirements and Quality Standards | Pengembangan dan pengujian fitur dilakukan untuk memastikan sistem sesuai dengan ruang lingkup serta kebutuhan proyek. |
 
-Pemetaan tersebut merupakan hasil analisis kesesuaian tujuan proyek dengan tujuan COBIT 2019, bukan hasil pengukuran formal menggunakan tabel pemetaan goal cascade COBIT.
-
-<img width="2114" height="1236" alt="mermaid-diagram (1)" src="https://github.com/user-attachments/assets/b2d78967-685e-469d-9259-dcce38baa0bb" />
+<img width="2114" height="1236" alt="mermaid-diagram (1)" src="https://github.com/user-attachments/assets/ab003727-624b-4923-b086-07ca1425a7c2" />
 
 ---
 
@@ -193,7 +191,9 @@ Pelaksanaan proyek melibatkan tim Data Science dan Full-Stack dengan pembagian t
 
 **Analisis pada Starbud:**
 
-Dashboard admin dikembangkan menggunakan Streamlit dan terhubung dengan database PostgreSQL melalui Supabase. Pengembangan mencakup fitur analisis produk, penjualan, detail data, model prediksi, serta unggah data. Proses unggah juga dilengkapi validasi dan tahapan pengolahan data agar data yang dimasukkan dapat digunakan oleh sistem.
+Dashboard admin dikembangkan menggunakan Streamlit dan terhubung dengan database PostgreSQL melalui Supabase. Pengembangan mencakup fitur analisis produk, penjualan, detail data, model prediksi, serta unggah data.
+
+Proses unggah dilengkapi validasi dan tahapan pengolahan data agar data yang dimasukkan dapat digunakan dalam sistem. Fitur tersebut memungkinkan admin menambahkan data baru maupun melakukan koreksi terhadap data sebelumnya sesuai mekanisme yang tersedia.
 
 ### 7.4 BAI07 – Managed IT Change Acceptance and Transitioning
 
@@ -203,7 +203,9 @@ Dashboard admin dikembangkan menggunakan Streamlit dan terhubung dengan database
 
 Pengujian fitur dan integrasi dilakukan untuk memeriksa kesesuaian fungsi dashboard dengan kebutuhan proyek. Pengujian tersebut mencakup pemeriksaan fungsi fitur dan keterhubungan antarkomponen sistem sebelum dashboard digunakan oleh admin.
 
-<img width="2674" height="1456" alt="mermaid-diagram (2)" src="https://github.com/user-attachments/assets/a0cf4010-1599-4466-8d9e-61aafcc3a690" />
+**Gambar 3. Diagram Pembagian Tanggung Jawab Pengembangan Dashboard**
+
+<img width="2674" height="1456" alt="mermaid-diagram (2)" src="https://github.com/user-attachments/assets/1eb9c55c-1a60-4b3e-8126-b6e6d710b5d7" />
 
 ---
 
@@ -215,7 +217,7 @@ Pengujian fitur dan integrasi dilakukan untuk memeriksa kesesuaian fungsi dashbo
 
 **Analisis pada Starbud:**
 
-Dashboard admin telah menggunakan autentikasi atau mekanisme login untuk membatasi akses pengguna. Dengan mekanisme tersebut, dashboard tidak ditujukan untuk diakses secara bebas oleh pengunjung website. Pembatasan akses ini merupakan bentuk pengendalian keamanan yang diterapkan pada sistem.
+Dashboard admin telah menggunakan autentikasi atau mekanisme login untuk membatasi akses pengguna. Dengan mekanisme tersebut, dashboard tidak ditujukan untuk diakses secara bebas oleh pengunjung website. Pembatasan akses ini menjadi salah satu bentuk pengendalian keamanan yang diterapkan pada sistem.
 
 ### 8.2 MEA01 – Managed Performance and Conformance Monitoring
 
@@ -233,7 +235,7 @@ Hasil evaluasi tersebut dapat digunakan sebagai dasar untuk menilai apakah kelua
 
 **Analisis pada Starbud:**
 
-Pengendalian internal yang telah diterapkan pada dashboard meliputi pembatasan akses melalui autentikasi dan validasi pada proses unggah data. Proses pengujian fitur dan integrasi juga membantu memeriksa apakah fungsi sistem berjalan sesuai dengan kebutuhan yang telah ditentukan.
+Pengendalian internal pada dashboard mencakup pembatasan akses melalui autentikasi dan validasi pada proses unggah data. Proses pengujian fitur dan integrasi juga membantu memeriksa apakah fungsi sistem berjalan sesuai dengan kebutuhan yang telah ditentukan.
 
 ---
 
@@ -250,7 +252,7 @@ Berdasarkan analisis terhadap kondisi proyek, beberapa rekomendasi berikut dapat
 | Pengelolaan Perubahan | Pengembangan dilakukan melalui diskusi dan penyesuaian kebutuhan proyek. | Mendokumentasikan perubahan fitur, alasan perubahan, serta hasil pengujian setelah perubahan dilakukan. |
 | Pemantauan Sistem | Pemeriksaan dilakukan melalui pengujian fitur dan evaluasi model. | Melakukan pemantauan berkala terhadap fungsi dashboard, integrasi database, dan kualitas hasil prediksi. |
 
-Rekomendasi tersebut disusun berdasarkan analisis terhadap kebutuhan dan risiko yang relevan dengan dashboard Starbud. Rekomendasi tidak dimaksudkan sebagai pernyataan bahwa seluruh pengendalian tersebut telah diterapkan.
+Rekomendasi tersebut dapat digunakan sebagai bahan evaluasi untuk pengembangan dan pengelolaan dashboard Starbud selanjutnya.
 
 ---
 
@@ -258,7 +260,7 @@ Rekomendasi tersebut disusun berdasarkan analisis terhadap kebutuhan dan risiko 
 
 ### 10.1 Evaluasi Pelaksanaan
 
-Evaluasi dilakukan dengan membandingkan kondisi proyek terhadap aspek tata kelola TI yang dianalisis menggunakan COBIT 2019.
+Evaluasi dilakukan dengan melihat kesesuaian kondisi proyek terhadap aspek tata kelola TI yang dianalisis menggunakan COBIT 2019.
 
 | Aspek | Hasil Evaluasi |
 |---|---|
@@ -276,7 +278,7 @@ Analisis Tata Kelola TI pada proyek Capstone ASAH 2026 – Starbud dilakukan den
 
 Pembahasan mencakup identifikasi stakeholder, prinsip dan komponen tata kelola, faktor desain, goal cascade, serta analisis domain EDM, APO, BAI, DSS, dan MEA. Berdasarkan kondisi proyek, beberapa praktik telah diterapkan, seperti pembagian tanggung jawab tim, autentikasi dashboard, pengujian fitur dan integrasi, serta evaluasi model prediksi.
 
-Hasil analisis juga menghasilkan rekomendasi untuk memperkuat pengelolaan akses, kualitas data, evaluasi model, pengendalian perubahan, dan pemantauan sistem. Dengan demikian, penerapan konsep COBIT 2019 membantu mengidentifikasi aspek pengelolaan TI yang telah dilakukan serta area yang masih dapat ditingkatkan pada proyek Starbud.
+Hasil analisis juga menghasilkan rekomendasi untuk memperkuat pengelolaan akses, kualitas data, evaluasi model, pengendalian perubahan, dan pemantauan sistem. Melalui analisis ini, konsep tata kelola TI dapat digunakan untuk memahami kesesuaian pengelolaan sistem dengan kebutuhan proyek serta mengidentifikasi aspek yang masih dapat ditingkatkan.
 
 ---
 
@@ -285,4 +287,3 @@ Hasil analisis juga menghasilkan rekomendasi untuk memperkuat pengelolaan akses,
 1. ISACA. (2018). *COBIT 2019 Framework: Introduction and Methodology*.
 2. ISACA. (2018). *COBIT 2019 Framework: Governance and Management Objectives*.
 3. ISACA. (2018). *COBIT 2019 Design Guide: Designing an Information and Technology Governance Solution*.
-
