@@ -1,5 +1,32 @@
 # Dokumentasi Keamanan Sistem Informasi
 
+## Daftar Isi
+
+1. [Pendahuluan](#1-pendahuluan)
+2. [Prinsip Keamanan Informasi dan Identifikasi Risiko](#2-prinsip-keamanan-informasi-dan-identifikasi-risiko)
+   - [Penerapan CIA Triad](#21-penerapan-cia-triad)
+   - [Identifikasi Aset, Ancaman, dan Risiko](#22-identifikasi-aset-ancaman-dan-risiko)
+3. [Implementasi Kontrol Akses dan Autentikasi](#3-implementasi-kontrol-akses-dan-autentikasi)
+   - [Arsitektur Keamanan Sistem](#31-arsitektur-keamanan-sistem)
+   - [Alur Autentikasi Website dan Dashboard Streamlit](#32-alur-autentikasi-website-dan-dashboard-streamlit)
+   - [Pengendalian Hak Akses](#33-pengendalian-hak-akses)
+   - [Perlindungan Kredensial dan Enkripsi](#34-perlindungan-kredensial-dan-enkripsi)
+4. [Keamanan Fisik Perangkat dan Infrastruktur](#4-keamanan-fisik-perangkat-dan-infrastruktur)
+5. [Keamanan Aplikasi Web dan Server](#5-keamanan-aplikasi-web-dan-server)
+   - [Pengamanan Aplikasi Web](#51-pengamanan-aplikasi-web)
+   - [Pengamanan Proses Unggah Data](#52-pengamanan-proses-unggah-data)
+   - [Pengamanan Server dan Komponen Sistem](#53-pengamanan-server-dan-komponen-sistem)
+6. [Hukum, Standar, dan Etika Keamanan Informasi](#6-hukum-standar-dan-etika-keamanan-informasi)
+   - [Acuan Peraturan](#61-acuan-peraturan)
+   - [Standar Keamanan Informasi](#62-standar-keamanan-informasi)
+   - [Etika Pengelolaan Informasi](#63-etika-pengelolaan-informasi)
+7. [Pengujian Keamanan Sistem](#7-pengujian-keamanan-sistem)
+8. [Penanganan Insiden Keamanan Informasi](#8-penanganan-insiden-keamanan-informasi)
+   - [Prosedur Penanganan Insiden](#81-prosedur-penanganan-insiden)
+   - [Contoh Penanganan Kebocoran Kredensial Database](#82-contoh-penanganan-kebocoran-kredensial-database)
+   - [Dokumentasi Insiden](#83-dokumentasi-insiden)
+9. [Kesimpulan](#9-kesimpulan)
+   
 ## 1. Pendahuluan
 
 Dokumentasi ini menjelaskan penerapan keamanan sistem informasi pada dashboard analisis Starbud yang dikembangkan menggunakan Streamlit dan Supabase PostgreSQL. Dashboard digunakan oleh admin untuk mengelola data transaksi, melakukan analisis penjualan dan produk, serta mengakses fitur model prediksi.
@@ -165,14 +192,34 @@ Pengujian dilakukan secara etis pada lingkungan yang telah memperoleh izin, deng
 | 7 | XSS | Menguji input HTML atau JavaScript pada data pengujian | Input tidak dieksekusi sebagai skrip |
 | 8 | Perlindungan kredensial | Memeriksa source code dan pesan kesalahan | Informasi rahasia tidak ditampilkan |
 
-Hasil pengujian dapat didokumentasikan menggunakan format berikut:
+Hasil pengujian keamanan dan validasi sistem didokumentasikan sebagai berikut:
 
 | ID Pengujian | Skenario | Hasil Aktual | Status | Tindak Lanjut |
 |---|---|---|---|---|
-| SEC-01 | Akses tanpa login | [Isi hasil pengujian] | [Lulus/Gagal] | [Isi tindak lanjut] |
-| SEC-02 | Unggah oleh non-admin | [Isi hasil pengujian] | [Lulus/Gagal] | [Isi tindak lanjut] |
-| SEC-03 | Penggunaan token kedaluwarsa | [Isi hasil pengujian] | [Lulus/Gagal] | [Isi tindak lanjut] |
-| SEC-04 | Validasi file CSV | [Isi hasil pengujian] | [Lulus/Gagal] | [Isi tindak lanjut] |
+| SEC-01 | Akses tanpa login | Sistem menolak akses dashboard apabila pengguna tidak menyertakan tiket akses yang valid. | **Lulus** | Mekanisme autentikasi tetap dipertahankan. |
+| SEC-02 | Unggah oleh non-admin | Sistem menolak proses unggah apabila pengguna tidak memiliki hak akses sebagai admin. | **Lulus** | Validasi role admin tetap diterapkan sebelum proses penyimpanan data. |
+| SEC-03 | Penggunaan token kedaluwarsa | Sistem menolak tiket JWT yang telah kedaluwarsa sehingga pengguna tidak dapat mengakses dashboard. | **Lulus** | Validasi masa berlaku tiket tetap dipertahankan. |
+| SEC-04 | Validasi file CSV | Sistem memvalidasi struktur dan isi CSV, menolak data yang tidak memenuhi ketentuan, serta memberikan informasi kesalahan pada baris yang bermasalah. | **Lulus** | Validasi dan pelaporan kesalahan tetap digunakan pada proses unggah data. |
+
+### Dokumentasi Hasil Pengujian
+
+Berikut merupakan dokumentasi pengujian keamanan dan validasi sistem.
+
+**SEC-01 – Pengujian Akses Tanpa Login**
+
+<img width="3200" height="1902" alt="image" src="https://github.com/user-attachments/assets/f7e648a7-ed2a-4f1d-8e81-e8ed60e2ab8d" />
+
+**SEC-02 – Pengujian Akses oleh Admin**
+
+![SEC-02 Pengujian Unggah oleh Non-Admin](screenshots/SEC-02.png)
+
+**SEC-03 – Pengujian Token Kedaluwarsa**
+
+![SEC-03 Pengujian Token Kedaluwarsa](screenshots/SEC-03.png)
+
+**SEC-04 – Pengujian Validasi File CSV**
+
+![SEC-04 Pengujian Validasi File CSV](screenshots/SEC-04.png)
 
 ## 8. Penanganan Insiden Keamanan Informasi
 
