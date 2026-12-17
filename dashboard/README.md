@@ -260,8 +260,24 @@ Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Analisis P
 > <img width="1320" height="505" alt="image" src="https://github.com/user-attachments/assets/f8166070-cc16-46b0-bba1-41b0c5b5b5b1" />
 >
 ---
-### 7. Pengujian Otomatis
-Pengujian otomatis dilakukan menggunakan pytest untuk memeriksa fungsi dan komponen aplikasi.
 
-![Hasil Pengujian](screenshots/hasil-pengujian.png)
+> *Lampiran A-20 (AD-20) — Tampilan Tab Unggah Data: Simulasi Unggah Data*
+>
+> ![Simulasi Unggah Data](screenshots/simulasi-unggah-data.png)
+>
+> ![Simulasi Hasil Pemrosesan](screenshots/simulasi-hasil-pemrosesan.png)
+>
+> ![Simulasi Baris Ditolak](screenshots/simulasi-baris-ditolak.png)
+>
+> ![Simulasi Simpan Database](screenshots/simulasi-simpan-database.png)
+> 
+> _*Tabel otomatis telah tampil akurat sesuai dengan data yang diunggah._
+---
+
+> *Lampiran A-21 (AD-21) — Tampilan Tab Unggah Data: Validasi Unggah Data*
+>
+> ![Validasi Unggah Data](screenshots/validasi-unggah-data.png)
+>
+> _*File yang memiliki kolom berbeda akan otomatis ditolak._
+---
 
