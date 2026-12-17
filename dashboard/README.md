@@ -2,6 +2,23 @@
 
 Dashboard Analitik Starbud adalah aplikasi web interaktif berbasis **Streamlit** (dengan tema *Warm Coffee Editorial* dan visualisasi **Plotly**) yang diintegrasikan ke halaman admin website **Starbud** (`/admin/stat`) melalui `<iframe>` dengan autentikasi tiket akses admin. Seluruh riwayat transaksi disimpan di **Supabase PostgreSQL** dan dibaca secara terpusat oleh dashboard.
 
+## Daftar Isi
+
+1. [Alur Kerja & Keamanan Akses](#alur-kerja--keamanan-akses)
+2. [Fitur Utama Dashboard](#fitur-utama-dashboard)
+3. [Filter Global](#filter-global)
+4. [Struktur Modul Utama](#struktur-modul-utama)
+5. [Menjalankan Aplikasi](#menjalankan-aplikasi)
+   - [Instalasi Dependensi](#1-instalasi-dependensi)
+   - [Konfigurasi Secrets / Environment](#2-konfigurasi-secrets--environment)
+   - [Menjalankan Dashboard Streamlit](#3-menjalankan-dashboard-streamlit)
+6. [Pengujian (tests/)](#pengujian-tests)
+   - [Menjalankan Pengujian](#menjalankan-pengujian)
+7. [Dokumentasi Pengujian](#dokumentasi-pengujian)
+   - [Ringkasan Skenario & Hasil Pengujian](#ringkasan-skenario--hasil-pengujian)
+   - [Lampiran Bukti Pengujian](#lampiran-bukti-pengujian)
+   - [Pengujian Otomatis](#7-pengujian-otomatis)
+   
 ## Alur Kerja & Keamanan Akses
 
 1. **Login & Tiket Akses:** Admin masuk melalui website Starbud, lalu sistem menerbitkan tiket akses JWT untuk membuka dashboard dan memvalidasi hak akses admin (`role = "admin"`).
