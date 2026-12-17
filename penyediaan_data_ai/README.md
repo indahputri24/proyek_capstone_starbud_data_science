@@ -2,6 +2,24 @@
 
 Notebook `Penyediaan_Data_AI_Starbud.ipynb` berfungsi untuk mengolah data penjualan historis (`penjualan_transformed.csv`, berisi 17.003 baris transaksi untuk 33 produk unik) menjadi dataset terstruktur, *knowledge base*, dan kamus data (*data dictionary*) yang siap digunakan oleh anggota tim lain (seperti tim *Backend*, *Frontend*, dan *AI/LLM Engineer*) di dalam direktori `data_ai_chatbot/`.
 
+## Daftar Isi
+
+1. [Alur Pemrosesan Notebook](#alur-pemrosesan-notebook)
+   - [Pemuatan Data & Inisialisasi Direktori](#1-pemuatan-data--inisialisasi-direktori)
+   - [Agregasi & Pelabelan Fitur Pembeli (Feature Engineering)](#2-agregasi--pelabelan-fitur-pembeli-feature-engineering)
+   - [Pembuatan Deskripsi Menu & Validasi Katalog](#3-pembuatan-deskripsi-menu--validasi-katalog)
+   - [Penyusunan Profil Toko & FAQ](#4-penyusunan-profil-toko--faq-profiltokodanfaqstarbudjson)
+   - [Ekspor Artefak & Kamus Data](#5-ekspor-artefak--kamus-data)
+2. [Daftar File Keluaran](#daftar-file-keluaran-dataaichatbot)
+3. [Kamus Data (Data Dictionary)](#kamus-data-data-dictionary)
+   - [Dataset Katalog Menu](#1-dataset-katalog-menu-katalogmenustarbudcsv--katalogmenustarbudjson)
+   - [Dokumen Profil Toko & FAQ](#2-dokumen-profil-toko--faq-profiltokodanfaqstarbudjson)
+4. [Panduan Penggunaan Data untuk Anggota Tim](#panduan-penggunaan-data-untuk-anggota-tim)
+   - [Tim AI / LLM Engineer](#tim-ai--llm-engineer-sistem-prompt--rag-chatbot)
+   - [Tim Backend & Frontend](#tim-backend--frontend-api--tampilan-katalog-web)
+   - [Catatan Validasi Sebelum Produksi](#catatan-validasi-sebelum-produksi)
+5. [Prasyarat & Cara Menjalankan Ulang Notebook](#prasyarat--cara-menjalankan-ulang-notebook)
+   
 ## Alur Pemrosesan Notebook
 
 1. **Pemuatan Data & Inisialisasi Direktori**
