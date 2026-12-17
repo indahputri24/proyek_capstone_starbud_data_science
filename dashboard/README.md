@@ -79,7 +79,7 @@ pytest
 
 Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Analisis Produk dan Penjualan Starbud** untuk memverifikasi akurasi agregasi data, interaktivitas filter/grafik, validasi model prediksi, serta alur unggah data.
 
-#### Ringkasan Skenario & Hasil Pengujian
+### Ringkasan Skenario & Hasil Pengujian
 
 | ID Uji | Modul / Tab | Skenario Pengujian | Hasil Aktual | Status |
 | :--- | :--- | :--- | :--- | :---: |
@@ -103,7 +103,7 @@ Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Analisis P
 | **AD-18** | Detail Data | Uji KPI ringkasan data, pencarian, filter analisis, kustomisasi kolom, paginasi, dan **Unduh CSV**. | Ringkasan sinkron (17.003 baris; 10.700 transaksi unik), tabel terpaginasi tampil akurat, dan fitur filter/ekspor CSV tersedia. | **Sesuai** |
 | **AD-19** | Unggah Data | Uji antarmuka menu **Unggah data** (alur 4 tahap CSV & mode) dan sub-tab **Riwayat unggahan**. | Alur *Pilih file → Periksa → Konfirmasi → Hasil*, opsi mode, *dropzone* CSV (maks. 200 MB), dan riwayat unggahan tampil lengkap. | **Sesuai** |
 
-#### Lampiran Bukti Pengujian
+### Lampiran Bukti Pengujian
 
 > *Lampiran A-1 (AD-01) — Tampilan Tab Overview: KPI 30 Hari Terakhir, Tren Omzet Harian & Peringkat Produk Terlaris*
 >
