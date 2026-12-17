@@ -214,14 +214,14 @@ Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Analisis P
 > _*Insight otomatis telah tampil akurat sesuai dengan data grafik._
 ---
 
-> *Lampiran A-13 (AD-13) — Tampilan Tab produk: Performa Kategori*
+> *Lampiran A-14 (AD-14) — Tampilan Tab produk: Performa Kategori*
 >
 > <img width="1321" height="902" alt="image" src="https://github.com/user-attachments/assets/9a5d7a0c-f428-4c35-a2a8-d5420c80b3af" />
 >
 > _*Insight otomatis telah tampil akurat sesuai dengan data grafik._
 ---
 
-> *Lampiran A-14 (AD-14) — Tampilan Tab produk: Permintaan harian menu*
+> *Lampiran A-15 (AD-15) — Tampilan Tab produk: Permintaan harian menu*
 >
 > <img width="1317" height="666" alt="image" src="https://github.com/user-attachments/assets/28dc4c58-beaf-4fe7-aa98-be65eeaf564e" />
 >
@@ -230,21 +230,21 @@ Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Analisis P
 > _*Insight otomatis telah tampil akurat sesuai dengan data grafik._
 ---
 
-> *Lampiran A-15 (AD-15) — Tampilan Tab produk: Penjualan terendah*
+> *Lampiran A-16 (AD-16) — Tampilan Tab produk: Penjualan terendah*
 >
 > <img width="1322" height="697" alt="image" src="https://github.com/user-attachments/assets/cfb96d0b-f3f0-4ed1-bbc6-7f2d52b71ea5" />
 >
 > _*Insight otomatis telah tampil akurat sesuai dengan data grafik._
 ---
 
-> *Lampiran A-16 (AD-16) — Tampilan Tab produk: Tabel Peringkat*
+> *Lampiran A-17 (AD-17) — Tampilan Tab produk: Tabel Peringkat*
 >
 > <img width="1317" height="831" alt="image" src="https://github.com/user-attachments/assets/d94b447e-983f-4bec-b965-ef28161b2bf9" />
 >
 > _*Tabel otomatis telah tampil akurat sesuai dengan data._
 ---
 
-> *Lampiran A-17 (AD-17) — Tampilan Tab Detail Data: KPI Data & Filter Data*
+> *Lampiran A-18 (AD-18) — Tampilan Tab Detail Data: KPI Data & Filter Data*
 >
 > <img width="1326" height="406" alt="image" src="https://github.com/user-attachments/assets/04a170d7-a356-4518-a0d8-8db6ff8de9a1" />
 >
@@ -253,7 +253,7 @@ Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Analisis P
 > _*Tabel otomatis telah tampil akurat sesuai dengan data yang ada._
 ---
 
-> *Lampiran A-18 (AD-18) — Tampilan Tab Unggah Data: Menu Unggah Data & Riwayat Unggahan*
+> *Lampiran A-19 (AD-19) — Tampilan Tab Unggah Data: Menu Unggah Data & Riwayat Unggahan*
 >
 > <img width="1322" height="517" alt="image" src="https://github.com/user-attachments/assets/aed9472a-c567-49c1-b2cc-63f81f2e264f" />
 >
