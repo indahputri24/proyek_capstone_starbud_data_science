@@ -177,49 +177,78 @@ Pengelolaan data dalam proyek Starbud memperhatikan prinsip etika berikut:
 
 ## 7. Pengujian Keamanan Sistem
 
-Pengujian keamanan dilakukan untuk memastikan mekanisme autentikasi, otorisasi, validasi data, dan perlindungan aplikasi berjalan sesuai tujuan.
+Pengujian keamanan dilakukan untuk memastikan mekanisme autentikasi, otorisasi, dan perlindungan akses pada Dashboard Analitik Starbud berjalan sesuai dengan tujuan pengembangan.
 
-Pengujian dilakukan secara etis pada lingkungan yang telah memperoleh izin, dengan menggunakan data pengujian dan tidak mengganggu layanan operasional.
+Pengujian dilakukan secara etis pada lingkungan yang telah memperoleh izin dengan menggunakan akun dan data pengujian. Pemeriksaan difokuskan pada pembatasan akses dashboard berdasarkan hak pengguna serta perlindungan proses pengunggahan dan penyimpanan data.
+
+### 7.1. Skenario Pengujian
 
 | No. | Aspek Pengujian | Skenario Pengujian | Hasil yang Diharapkan |
 |---|---|---|---|
-| 1 | Autentikasi | Mengakses dashboard tanpa login | Akses ditolak |
-| 2 | Otorisasi | Mengakses fungsi unggah menggunakan akun non-admin | Proses unggah ditolak |
-| 3 | Validitas JWT | Menggunakan token yang kedaluwarsa | Akses ditolak |
-| 4 | Pencegahan penggunaan ulang token | Menggunakan kembali `jti` yang sudah dipakai | Akses ditolak |
-| 5 | Validasi file | Mengunggah CSV dengan kolom yang tidak sesuai | File ditolak atau baris tidak valid ditangani |
-| 6 | SQL Injection | Menguji input dengan pola SQL berbahaya di lingkungan pengujian | Input tidak mengubah struktur atau perintah SQL |
-| 7 | XSS | Menguji input HTML atau JavaScript pada data pengujian | Input tidak dieksekusi sebagai skrip |
-| 8 | Perlindungan kredensial | Memeriksa source code dan pesan kesalahan | Informasi rahasia tidak ditampilkan |
+| 1 | Autentikasi | Mengakses dashboard tanpa sesi login atau tiket akses yang valid | Akses dashboard ditolak |
+| 2 | Otorisasi Admin | Mengakses dashboard menggunakan akun admin | Dashboard dapat diakses |
+| 3 | Otorisasi Non-admin | Mengakses dashboard menggunakan akun non-admin | Akses dashboard ditolak |
+| 4 | Validitas JWT | Menggunakan tiket JWT yang telah kedaluwarsa | Akses ditolak |
+| 5 | Pencegahan penggunaan ulang token | Menggunakan kembali `jti` dari tiket yang telah digunakan | Penggunaan ulang tiket ditolak |
+| 6 | Validasi file | Mengunggah CSV dengan struktur atau isi yang tidak sesuai | File atau baris yang tidak valid ditangani sesuai aturan validasi |
+| 7 | Perlindungan proses penyimpanan | Memeriksa otorisasi sebelum data hasil unggahan disimpan | Proses penyimpanan hanya dapat dilakukan setelah pemeriksaan hak akses admin |
 
-Hasil pengujian keamanan dan validasi sistem didokumentasikan sebagai berikut:
+### 7.2. Hasil Pengujian
 
-| ID Pengujian | Skenario | Hasil Aktual | Status | Tindak Lanjut |
-|---|---|---|---|---|
-| SEC-01 | Akses tanpa login | Sistem menolak akses dashboard apabila pengguna tidak menyertakan tiket akses yang valid. | **Lulus** | Mekanisme autentikasi tetap dipertahankan. |
-| SEC-02 | Unggah oleh non-admin | Sistem menolak proses unggah apabila pengguna tidak memiliki hak akses sebagai admin. | **Lulus** | Validasi role admin tetap diterapkan sebelum proses penyimpanan data. |
-| SEC-03 | Penggunaan token kedaluwarsa | Sistem menolak tiket JWT yang telah kedaluwarsa sehingga pengguna tidak dapat mengakses dashboard. | **Lulus** | Validasi masa berlaku tiket tetap dipertahankan. |
-| SEC-04 | Validasi file CSV | Sistem memvalidasi struktur dan isi CSV, menolak data yang tidak memenuhi ketentuan, serta memberikan informasi kesalahan pada baris yang bermasalah. | **Lulus** | Validasi dan pelaporan kesalahan tetap digunakan pada proses unggah data. |
+Berdasarkan pengujian yang telah dilakukan, hasil pengujian akses pengguna didokumentasikan sebagai berikut.
 
-### Dokumentasi Hasil Pengujian
+| ID Pengujian | Skenario | Hasil Aktual | Status |
+|---|---|---|---|
+| SEC-01 | Akses oleh admin | Admin berhasil mengakses Dashboard Analitik Starbud setelah melalui autentikasi website. | **Lulus** |
+| SEC-02 | Akses oleh non-admin | Sistem menolak akses dashboard bagi pengguna yang tidak memiliki hak akses admin. | **Lulus** |
 
-Berikut merupakan dokumentasi pengujian keamanan dan validasi sistem.
+### 7.3. Bukti Implementasi Keamanan
 
-**SEC-01 – Pengujian Akses Tanpa Login**
+Selain pengujian melalui antarmuka, mekanisme keamanan juga diterapkan pada kode aplikasi.
 
-<img width="3200" height="1902" alt="image" src="https://github.com/user-attachments/assets/f7e648a7-ed2a-4f1d-8e81-e8ed60e2ab8d" />
+**1. Pembatasan akses dashboard**
 
-**SEC-02 – Pengujian Akses oleh Admin**
+Pemeriksaan akses admin dilakukan sebelum aplikasi memuat data dan menampilkan fitur dashboard.
 
-![SEC-02 Pengujian Unggah oleh Non-Admin](screenshots/SEC-02.png)
+```python
+ADMIN = akses.pastikan_admin()
+```
 
-**SEC-03 – Pengujian Token Kedaluwarsa**
+Fungsi tersebut memastikan pengguna harus memiliki sesi atau tiket akses yang valid serta hak akses admin sebelum dapat melanjutkan penggunaan dashboard.
 
-![SEC-03 Pengujian Token Kedaluwarsa](screenshots/SEC-03.png)
+**2. Pemeriksaan hak akses sebelum penyimpanan data**
 
-**SEC-04 – Pengujian Validasi File CSV**
+Proses penyimpanan data hasil unggahan dilindungi dengan pemeriksaan hak akses admin.
 
-![SEC-04 Pengujian Validasi File CSV](screenshots/SEC-04.png)
+```python
+def _simpan(prev):
+    admin = akses.wajib_admin()
+    db.simpan(...)
+```
+
+Pemeriksaan tersebut dilakukan sebelum fungsi penyimpanan database dijalankan sehingga proses penyimpanan tidak hanya bergantung pada tampilan antarmuka.
+
+**3. Verifikasi tiket JWT**
+
+Tiket akses yang diterbitkan oleh website diverifikasi pada aplikasi Streamlit. Pemeriksaan mencakup algoritma tanda tangan, identitas pengguna, issuer, audience, masa berlaku, dan identitas unik tiket (`jti`).
+
+**4. Pemeriksaan role pengguna**
+
+Selain memeriksa klaim pada tiket JWT, aplikasi melakukan pemeriksaan hak akses pengguna ke database Supabase. Dengan demikian, klaim role pada tiket tidak menjadi satu-satunya dasar pemberian akses.
+
+### 7.4. Dokumentasi Hasil Pengujian
+
+**SEC-01 — Pengujian Akses oleh Admin**
+
+Menunjukkan bahwa pengguna dengan hak akses admin berhasil memasuki Dashboard Analitik Starbud.
+
+<img width="3200" height="1860" alt="image" src="https://github.com/user-attachments/assets/42ec6dfb-3140-4fbf-b650-241ad7d8c5ef" />
+
+**SEC-02 — Pengujian Penolakan Akses oleh Non-admin**
+
+Menunjukkan bahwa pengguna tanpa hak akses admin tidak dapat memasuki Dashboard Analitik Starbud.
+
+<img width="3200" height="1902" alt="Cuplikan layar 2026-12-17 205124" src="https://github.com/user-attachments/assets/297b1a7e-50f3-462b-9b41-c01787f966a7" />
 
 ## 8. Penanganan Insiden Keamanan Informasi
 
