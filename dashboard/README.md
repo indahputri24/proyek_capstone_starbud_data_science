@@ -77,9 +77,7 @@ pytest
 
 ## Dokumentasi Pengujian
 
-### Dashboard Keuangan Admin
-
-Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Keuangan Admin Starbud** untuk memverifikasi akurasi agregasi data, interaktivitas filter/grafik, validasi model prediksi, serta alur unggah data.
+Pengujian fungsional (*black-box testing*) dilakukan pada **Dashboard Analisis Produk dan Penjualan Starbud** untuk memverifikasi akurasi agregasi data, interaktivitas filter/grafik, validasi model prediksi, serta alur unggah data.
 
 #### Ringkasan Skenario & Hasil Pengujian
 
