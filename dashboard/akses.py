@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
@@ -23,7 +24,9 @@ _kunci = threading.Lock()
 
 
 class AksesDitolak(Exception):
-    pass
+    def __init__(self, pesan: str, kode: str = "ditolak"):
+        super().__init__(pesan)
+        self.kode = kode
 
 
 def _rahasia() -> str:
@@ -46,21 +49,18 @@ def verifikasi_tiket(tiket: str) -> dict:
         p = jwt.decode(tiket, _rahasia(), algorithms=["HS256"], audience=AUDIENCE, issuer=ISSUER,
                        leeway=TOLERANSI_JAM_DETIK, options={"require": ["exp", "iat", "sub", "jti", "aud", "iss"]})
     except jwt.PyJWTError as e:
-        _log.warning("tiket ditolak: %s", type(e).__name__)
-        raise AksesDitolak("Tiket tidak valid atau kedaluwarsa.") from e
+        kode = "kedaluwarsa" if isinstance(e, jwt.ExpiredSignatureError) else "tiket_tidak_valid"
+        raise AksesDitolak("Tiket tidak valid atau kedaluwarsa.", kode) from e
     if p["exp"] - p["iat"] > MAKS_UMUR_TIKET_DETIK:
-        _log.warning("tiket ditolak: umur tiket melebihi %s detik", MAKS_UMUR_TIKET_DETIK)
-        raise AksesDitolak("Tiket tidak valid.")
+        raise AksesDitolak("Tiket tidak valid.", "tiket_tidak_valid")
     if p.get("role") != _role_admin():
-        _log.warning("tiket ditolak: role pada tiket tidak cocok (%r)", p.get("role"))
-        raise AksesDitolak("Akun tidak memiliki izin admin.")
+        raise AksesDitolak("Akun tidak memiliki izin admin.", "bukan_admin")
     now = time.time()
     with _kunci:
         for j in [j for j, e in _dipakai.items() if e < now]:
             del _dipakai[j]
         if p["jti"] in _dipakai:
-            _log.warning("tiket ditolak: sudah pernah dipakai")
-            raise AksesDitolak("Tiket sudah pernah dipakai.")
+            raise AksesDitolak("Tiket sudah pernah dipakai.", "dipakai")
         _dipakai[p["jti"]] = p["exp"] + TOLERANSI_JAM_DETIK
     return p
 
@@ -69,11 +69,9 @@ def _cek_db(sub: str) -> str:
     try:
         email = db.cek_admin(db.get_engine(), sub, _role_admin(), _sumber_role())
     except Exception as e:  # noqa: BLE001 - fail closed
-        _log.warning("cek_admin gagal: %s", type(e).__name__)
-        raise AksesDitolak("Tidak dapat memverifikasi akses saat ini.") from e
+        raise AksesDitolak("Tidak dapat memverifikasi akses saat ini.", "database") from e
     if not email:
-        _log.warning("cek_admin: sub tidak terdaftar sebagai admin di database")
-        raise AksesDitolak("Akun tidak memiliki izin admin.")
+        raise AksesDitolak("Akun tidak memiliki izin admin.", "bukan_admin")
     return email
 
 
@@ -111,25 +109,34 @@ def wajib_admin() -> dict:
     return a
 
 
+def _catat_tolak(kode: str, detail: str, timpa: bool = True):
+    import streamlit as st
+    _log.warning("akses ditolak: %s (%s)", kode, detail)
+    if timpa or "_alasan_kode" not in st.session_state:
+        st.session_state["_alasan_kode"] = kode
+        st.session_state["_alasan_detail"] = f"{kode} | {detail}"
+
+
 def masuk_dari_tiket() -> dict | None:
     import streamlit as st
     tiket = st.query_params.get("tiket")
     if not tiket:
-        _log.warning("tidak ada tiket di URL")
-        # setdefault: jangan menimpa alasan nyata dari percobaan sebelumnya pada sesi yang sama
-        st.session_state.setdefault("_alasan_tolak", "tidak ada tiket di URL")
+        # jangan menimpa alasan nyata dari percobaan sebelumnya (parameter tiket sudah dihapus setelah dibaca)
+        _catat_tolak("tanpa_tiket", "tidak ada tiket di URL", timpa=False)
         return None
     st.query_params.pop("tiket", None)
     try:
         p = verifikasi_tiket(tiket)
         email = _cek_db(p["sub"])
-    except (AksesDitolak, db.KonfigurasiError) as e:
-        penyebab = e.__cause__ or e
-        _log.warning("masuk gagal: %s", type(penyebab).__name__)
-        st.session_state["_alasan_tolak"] = f"{type(e).__name__} | penyebab: {type(penyebab).__name__}"
+    except db.KonfigurasiError as e:
+        _catat_tolak("konfigurasi", type(e).__name__)
+        return None
+    except AksesDitolak as e:
+        _catat_tolak(e.kode, type(e.__cause__ or e).__name__)
         return None
     now = time.time()
-    st.session_state.pop("_alasan_tolak", None)
+    st.session_state.pop("_alasan_kode", None)
+    st.session_state.pop("_alasan_detail", None)
     st.session_state["_admin"] = {"sub": p["sub"], "email": email, "mulai": now, "cek": now}
     return st.session_state["_admin"]
 
@@ -139,10 +146,13 @@ def tampilkan_ditolak():
     import streamlit.components.v1 as components
     st.error("Akses ditolak. Dashboard Analisis Produk hanya untuk admin Starbud dan dibuka melalui website Starbud setelah login.")
     if db.secret("DEBUG_AKSES") == "1":  # SEMENTARA: hapus setelah masalah selesai
-        st.code(st.session_state.get("_alasan_tolak", "alasan tidak tercatat"))
+        st.code(st.session_state.get("_alasan_detail", "alasan tidak tercatat"))
     origin = db.secret("STARBUD_WEBSITE_ORIGIN")
-    if origin:
-        components.html(f'<script>window.top.postMessage({{type:"{PESAN_TOLAK_POSTMESSAGE}"}}, {origin!r});</script>', height=0)
+    if origin and not st.session_state.get("_pesan_tolak_terkirim"):  # sekali per sesi, cegah banjir pesan
+        st.session_state["_pesan_tolak_terkirim"] = True
+        muatan = json.dumps({"type": PESAN_TOLAK_POSTMESSAGE, "alasan": st.session_state.get("_alasan_kode", "tanpa_tiket")})
+        components.html(f"<script>window.top.postMessage({muatan}, {json.dumps(origin)});</script>", height=0)
+
 
 def pastikan_admin() -> dict:
     import streamlit as st
