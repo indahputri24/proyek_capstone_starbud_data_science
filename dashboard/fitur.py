@@ -3,7 +3,6 @@ import pandas as pd
 
 NAMA_HARI = {0: "Senin", 1: "Selasa", 2: "Rabu", 3: "Kamis", 4: "Jumat", 5: "Sabtu", 6: "Minggu"}
 
-# Fitur yang diuji pada evaluasi feature engineering
 FITUR_DASAR = ["Hari_Ke", "Bulan_Ke", "Tanggal_Bulan"]
 FITUR_KALENDER = ["Trend_Hari", "Is_Weekend", "Is_Jumat"] + [f"Hari_{i}" for i in range(7)]
 FITUR_LAG = ["Lag7", "Lag14", "Rata_Hari_Sama_4Minggu"]
@@ -11,7 +10,6 @@ FITUR_LAG = ["Lag7", "Lag14", "Rata_Hari_Sama_4Minggu"]
 KOLOM_HARIAN_WAJIB = ["Tanggal", "Omzet", "Transaksi", "Unit"]
 KOLOM_PENJUALAN_WAJIB = ["Tanggal", "Nama_Produk", "Jumlah"]
 
-# Pembacaan dan validasi data
 def baca_data_harian(path):
     df = pd.read_csv(path, parse_dates=["Tanggal"])
     kurang = [k for k in KOLOM_HARIAN_WAJIB if k not in df.columns]
@@ -35,7 +33,6 @@ def baca_data_penjualan(path):
         raise ValueError(f"Kolom wajib tidak ada di {path}: {kurang}")
     return df
 
-# Feature engineering
 def buat_fitur_kalender(df_in, tanggal_awal):
     d = df_in.copy()
     d["Trend_Hari"] = (d["Tanggal"] - pd.Timestamp(tanggal_awal)).dt.days
@@ -62,7 +59,6 @@ def tipe_hari(is_weekend):
     return np.where(np.asarray(is_weekend) == 1, "Akhir Pekan", "Hari Kerja")
 
 
-# Data panel per menu
 def buat_panel_menu(penjualan, tanggal_awal, tanggal_akhir):
     kalender = pd.date_range(tanggal_awal, tanggal_akhir, freq="D")
     pivot = (penjualan.groupby(["Tanggal", "Nama_Produk"])["Jumlah"].sum()
