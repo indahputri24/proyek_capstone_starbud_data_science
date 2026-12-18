@@ -27,9 +27,8 @@ Dashboard Analitik Starbud adalah aplikasi web interaktif berbasis **Streamlit**
 
 ## Fitur Utama Dashboard
 
-* **Analisis Produk:** Ringkasan KPI produk (produk terlaris, omzet tertinggi, penjualan terendah, kontribusi Top 5), peringkat produk, *treemap* & bar kontribusi omzet, tren penjualan produk berdasarkan granularitas waktu & metrik, performa kategori, statistik permintaan harian menu, analisis penjualan terendah, serta tabel peringkat dengan pencarian, pengurutan, dan unduh CSV.
-* **Analisis Penjualan:** KPI pendapatan, transaksi, dan unit terjual, kartu *insight* otomatis, tren omzet harian & rata-rata bergerak 7 hari, komposisi kategori, perbandingan bulanan/harian, distribusi metode pembayaran & tipe pesanan, serta pola waktu berdasarkan hari dan jam.
-* **Rekomendasi AI:** Menghasilkan saran strategis berbasis data terfilter menggunakan **Google Gemini API** (`gemini-3.5-flash-lite`) sesuai fokus analisis dan pertanyaan tambahan opsional.
+* **Produk:** Ringkasan KPI produk (produk terlaris, omzet tertinggi, penjualan terendah, kontribusi Top 5), peringkat produk, *treemap* & bar kontribusi omzet, tren penjualan produk berdasarkan granularitas waktu & metrik, performa kategori, statistik permintaan harian menu, analisis penjualan terendah, serta tabel peringkat dengan pencarian, pengurutan, dan unduh CSV.
+* **Penjualan:** KPI pendapatan, transaksi, dan unit terjual, kartu *insight* otomatis, tren omzet harian & rata-rata bergerak 7 hari, komposisi kategori, perbandingan bulanan/harian, distribusi metode pembayaran & tipe pesanan, serta pola waktu berdasarkan hari dan jam.
 * **Detail Data:** Eksplorasi seluruh baris transaksi terfilter dengan fitur pencarian, pengurutan naik/turun, dan ekspor CSV.
 * **Unggah Data:** Alur unggah file CSV bertahap (*Pilih file → Periksa → Konfirmasi → Hasil*) beserta tab **Riwayat unggahan**.
 
@@ -43,7 +42,7 @@ Data pada halaman analisis dapat disaring secara dinamis berdasarkan:
 
 ## Struktur Modul Utama
 
-* `app.py` — Tata letak utama, navigasi, filter global, unggah data, detail data, dan fitur Rekomendasi AI.
+* `app.py` — Tata letak utama, navigasi, filter global, unggah data, detail data, dan model prediksi.
 * `db.py` — Koneksi engine SQLAlchemy ke Supabase PostgreSQL, pengecekan admin, klasifikasi baris, dan penyimpanan transaksi atomik.
 * `cleaning.py` — Validasi struktur CSV, normalisasi kolom/teks/angka/tanggal, deteksi periode, dan laporan pembersihan.
 * `data_loader.py` — Penyiapan kolom turunan (`Tahun`, `Bulan`, `Periode`, `Hari`, `Tipe_Hari`, `Slot_Waktu`, `Kelompok`).
@@ -63,7 +62,6 @@ pip install -r requirements.txt
 Siapkan konfigurasi rahasia pada *environment variables*, atau *Streamlit Cloud Secrets*:
 * `SUPABASE_DB_URL` — Connection string PostgreSQL Supabase (Transaction Pooler).
 * `DASHBOARD_TICKET_SECRET` — Kunci rahasia HS256 untuk verifikasi tiket akses admin dari website Starbud.
-* `GEMINI_API_KEY` — API key Google Gemini untuk fitur Rekomendasi AI.
 
 ### 3. Menjalankan Dashboard Streamlit
 ```bash
