@@ -25,7 +25,6 @@ def _label_prioritas_singkat(skor: float) -> str:
 
 
 def siapkan_df_menu_spk(menu_data) -> pd.DataFrame:
-    """Menormalkan struktur data menu harian menjadi DataFrame siap hitung SAW."""
     if menu_data is None:
         return pd.DataFrame()
     if isinstance(menu_data, pd.DataFrame):
@@ -57,13 +56,6 @@ def siapkan_df_menu_spk(menu_data) -> pd.DataFrame:
 
 
 def hitung_saw_menu(df_menu: pd.DataFrame) -> pd.DataFrame:
-    """
-    Menghitung peringkat prioritas menu dengan metode Simple Additive Weighting (SAW).
-    Bobot kriteria (total = 1.0):
-    - Prediksi Unit/Porsi (C1): 0.50 (benefit)
-    - Porsi Siap / Par Stok (C2): 0.30 (benefit)
-    - Efisiensi Rasio Unit terhadap Par (C3): 0.20 (benefit)
-    """
     if df_menu is None or df_menu.empty:
         return pd.DataFrame()
     df = df_menu.copy()
@@ -95,10 +87,6 @@ def hitung_saw_menu(df_menu: pd.DataFrame) -> pd.DataFrame:
 
 
 def evaluasi_fuzzy_stok(peluang_ramai: float, prediksi_unit: float, rata_unit: float) -> dict:
-    """
-    Logika Fuzzy (aturan linguistik Mamdani sederhana + defuzzifikasi rata-rata terbobot)
-    untuk menentukan status rekomendasi stok operasional.
-    """
     p_ramai = float(np.clip(peluang_ramai if peluang_ramai is not None else 0.5, 0.0, 1.0))
     rasio = (float(prediksi_unit) / float(rata_unit)) if (rata_unit and rata_unit > 0) else 1.0
     ramai_rendah = float(np.clip((0.45 - p_ramai) / 0.25, 0.0, 1.0))
@@ -146,7 +134,6 @@ def evaluasi_fuzzy_stok(peluang_ramai: float, prediksi_unit: float, rata_unit: f
 
 
 def tabel_keputusan_df() -> pd.DataFrame:
-    """Panduan cepat ambil keputusan harian untuk pengelola warkop."""
     return pd.DataFrame(
         [
             {
