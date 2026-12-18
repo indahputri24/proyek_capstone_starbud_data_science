@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import threading
 import time
 
@@ -14,6 +15,8 @@ TOLERANSI_JAM_DETIK = 10
 SESI_MAKS_DETIK = 8 * 3600
 CEK_ULANG_DETIK = 300
 PESAN_TOLAK_POSTMESSAGE = "starbud:dashboard-akses-ditolak"
+
+_log = logging.getLogger("akses")
 
 _dipakai: dict[str, float] = {}
 _kunci = threading.Lock()
@@ -43,16 +46,20 @@ def verifikasi_tiket(tiket: str) -> dict:
         p = jwt.decode(tiket, _rahasia(), algorithms=["HS256"], audience=AUDIENCE, issuer=ISSUER,
                        leeway=TOLERANSI_JAM_DETIK, options={"require": ["exp", "iat", "sub", "jti", "aud", "iss"]})
     except jwt.PyJWTError as e:
+        _log.warning("tiket ditolak: %s", type(e).__name__)
         raise AksesDitolak("Tiket tidak valid atau kedaluwarsa.") from e
     if p["exp"] - p["iat"] > MAKS_UMUR_TIKET_DETIK:
+        _log.warning("tiket ditolak: umur tiket melebihi %s detik", MAKS_UMUR_TIKET_DETIK)
         raise AksesDitolak("Tiket tidak valid.")
     if p.get("role") != _role_admin():
+        _log.warning("tiket ditolak: role pada tiket tidak cocok (%r)", p.get("role"))
         raise AksesDitolak("Akun tidak memiliki izin admin.")
     now = time.time()
     with _kunci:
         for j in [j for j, e in _dipakai.items() if e < now]:
             del _dipakai[j]
         if p["jti"] in _dipakai:
+            _log.warning("tiket ditolak: sudah pernah dipakai")
             raise AksesDitolak("Tiket sudah pernah dipakai.")
         _dipakai[p["jti"]] = p["exp"] + TOLERANSI_JAM_DETIK
     return p
@@ -62,10 +69,13 @@ def _cek_db(sub: str) -> str:
     try:
         email = db.cek_admin(db.get_engine(), sub, _role_admin(), _sumber_role())
     except Exception as e:  # noqa: BLE001 - fail closed
+        _log.warning("cek_admin gagal: %s", type(e).__name__)
         raise AksesDitolak("Tidak dapat memverifikasi akses saat ini.") from e
     if not email:
+        _log.warning("cek_admin: sub tidak terdaftar sebagai admin di database")
         raise AksesDitolak("Akun tidak memiliki izin admin.")
     return email
+
 
 def _sesi():
     import streamlit as st
@@ -105,12 +115,14 @@ def masuk_dari_tiket() -> dict | None:
     import streamlit as st
     tiket = st.query_params.get("tiket")
     if not tiket:
+        _log.warning("tidak ada tiket di URL")
         return None
     st.query_params.pop("tiket", None)
     try:
         p = verifikasi_tiket(tiket)
         email = _cek_db(p["sub"])
-    except (AksesDitolak, db.KonfigurasiError):
+    except (AksesDitolak, db.KonfigurasiError) as e:
+        _log.warning("masuk gagal: %s", type(e).__name__)
         return None
     now = time.time()
     st.session_state["_admin"] = {"sub": p["sub"], "email": email, "mulai": now, "cek": now}
