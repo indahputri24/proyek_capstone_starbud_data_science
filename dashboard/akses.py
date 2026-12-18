@@ -68,7 +68,7 @@ def verifikasi_tiket(tiket: str) -> dict:
 def _cek_db(sub: str) -> str:
     try:
         email = db.cek_admin(db.get_engine(), sub, _role_admin(), _sumber_role())
-    except Exception as e:  # noqa: BLE001 - fail closed
+    except Exception as e: 
         raise AksesDitolak("Tidak dapat memverifikasi akses saat ini.", "database") from e
     if not email:
         raise AksesDitolak("Akun tidak memiliki izin admin.", "bukan_admin")
@@ -121,7 +121,6 @@ def masuk_dari_tiket() -> dict | None:
     import streamlit as st
     tiket = st.query_params.get("tiket")
     if not tiket:
-        # jangan menimpa alasan nyata dari percobaan sebelumnya (parameter tiket sudah dihapus setelah dibaca)
         _catat_tolak("tanpa_tiket", "tidak ada tiket di URL", timpa=False)
         return None
     st.query_params.pop("tiket", None)
@@ -145,10 +144,10 @@ def tampilkan_ditolak():
     import streamlit as st
     import streamlit.components.v1 as components
     st.error("Akses ditolak. Dashboard Analisis Produk hanya untuk admin Starbud dan dibuka melalui website Starbud setelah login.")
-    if db.secret("DEBUG_AKSES") == "1":  # SEMENTARA: hapus setelah masalah selesai
+    if db.secret("DEBUG_AKSES") == "1":
         st.code(st.session_state.get("_alasan_detail", "alasan tidak tercatat"))
     origin = db.secret("STARBUD_WEBSITE_ORIGIN")
-    if origin and not st.session_state.get("_pesan_tolak_terkirim"):  # sekali per sesi, cegah banjir pesan
+    if origin and not st.session_state.get("_pesan_tolak_terkirim"): 
         st.session_state["_pesan_tolak_terkirim"] = True
         muatan = json.dumps({"type": PESAN_TOLAK_POSTMESSAGE, "alasan": st.session_state.get("_alasan_kode", "tanpa_tiket")})
         components.html(f"<script>window.top.postMessage({muatan}, {json.dumps(origin)});</script>", height=0)
