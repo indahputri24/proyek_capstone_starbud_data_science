@@ -51,6 +51,46 @@ Pengelolaan layanan dashboard dilakukan melalui tahapan yang disesuaikan dengan 
 
 <img width="616" height="1402" alt="mermaid-diagram (5)" src="https://github.com/user-attachments/assets/9e031527-64ac-4002-924a-0ed67a7ac3a4" />
 
+## 3.1 Pemetaan Siklus Hidup ITIL, Bukti Penerapan, dan Metrik Layanan
+
+Pemetaan berikut menghubungkan lima tahap siklus hidup layanan ITIL v3 dengan aktivitas dan dokumentasi yang telah disusun dalam pengembangan dashboard analitik Starbud.
+
+### 3.1.1 Pemetaan Siklus Hidup ITIL ke Bukti Proyek
+
+| Tahap Siklus Hidup ITIL | Penerapan pada Proyek Starbud | Bukti Dokumentasi |
+|---|---|---|
+| **Service Strategy** | Mengidentifikasi kebutuhan pengelola Starbud terhadap informasi penjualan, performa produk, dan prediksi kebutuhan stok. | Bagian 2.1 Nilai Layanan dan 2.2 Katalog Layanan. |
+| **Service Design** | Merancang cakupan layanan dashboard, pembagian tanggung jawab, serta target tingkat layanan melalui SLA dan OLA. | Bagian 2.2 Katalog Layanan, 2.3 Pihak yang Terlibat, dan 4 SLA/OLA. |
+| **Service Transition** | Mengintegrasikan dashboard dengan Supabase PostgreSQL, menguji fungsi layanan, serta mendokumentasikan perubahan dan versi komponen analitik. | Bagian 5 Manajemen Perubahan, Rilis, dan Konfigurasi. |
+| **Service Operation** | Menyediakan dashboard untuk analisis produk, penjualan, prediksi, serta pengelolaan dan unggah data oleh admin. | Bagian 2.2 Katalog Layanan dan 6 Service Desk. |
+| **Continual Service Improvement** | Mengevaluasi kualitas data, kinerja model, hasil analitik, dan kebutuhan peningkatan layanan secara berkala. | Bagian 7 CSI Register dan 8 Evaluasi Pengelolaan Layanan. |
+
+### 3.1.2 Tabel RACI
+
+Tabel RACI digunakan untuk memperjelas pembagian tanggung jawab setiap pihak dalam pengelolaan layanan dashboard Starbud.
+
+Keterangan: **R** = Responsible (pelaksana), **A** = Accountable (penanggung jawab), **C** = Consulted (pihak yang dimintai masukan), dan **I** = Informed (pihak yang menerima informasi).
+
+| Aktivitas | Data Science | Full-Stack / Basis Data | Pengelola / Admin Starbud | Mentor |
+|---|:---:|:---:|:---:|:---:|
+| Identifikasi kebutuhan layanan | R | C | A | C |
+| Perancangan layanan dan struktur analitik | A/R | C | C | I |
+| Pengelolaan data dan proses unggah | A/R | C | C | I |
+| Integrasi dashboard dan database | C | A/R | I | I |
+| Pengembangan dan evaluasi model | A/R | C | C | I |
+| Pengujian fitur dan integrasi | R | A/R | C | I |
+| Evaluasi dan peningkatan layanan | R | C | A | C |
+
+### 3.1.3 Metrik Pengelolaan Layanan
+
+Dua metrik berikut digunakan sebagai acuan untuk memantau kualitas layanan dashboard Starbud.
+
+| Metrik | Definisi dan Pengukuran | Acuan |
+|---|---|---|
+| **Keberhasilan Unggah Data** | Persentase proses unggah yang berhasil dibandingkan dengan seluruh percobaan unggah. Rumus: (Jumlah unggah berhasil / Total percobaan unggah) × 100%. | Status proses dan riwayat unggahan pada dashboard. |
+| **Waktu Respons Awal** | Waktu yang dibutuhkan tim untuk memberikan respons pertama setelah menerima laporan kendala layanan. | Maksimal 1 × 24 jam selama masa dukungan proyek, sesuai rancangan SLA pada Bagian 4.1. |
+
+Kedua metrik tersebut dapat digunakan sebagai dasar evaluasi layanan. Keberhasilan unggah dipantau melalui riwayat unggahan, sedangkan waktu respons awal menjadi acuan dalam penanganan laporan kendala.
 
 ## 4. Service Level Agreement (SLA) dan Operational Level Agreement (OLA)
 
