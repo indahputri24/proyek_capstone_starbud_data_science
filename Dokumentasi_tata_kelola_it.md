@@ -236,6 +236,24 @@ Hasil evaluasi tersebut dapat digunakan sebagai dasar untuk menilai apakah kelua
 
 Pengendalian internal pada dashboard mencakup pembatasan akses melalui autentikasi dan validasi pada proses unggah data. Proses pengujian fitur dan integrasi juga membantu memeriksa apakah fungsi sistem berjalan sesuai dengan kebutuhan yang telah ditentukan.
 
+### 8.4 Rekapitulasi Pemetaan Domain COBIT 2019 terhadap Bukti Proyek
+
+Tabel berikut merangkum keterkaitan domain tata kelola dan manajemen COBIT 2019 dengan aktivitas serta bukti penerapannya pada proyek dashboard admin Starbud.
+
+| Domain | Proses COBIT 2019 | Penerapan pada Proyek Starbud | Bukti Penerapan |
+|---|---|---|---|
+| **EDM** | EDM02 – Ensured Benefits Delivery | Penyediaan informasi analisis produk, penjualan, dan prediksi untuk mendukung kebutuhan pengelola. | Fitur Analisis Produk, Analisis Penjualan, dan Model Prediksi pada dashboard. |
+| **EDM** | EDM03 – Ensured Risk Optimization | Identifikasi risiko akses tidak sah, ketidaksesuaian data, kegagalan integrasi, dan ketidakakuratan prediksi. | Autentikasi admin, validasi unggah data, pengujian integrasi, dan evaluasi model. |
+| **APO** | APO02 – Managed Strategy | Penyelarasan pengembangan dashboard dengan kebutuhan informasi usaha Starbud. | Hasil diskusi kebutuhan fitur antara tim Data Science dan Full-Stack. |
+| **APO** | APO07 – Managed Human Resources | Pembagian pekerjaan berdasarkan kompetensi dan tanggung jawab masing-masing tim. | Identifikasi stakeholder dan pembagian tanggung jawab pada Bagian 2. |
+| **BAI** | BAI03 – Managed Solutions Identification and Build | Pengembangan dashboard analitik, pengelolaan data, dan integrasi dengan database. | Implementasi Streamlit, Supabase PostgreSQL, serta fitur unggah dan analisis data. |
+| **BAI** | BAI07 – Managed IT Change Acceptance and Transitioning | Pengujian fungsi dan integrasi untuk memastikan sistem berjalan sesuai kebutuhan. | Dokumentasi pengujian fitur dan integrasi dashboard. |
+| **DSS** | DSS05 – Managed Security Services | Pembatasan akses dashboard melalui autentikasi admin. | Implementasi mekanisme login dan pembatasan akses dashboard. |
+| **MEA** | MEA01 – Managed Performance and Conformance Monitoring | Pemantauan kinerja dashboard dan evaluasi kualitas model prediksi. | Hasil pengujian fitur serta metrik evaluasi model seperti MAE, WAPE, dan R². |
+| **MEA** | MEA02 – Managed System of Internal Control | Penerapan pengendalian akses dan validasi pada proses pengelolaan data. | Autentikasi admin dan validasi unggah data. |
+
+Pemetaan tersebut menunjukkan bahwa aktivitas pengembangan dashboard Starbud memiliki keterkaitan dengan lima domain COBIT 2019, mulai dari evaluasi manfaat dan risiko, perencanaan, pembangunan solusi, pengelolaan keamanan, hingga pemantauan dan pengendalian sistem.
+
 ---
 
 ## 9. Rekomendasi Tata Kelola TI
