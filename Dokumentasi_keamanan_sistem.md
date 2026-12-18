@@ -250,6 +250,45 @@ Menunjukkan bahwa pengguna tanpa hak akses admin tidak dapat memasuki Dashboard 
 
 <img width="3200" height="1902" alt="Cuplikan layar 2026-12-17 205124" src="https://github.com/user-attachments/assets/297b1a7e-50f3-462b-9b41-c01787f966a7" />
 
+### 7.5 Pengujian Keamanan Menggunakan OWASP ZAP
+
+Pengujian keamanan tambahan dilakukan menggunakan OWASP ZAP untuk mengidentifikasi potensi kerentanan pada aplikasi web Dashboard Analitik Starbud. Pengujian dilakukan pada lingkungan pengujian yang telah memperoleh izin, dengan menggunakan alamat dashboard dan akun pengujian.
+
+Pengujian menggunakan fitur **Automated Scan** atau **Baseline Scan** yang berfokus pada pemeriksaan pasif terhadap respons aplikasi, konfigurasi keamanan, dan informasi yang berpotensi terekspos. Pengujian ini tidak dimaksudkan untuk mengeksploitasi atau mengubah data produksi.
+
+Aspek yang diperiksa meliputi:
+
+| No. | Aspek Pemeriksaan | Tujuan |
+|---|---|---|
+| 1 | Security Headers | Memeriksa keberadaan header keamanan HTTP. |
+| 2 | Cookie Security | Memeriksa atribut keamanan cookie, seperti Secure dan HttpOnly apabila digunakan. |
+| 3 | Information Disclosure | Mengidentifikasi informasi teknis yang berpotensi terekspos melalui respons aplikasi. |
+| 4 | Cross-Site Scripting (XSS) | Mengidentifikasi indikasi input atau keluaran yang berpotensi menimbulkan XSS. |
+| 5 | Konfigurasi Keamanan | Memeriksa konfigurasi aplikasi web yang berpotensi menimbulkan risiko keamanan. |
+
+Hasil pemindaian digunakan sebagai bahan evaluasi untuk menentukan tingkat risiko dan tindakan perbaikan yang diperlukan.
+
+**Dokumentasi Pengujian:**
+
+- Tanggal pengujian: [Isi tanggal]
+- Versi OWASP ZAP: [Isi versi]
+- Target pengujian: [Isi URL lingkungan pengujian]
+- Jenis pemindaian: Baseline Scan / Passive Scan
+- Hasil pemindaian: [Lampirkan laporan atau tangkapan layar]
+
+### 7.6 Evaluasi Temuan dan Rencana Perbaikan
+
+Temuan dari OWASP ZAP dikelompokkan berdasarkan tingkat risiko, yaitu High, Medium, Low, dan Informational. Setiap temuan diperiksa kembali untuk memastikan relevansinya dengan kondisi aplikasi Starbud.
+
+Temuan dengan prioritas tinggi perlu ditangani terlebih dahulu karena berpotensi memberikan dampak signifikan terhadap keamanan aplikasi atau data.
+
+| ID | Temuan | Tingkat Risiko | Dampak | Rencana Perbaikan | Status |
+|---|---|---|---|---|---|
+| ZAP-01 | [Diisi berdasarkan hasil pemindaian] | [High/Medium/Low] | [Dampak terhadap sistem] | [Tindakan perbaikan] | [Terbuka/Selesai] |
+| ZAP-02 | [Diisi berdasarkan hasil pemindaian] | [High/Medium/Low] | [Dampak terhadap sistem] | [Tindakan perbaikan] | [Terbuka/Selesai] |
+
+Perbaikan dilakukan berdasarkan prioritas risiko. Setelah tindakan perbaikan diterapkan, pemindaian ulang dilakukan untuk memastikan temuan telah ditangani. Apabila terdapat temuan yang belum dapat diperbaiki, temuan tersebut dicatat beserta alasan dan rencana tindak lanjutnya.
+
 ## 8. Penanganan Insiden Keamanan Informasi
 
 ### 8.1 Prosedur Penanganan Insiden
