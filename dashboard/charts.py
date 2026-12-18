@@ -12,7 +12,6 @@ LABEL = dict(size=12, color=P["ink"])
 
 
 def rp_singkat(v) -> str:
-    """Rp ringkas untuk label di dalam grafik: Rp1,2 jt / Rp850 rb."""
     v = float(v)
     a = abs(v)
     for batas, satuan in ((1e9, " M"), (1e6, " jt"), (1e3, " rb")):
@@ -24,7 +23,6 @@ def rp_singkat(v) -> str:
 
 
 def _sumbu_rp(maks, n=5) -> dict:
-    """Skala rupiah ringkas (Rp500 rb, Rp1,5 jt) agar sumbu tidak memakan lebar grafik di layar sempit."""
     try:
         maks = float(maks)
     except (TypeError, ValueError):
@@ -84,7 +82,7 @@ def omzet_bulanan(b):
                            line=dict(color=P["teal"], width=2.8), marker=dict(size=8, line=dict(color="#FFFFFF", width=1.5)),
                            hovertemplate="%{x}<br>Rata-rata/hari: Rp%{y:,.0f}<extra></extra>"), secondary_y=True)
     f.update_layout(barmode="stack", title="Omzet Bulanan: Minuman vs Makanan")
-    # Batang memakai 2/3 tinggi grafik, garis rata-rata/hari di atasnya, supaya label total tidak tertimpa.
+
     maks_kiri = (float(total.max()) if len(total) else 1) * 1.5 or 1
     maks_kanan = (float(b["Omzet_per_Hari"].max()) if len(b) else 1) * 1.06 or 1
     f.update_yaxes(**RP_TICK, secondary_y=False, range=[0, maks_kiri])
@@ -137,7 +135,7 @@ def pareto(m):
 def donut_kategori(k, height=380):
     f = px.pie(k, names="Kategori", values="Omzet", hole=0.6, color="Kategori", color_discrete_map=WARNA_KATEGORI,
                title="Kontribusi Kategori terhadap Omzet")
-    # Irisan kecil (< 8%) diberi label di luar lingkaran supaya persentasenya tidak terpotong atau bertumpuk.
+
     total = float(k["Omzet"].sum())
     porsi = [(float(v) / total * 100 if total else 0) for v in k["Omzet"]]
     f.update_traces(textinfo="percent", sort=False, textfont=dict(size=13), insidetextorientation="horizontal",
@@ -149,8 +147,8 @@ def donut_kategori(k, height=380):
     f.add_annotation(x=0.5, y=0.5, showarrow=False, align="center",
                      text=f"<span style='font-size:11.5px;color:{P['text2']}'>Total omzet</span><br>"
                           f"<b style='font-size:17px;color:{P['coffee']}'>{rp_singkat(k['Omzet'].sum())}</b>")
-    # Beri ruang eksplisit setelah style_fig (margin bawaan bawah hanya 8px).
-    # Domain sedikit diperkecil agar label irisan kecil tetap di dalam area SVG.
+
+
     f = style_fig(f, height=height)
     f.update_traces(domain=dict(x=[0.08, 0.92], y=[0.05, 0.95]))
     f.update_layout(margin=dict(l=28, r=28, t=92, b=48), legend=dict(font=dict(size=11), y=1.02))
@@ -216,10 +214,10 @@ def heatmap(m):
     f.update_xaxes(dtick=1, showgrid=False)
     f.update_yaxes(showgrid=False)
     f = style_fig(f, legend=False)
-    # Skala warna ramping dan angka jam kecil-mendatar agar kotak peta tetap lebar di layar sempit.
+
     f.update_layout(coloraxis_colorbar=dict(thickness=10, len=0.85, title=dict(text="Transaksi", side="right"),
                                             tickfont=dict(size=11)))
-    # Label jam tiap 2 jam agar tidak bertumpuk di layar sempit; setiap kotak tetap mewakili satu jam.
+
     try:
         jam_awal = int(min(m.columns))
     except (TypeError, ValueError):
@@ -272,7 +270,6 @@ PALET_PRODUK = ["#3B2416", "#C2702E", "#2F7D6B", "#4E6E8E", "#E3A72F", "#A8321F"
 
 
 def bar_produk(t, kolom, judul, height=420):
-    """Bar horizontal peringkat produk. t sudah terurut dari atas ke bawah; warna = kategori."""
     t = t.copy()
     t["Label"] = [f"{v:,.0f}".replace(",", ".") for v in t[kolom]] if kolom == "Unit" else [rp_singkat(v) for v in t[kolom]]
     f = px.bar(t, x=kolom, y="Nama_Produk", orientation="h", color="Kategori", color_discrete_map=WARNA_KATEGORI,
@@ -356,7 +353,6 @@ WARNA_KERAMAIAN = {"Ramai": P["amber"], "Normal": P["espresso"], "Sepi": P["sand
 
 
 def proyeksi_omzet(df_p, interval=True, height=300):
-    """Proyeksi omzet harian: garis tengah, pita min-maks, titik berwarna menurut keramaian."""
     x = pd.to_datetime(df_p["tanggal"])
     f = go.Figure()
     if interval and {"omzet_bawah", "omzet_atas"} <= set(df_p.columns):
