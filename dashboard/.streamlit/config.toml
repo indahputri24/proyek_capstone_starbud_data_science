@@ -17,6 +17,8 @@ primaryColor = "#D99A42"
 
 [server]
 maxUploadSize = 200
+enableCORS = false
+enableXsrfProtection = false
 
 [browser]
 gatherUsageStats = false
