@@ -184,5 +184,5 @@ def test_cek_admin_sumber_profiles(env):
         db.cek_admin(env, a, "admin", "lainnya")
 
 def test_penolakan_dengan_postmessage_ke_website_tidak_error(env, monkeypatch):
-    monkeypatch.setenv("STARBUD_WEBSITE_ORIGIN", "https://starbud.id")
+    monkeypatch.setenv("STARBUD_WEBSITE_ORIGIN", "https://starbud-nu.vercel.app")
     ditolak(buka())
