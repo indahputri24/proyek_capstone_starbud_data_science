@@ -116,15 +116,20 @@ def masuk_dari_tiket() -> dict | None:
     tiket = st.query_params.get("tiket")
     if not tiket:
         _log.warning("tidak ada tiket di URL")
+        # setdefault: jangan menimpa alasan nyata dari percobaan sebelumnya pada sesi yang sama
+        st.session_state.setdefault("_alasan_tolak", "tidak ada tiket di URL")
         return None
     st.query_params.pop("tiket", None)
     try:
         p = verifikasi_tiket(tiket)
         email = _cek_db(p["sub"])
     except (AksesDitolak, db.KonfigurasiError) as e:
-        _log.warning("masuk gagal: %s", type(e).__name__)
+        penyebab = e.__cause__ or e
+        _log.warning("masuk gagal: %s", type(penyebab).__name__)
+        st.session_state["_alasan_tolak"] = f"{type(e).__name__} | penyebab: {type(penyebab).__name__}"
         return None
     now = time.time()
+    st.session_state.pop("_alasan_tolak", None)
     st.session_state["_admin"] = {"sub": p["sub"], "email": email, "mulai": now, "cek": now}
     return st.session_state["_admin"]
 
@@ -133,10 +138,11 @@ def tampilkan_ditolak():
     import streamlit as st
     import streamlit.components.v1 as components
     st.error("Akses ditolak. Dashboard Analisis Produk hanya untuk admin Starbud dan dibuka melalui website Starbud setelah login.")
+    if db.secret("DEBUG_AKSES") == "1":  # SEMENTARA: hapus setelah masalah selesai
+        st.code(st.session_state.get("_alasan_tolak", "alasan tidak tercatat"))
     origin = db.secret("STARBUD_WEBSITE_ORIGIN")
     if origin:
         components.html(f'<script>window.top.postMessage({{type:"{PESAN_TOLAK_POSTMESSAGE}"}}, {origin!r});</script>', height=0)
-
 
 def pastikan_admin() -> dict:
     import streamlit as st
