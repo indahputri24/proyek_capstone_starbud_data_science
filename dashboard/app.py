@@ -87,7 +87,6 @@ def tgl_id(ts) -> str:
 
 
 def rentang_tgl_id(mulai, akhir) -> str:
-    """Rentang ringkas untuk kartu, tetap memuat kedua tanggal."""
     awal, akhir = pd.Timestamp(mulai), pd.Timestamp(akhir)
     bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
     if awal == akhir:
@@ -244,7 +243,6 @@ _KOLOM_PIL = {"kategori", "metode pembayaran", "tipe pesanan", "mode", "status"}
 
 
 def _tabel_unggah(data, tinggi=320):
-    """Tabel halaman Unggah Data dengan tampilan yang sama seperti tabel lain."""
     d = data.rename(columns=lambda c: str(c).replace("_", " "))
     tabel_hidup(
         d,
@@ -479,19 +477,13 @@ def card():
 
 
 def insight_grafik(teks):
-    """Kotak insight (ikon lampu) sebagai kotak sendiri di luar kartu grafik, tepat di bawahnya."""
     try:
         insight(teks, luar=True)
-    except TypeError:  # theme.py lama belum mengenal varian luar-kartu
+    except TypeError:
         insight(teks)
 
 
 def _judul_grafik(fig):
-    """Ambil judul dari grafik agar ditampilkan sebagai teks biasa di atasnya.
-
-    Judul di dalam Plotly tidak bisa turun baris, sehingga terpotong di layar sempit.
-    Ruang judul di dalam grafik ikut dikurangi; area gambarnya tidak berubah.
-    """
     teks = " ".join(re.sub(r"<[^>]+>", " ", str(fig.layout.title.text or "")).split())
     if not teks:
         return ""
@@ -509,7 +501,7 @@ def plot(fig, catatan=None):
         if judul:
             st.markdown(f'<div class="ios-box-head chart-judul">{html.escape(judul)}</div>', unsafe_allow_html=True)
         st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG, key=f"plot_{_card_n}")
-    if catatan:  # di luar kartu grafik
+    if catatan:
         insight_grafik(catatan)
 
 
@@ -756,10 +748,7 @@ def ins_heatmap(m):
         )
     return teks
 
-
-# ---------- Insight halaman Produk: bahasa sehari-hari, dihitung dari data ----------
 def _satu_dari(persen):
-    """52,0 -> 'lebih dari separuh'; 12,5 -> 'sekitar 1 dari 8'."""
     if persen >= 50:
         return "lebih dari separuh"
     if persen <= 0:
@@ -839,10 +828,9 @@ def ins_kontribusi_produk(p):
 
 
 def _arah_tren(seri, gran):
-    """'naik' / 'turun' / 'stabil': bandingkan sepertiga awal dengan sepertiga akhir periode."""
     v = seri.astype(float)
     if gran != "Harian" and len(v) >= 5:
-        v = v.iloc[1:-1]  # periode pertama dan terakhir bisa belum penuh
+        v = v.iloc[1:-1]
     if len(v) < 3:
         return None
     n = max(1, len(v) // 3)
@@ -1044,7 +1032,6 @@ def _chart_prediksi_ios(df_pred: pd.DataFrame, tampil_interval: bool) -> go.Figu
 
 
 def tampil_analisis_spk(hasil):
-    """Analisis tambahan memakai hasil proyeksi yang sama, tanpa mengubahnya."""
     st.subheader("Saran Persiapan Harian & Prioritas Menu")
     st.caption("Panduan praktis untuk menyiapkan stok menu berdasarkan perkiraan ramai dan penjualan.")
     try:
@@ -1152,7 +1139,6 @@ def halaman_overview():
         unsafe_allow_html=True,
     )
 
-    # A. Ringkasan Penjualan 30 Hari Terakhir
     k = mt.kpi_penjualan(df_ov)
     p = mt.ringkasan_produk(df_ov)
     by_unit = p.sort_values(["Unit", "Omzet"], ascending=False).reset_index(drop=True)
@@ -1219,7 +1205,6 @@ def halaman_overview():
 
     st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
-    # B. Analisis Tren dan Produk
     h = mt.harian(df_ov)
     puncak_h = h.loc[h["Omzet"].idxmax()] if not h.empty else None
     b2_kiri, b2_kanan = st.columns([1.3, 1], gap="medium")
@@ -1263,7 +1248,6 @@ def halaman_overview():
 
     st.markdown("<div style='height:14px'></div>", unsafe_allow_html=True)
 
-    # C. Komposisi Penjualan
     kat = mt.omzet_kategori(df_ov)
     bayar = mt.komposisi(df_ov, "Metode_Pembayaran")
     tipe = mt.komposisi(df_ov, "Tipe_Pesanan")
@@ -1346,7 +1330,6 @@ def halaman_overview():
                 desimal=1,
             )
 
-    # D. Model Prediksi Penjualan & Operasional
     artefak_dir = _path_artefak_prediksi()
     pakai_fallback = artefak_dir is None
     alasan_fallback = (
@@ -1575,7 +1558,7 @@ def halaman_penjualan():
         plot(ch.komposisi_bar(tipe, "Tipe_Pesanan", "Omzet menurut Tipe Pesanan"), ins_tipe_pesanan(tipe))
 
     section("Pola waktu", "", eyebrow="")
-    # Rata-rata Omzet per Hari selalu di Pola waktu; peta jam ikut tampil bila data jam tersedia.
+ 
     if ada_jam:
         peta = mt.heatmap_hari_jam(df)
         l, r = st.columns(2, gap="medium")
@@ -1753,7 +1736,6 @@ def tabel(data, kolom_cari, opsi_urut, nama_file, key, column_config=None):
 
 
 def _filter_detail(data, mulai, akhir, pilihan, cari="", promo="Semua"):
-    """Filter tampilan saja; tidak mengubah transaksi tersimpan."""
     tanggal = pd.to_datetime(data["Tanggal"], errors="coerce").dt.normalize()
     mask = tanggal.between(pd.Timestamp(mulai), pd.Timestamp(akhir))
     for kolom, nilai in pilihan.items():
@@ -1881,7 +1863,7 @@ def halaman_detail():
             tampilan = bagian[kolom].copy()
             if "Is_Promo" in tampilan:
                 tampilan["Is_Promo"] = tampilan["Is_Promo"].astype(str).str.lower().isin(["true", "1", "1.0", "ya", "yes"]).map({True: "Promo", False: "Nonpromo"})
-            # Kunci berubah ketika hasil/halaman berubah: pilihan lama tidak menunjuk baris baru.
+
             import hashlib
             token = hashlib.sha256(repr((signature, halaman, tuple(bagian.astype(str).itertuples(index=False, name=None)))).encode()).hexdigest()[:16]
             for kol_rp in ["Harga_Satuan_Rp", "Subtotal_Rp"]:
@@ -1937,7 +1919,6 @@ def _bersihkan(key, opsi):
 
 
 def filter_analisis(prefix):
-    """Filter terpisah agar widget kedua tab tidak berbagi identitas."""
     if f"{prefix}_exp_filter" not in st.session_state:
         st.session_state[f"{prefix}_exp_filter"] = True
 
@@ -2002,7 +1983,6 @@ def filter_analisis(prefix):
 
 
 def render_dashboard_tabs():
-    # All content is sent once. Switching tabs stays in the browser (no callback).
     global df, d0, d1, f_kat, f_prod, tmin, tmax
     ada_data = not df_all.empty
     if ada_data:
@@ -2016,7 +1996,6 @@ def render_dashboard_tabs():
     default = st.session_state.get("_tab_default", "Overview")
     if default not in NAMA_HAL:
         default = "Overview"
-    # A stable container scopes only the main navigation, not the upload subtabs.
     with st.container(key="main_tabs"):
         tabs = st.tabs(NAMA_HAL, default=default)
         for nama, tab in zip(NAMA_HAL, tabs):
