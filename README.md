@@ -4,9 +4,6 @@ Dashboard interaktif berbasis **Streamlit** untuk menganalisis penjualan produk 
 
 > **Penting: data bersifat dummy.** Seluruh data penjualan dan stok dibuat oleh tim sebagai simulasi. Nama produk dan harga mengacu pada menu asli Starbud, tetapi jumlah dan waktu transaksi dibuat tim. Hasil analisis **belum menggambarkan kondisi operasional Starbud yang sesungguhnya**.
 
-- Tautan dashboard: [isi tautan deploy]
-- Tautan website: [isi tautan website]
-
 ---
 
 ## Daftar Isi
@@ -21,12 +18,9 @@ Dashboard interaktif berbasis **Streamlit** untuk menganalisis penjualan produk 
 8. [Fitur Dashboard](#8-fitur-dashboard)
 9. [Struktur Proyek](#9-struktur-proyek)
 10. [Struktur Database](#10-struktur-database)
-11. [Menjalankan Secara Lokal](#11-menjalankan-secara-lokal)
-12. [Deploy](#12-deploy)
-13. [Keamanan dan Akses Admin](#13-keamanan-dan-akses-admin)
-14. [Pengujian dan Validasi](#14-pengujian-dan-validasi)
-15. [Penggunaan Data oleh Anggota Tim Lain](#15-penggunaan-data-oleh-anggota-tim-lain)
-16. [Keterbatasan](#16-keterbatasan)
+11. [Keamanan dan Akses Admin](#11-keamanan-dan-akses-admin)
+12. [Penggunaan Data oleh Anggota Tim Lain](#12-penggunaan-data-oleh-anggota-tim-lain)
+13. [Keterbatasan](#13-keterbatasan)
 
 ---
 
@@ -88,7 +82,7 @@ Pembersihan dilakukan oleh `cleaning.py` dan dijalankan otomatis setiap kali CSV
 | Duplikat | Baris identik dihapus. Kunci `(ID_Transaksi, Nama_Produk, Varian)` yang sama dengan nilai berbeda: baris terakhir dipakai, sisanya dicatat sebagai ditolak. |
 | Galat fatal | Bila lebih dari separuh baris ditolak, atau tidak ada baris valid, file tidak disimpan. |
 
-Hasil pembersihan data dummy proyek ini: 17.587 baris mentah menjadi 17.004 baris. Rincian proses ada di notebook: (https://colab.research.google.com/drive/14iqs6Fv2khXvUCBY079Mhgd1t7vsXQoz?usp=sharing).
+Hasil pembersihan data dummy proyek ini: 17.587 baris mentah menjadi 17.004 baris. Rincian proses ada di folder repository analisis_data
 
 ## 6. Analisis, Indikator Bisnis, dan Visualisasi
 
@@ -144,35 +138,13 @@ Perhitungan ada di `metrics.py` dan grafik di `charts.py` (Plotly). Omzet dihitu
 
 Database: PostgreSQL (Supabase).
 
-- **`transaksi`**: satu baris = satu item pada satu transaksi. Kunci unik `(id_transaksi, nama_produk, varian)`. Ada `CHECK` (jumlah > 0, harga > 0, jam 0 sampai 23).
-- **`riwayat_upload`**: nama file, periode, mode, waktu, pengunggah, checksum, baris awal/bersih, ditambahkan, diperbarui, duplikat, ditolak, status (`berhasil`/`gagal`), catatan.
-- **`koreksi_transaksi`**: nilai lama dan baru (JSON) untuk setiap baris yang dikoreksi.
+- **`sb_transaksi`**: satu baris = satu item pada satu transaksi. Kunci unik `(id_transaksi, nama_produk, varian)`. Ada `CHECK` (jumlah > 0, harga > 0, jam 0 sampai 23).
+- **`sb_riwayat_upload`**: nama file, periode, mode, waktu, pengunggah, checksum, baris awal/bersih, ditambahkan, diperbarui, duplikat, ditolak, status (`berhasil`/`gagal`), catatan.
+- **`sb_koreksi_transaksi`**: nilai lama dan baru (JSON) untuk setiap baris yang dikoreksi.
 
 Penyimpanan berjalan dalam **satu transaksi** dengan advisory lock per periode. Bila ada kegagalan di tengah proses, semua dibatalkan dan kegagalan dicatat di `riwayat_upload`.
 
-## 11. Menjalankan Secara Lokal
-
-```bash
-pip install -r requirements.txt
-```
-
-1. Buat project Supabase, lalu jalankan `supabase_schema.sql` di **SQL Editor**.
-2. Salin `.streamlit/secrets.toml.example` menjadi `.streamlit/secrets.toml` dan isi:
-   - `SUPABASE_DB_URL`: gunakan *Transaction pooler* (port 6543).
-   - `DASHBOARD_TICKET_SECRET`: minimal 32 karakter (`openssl rand -base64 48`).
-   - `STARBUD_WEBSITE_ORIGIN`: alamat website Starbud.
-   - `ADMIN_ROLE`: default `admin`.
-3. Impor data awal (periksa dulu dengan `--dry-run`):
-   ```bash
-   python import_awal.py data/all_data.csv --oleh pengelola@starbud.id --dry-run
-   python import_awal.py data/all_data.csv --oleh pengelola@starbud.id
-   ```
-4. Jalankan:
-   ```bash
-   python -m streamlit run app.py
-   ```
-
-## 13. Keamanan dan Akses Admin
+## 11. Keamanan dan Akses Admin
 
 Dashboard hanya untuk admin. Pengunjung tidak dapat melihat maupun mengubah data.
 
@@ -192,33 +164,14 @@ Admin login di website (Supabase Auth)
 - Tabel memakai RLS tanpa policy sehingga anon key tidak dapat mengakses tabel lewat API Supabase.
 - Batasan: tiket sekali pakai dicatat di memori satu proses Streamlit (cukup untuk Streamlit Community Cloud).
 
-## 14. Pengujian dan Validasi
-
-```bash
-pip install -r requirements-dev.txt
-python -m pytest tests -q
-```
-
-Pengujian memakai Postgres lokal sementara (`pgserver`) dan tidak menyentuh database Supabase. Data pada `tests/conftest.py` sintetis dan hanya dipakai tes.
-
-| Berkas | Yang diuji |
-|---|---|
-| `tests/test_pipeline.py` | Validasi kolom, cleaning data kotor (format tanggal, angka, duplikat, nilai tidak valid), unggah berulang tidak menggandakan data, koreksi periode dengan jejak audit, rollback saat gagal di tengah proses, agregasi bulanan tidak mencampur tahun. |
-| `tests/test_akses.py` | Tiket tidak sah (tanda tangan, kedaluwarsa, audience, penerbit, umur), tiket sekali pakai, role dicek ke database, akun diblokir, sesi kedaluwarsa, role dicabut di tengah sesi. |
-| `tests/test_app_ui.py` | Alur end-to-end dashboard sebagai admin: unggah, simpan, unggah ulang, filter, dan kasus tepi filter. |
-
-Hasil uji: [isi ringkasan, misalnya jumlah tes lulus dari `pytest`].
-
-Validasi hasil analisis: [isi cara pengecekan, misalnya total omzet dashboard dibandingkan hitungan manual atau pandas pada notebook].
-
-## 15. Penggunaan Data oleh Anggota Tim Lain
+## 12. Penggunaan Data oleh Anggota Tim Lain
 
 - Dataset dan kamus data ada di folder `data/`.
 - Untuk memuat CSV ke DataFrame: `data_loader.muat_penjualan("data/all_data.csv")`.
 - Untuk membaca dari database: `db.muat_transaksi(engine)`, lalu `data_loader.siapkan_penjualan(df)`.
 - Fungsi perhitungan di `metrics.py` menerima DataFrame hasil `siapkan_penjualan` dan dapat dipakai ulang.
 
-## 16. Keterbatasan
+## 13. Keterbatasan
 
 - Data penjualan dan stok adalah **dummy**; temuan tidak boleh dibaca sebagai kondisi usaha sebenarnya.
 - Data stok belum dipakai pada dashboard.
@@ -227,4 +180,4 @@ Validasi hasil analisis: [isi cara pengecekan, misalnya total omzet dashboard di
 
 ## Tim
 
-Tim STARBUD, Capstone ASAH 2026. Bagian Data Science: [isi nama anggota].
+Tim STARBUD, Capstone ASAH 2026. Bagian Data Science: Indah Putri Lestari & Larry Polin Anugrah.
