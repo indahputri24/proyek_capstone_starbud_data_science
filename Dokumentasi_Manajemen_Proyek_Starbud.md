@@ -10,7 +10,7 @@ Dokumentasi mencakup identifikasi proyek, pemangku kepentingan, ruang lingkup pe
 
 | Komponen | Keterangan |
 |---|---|
-| Nama Proyek | Digitalisasi UMKM Warung Kopi Tradisional Starbud |
+| Nama Proyek | Pengembangan Website Promosi Warkop Tradisional Kopi Guna Memperluas Jangkauan Pelanggan di Kalangan Anak Muda |
 | Program | Capstone ASAH 2026 – Studi Independen |
 | Mitra | UMKM Warung Kopi Starbud |
 | Bidang Pekerjaan | Data Science & Dashboard Admin |
