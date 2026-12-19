@@ -1,10 +1,39 @@
 # Dokumentasi Manajemen Proyek Sistem Informasi
 
-Dokumentasi ini menjelaskan penerapan prinsip Manajemen Proyek Sistem Informasi dalam pengelolaan *workstream* Data Science pada proyek Capstone ASAH 2026 – Starbud. Proyek berfokus pada pengembangan sistem analisis penjualan dan pendukung keputusan persediaan untuk UMKM warung kopi tradisional Starbud.
+## Daftar Isi
 
-Dokumentasi mencakup identifikasi proyek, pemangku kepentingan, ruang lingkup pekerjaan, Work Breakdown Structure (WBS), tahapan pelaksanaan, pengelolaan sumber daya, risiko, kualitas, komunikasi, serta pengendalian perubahan.
-
----
+1. [Identitas Proyek](#1-identitas-proyek)
+   - [1.1 Latar Belakang](#11-latar-belakang)
+   - [1.2 Tujuan Proyek](#12-tujuan-proyek)
+2. [Organisasi dan Pemangku Kepentingan Proyek](#2-organisasi-dan-pemangku-kepentingan-proyek)
+   - [2.1 Pemangku Kepentingan](#21-pemangku-kepentingan)
+   - [2.2 Struktur Organisasi Proyek](#22-struktur-organisasi-proyek)
+   - [2.3 Pendekatan Sistem](#23-pendekatan-sistem)
+3. [Siklus Hidup dan Ruang Lingkup Proyek](#3-siklus-hidup-dan-ruang-lingkup-proyek)
+   - [3.1 Siklus Hidup Proyek](#31-siklus-hidup-proyek)
+   - [3.2 Ruang Lingkup Pekerjaan](#32-ruang-lingkup-pekerjaan)
+4. [Project Charter](#4-project-charter)
+   - [4.1 Manajemen Integrasi](#41-manajemen-integrasi)
+5. [Work Breakdown Structure (WBS)](#5-work-breakdown-structure-wbs)
+6. [Jadwal dan Ketergantungan Aktivitas](#6-jadwal-dan-ketergantungan-aktivitas)
+   - [6.1 Urutan Pelaksanaan](#61-urutan-pelaksanaan)
+   - [6.2 Timeline Proyek](#62-timeline-proyek)
+7. [Pengelolaan Sumber Daya](#7-pengelolaan-sumber-daya)
+   - [7.1 Sumber Daya Manusia](#71-sumber-daya-manusia)
+   - [7.2 Perangkat dan Teknologi](#72-perangkat-dan-teknologi)
+   - [7.3 Pengelolaan Biaya](#73-pengelolaan-biaya)
+8. [Manajemen Risiko dan Kualitas](#8-manajemen-risiko-dan-kualitas)
+   - [8.1 Identifikasi Risiko](#81-identifikasi-risiko)
+   - [8.2 Pengelolaan Kualitas Data](#82-pengelolaan-kualitas-data)
+   - [8.3 Pengelolaan Kualitas Dashboard](#83-pengelolaan-kualitas-dashboard)
+9. [Manajemen Komunikasi dan Koordinasi](#9-manajemen-komunikasi-dan-koordinasi)
+10. [Pengendalian Perubahan](#10-pengendalian-perubahan)
+    - [10.1 Log Perubahan](#101-log-perubahan)
+    - [10.2 Pelaporan Perkembangan](#102-pelaporan-perkembangan)
+11. [Hasil dan Evaluasi Proyek](#11-hasil-dan-evaluasi-proyek)
+    - [11.1 Luaran Proyek](#111-luaran-proyek)
+    - [11.2 Evaluasi Pelaksanaan](#112-evaluasi-pelaksanaan)
+    - [11.3 Pelajaran dari Proyek](#113-pelajaran-dari-proyek)
 
 ## 1. Identitas Proyek
 
@@ -338,9 +367,3 @@ Beberapa hal yang menjadi pembelajaran selama pengelolaan pekerjaan Data Science
 6. Pengujian dan dokumentasi membantu menjaga konsistensi hasil pekerjaan.
 
 ---
-
-## 12. Penutup
-
-Penerapan prinsip Manajemen Proyek Sistem Informasi pada *workstream* Data Science Capstone ASAH 2026 – Starbud dilakukan melalui identifikasi kebutuhan, penentuan ruang lingkup, penyusunan WBS, pengelolaan sumber daya, identifikasi risiko, koordinasi tim, serta pengendalian perubahan dan evaluasi pekerjaan.
-
-Dokumentasi ini menjadi dasar penelusuran aktivitas dan hasil pekerjaan Data Science selama pengembangan sistem analitik Starbud. Seluruh informasi mengenai jadwal, biaya, status, dan perubahan perlu disesuaikan dengan bukti pelaksanaan aktual sebelum digunakan sebagai dokumentasi akhir proyek.
