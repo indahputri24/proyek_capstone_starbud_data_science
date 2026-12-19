@@ -1,5 +1,39 @@
 # Dokumentasi Tata Kelola Teknologi Informasi
 
+## Daftar Isi
+
+1. [Pendahuluan](#1-pendahuluan)
+   - [1.1 Latar Belakang](#11-latar-belakang)
+   - [1.2 Tujuan](#12-tujuan)
+   - [1.3 Ruang Lingkup](#13-ruang-lingkup)
+2. [Identifikasi Stakeholder](#2-identifikasi-stakeholder)
+   - [2.1 Identifikasi Stakeholder](#21-identifikasi-stakeholder)
+   - [2.2 Hubungan Antarstakeholder](#22-hubungan-antarstakeholder)
+3. [Prinsip dan Komponen Tata Kelola TI COBIT 2019](#3-prinsip-dan-komponen-tata-kelola-ti-cobit-2019)
+   - [3.1 Prinsip Tata Kelola TI](#31-prinsip-tata-kelola-ti)
+   - [3.2 Komponen Sistem Tata Kelola](#32-komponen-sistem-tata-kelola)
+4. [Area Fokus dan Faktor Desain COBIT 2019](#4-area-fokus-dan-faktor-desain-cobit-2019)
+   - [4.1 Area Fokus](#41-area-fokus)
+   - [4.2 Faktor Desain](#42-faktor-desain)
+5. [Goal Cascade COBIT 2019](#5-goal-cascade-cobit-2019)
+   - [5.1 Identifikasi Tujuan Bisnis](#51-identifikasi-tujuan-bisnis)
+   - [5.2 Penyelarasan Tujuan Bisnis dan Tujuan TI](#52-penyelarasan-tujuan-bisnis-dan-tujuan-ti)
+6. [Analisis Domain EDM (Evaluate, Direct and Monitor)](#6-analisis-domain-edm-evaluate-direct-and-monitor)
+   - [6.1 EDM02 – Ensured Benefits Delivery](#61-edm02--ensured-benefits-delivery)
+   - [6.2 EDM03 – Ensured Risk Optimization](#62-edm03--ensured-risk-optimization)
+7. [Analisis Domain APO dan BAI](#7-analisis-domain-apo-dan-bai)
+   - [7.1 APO02 – Managed Strategy](#71-apo02--managed-strategy)
+   - [7.2 APO07 – Managed Human Resources](#72-apo07--managed-human-resources)
+   - [7.3 BAI03 – Managed Solutions Identification and Build](#73-bai03--managed-solutions-identification-and-build)
+   - [7.4 BAI07 – Managed IT Change Acceptance and Transitioning](#74-bai07--managed-it-change-acceptance-and-transitioning)
+8. [Analisis Domain DSS dan MEA](#8-analisis-domain-dss-dan-mea)
+   - [8.1 DSS05 – Managed Security Services](#81-dss05--managed-security-services)
+   - [8.2 MEA01 – Managed Performance and Conformance Monitoring](#82-mea01--managed-performance-and-conformance-monitoring)
+   - [8.3 MEA02 – Managed System of Internal Control](#83-mea02--managed-system-of-internal-control)
+   - [8.4 Rekapitulasi Pemetaan Domain COBIT 2019 terhadap Bukti Proyek](#84-rekapitulasi-pemetaan-domain-cobit-2019-terhadap-bukti-proyek)
+9. [Rekomendasi Tata Kelola TI](#9-rekomendasi-tata-kelola-ti)
+10. [Evaluasi](#10-evaluasi)
+
 ## 1. Pendahuluan
 
 ### 1.1 Latar Belakang
@@ -273,9 +307,7 @@ Rekomendasi tersebut dapat digunakan sebagai bahan evaluasi untuk pengembangan d
 
 ---
 
-## 10. Evaluasi dan Kesimpulan
-
-### 10.1 Evaluasi Pelaksanaan
+## 10. Evaluasi
 
 Evaluasi dilakukan dengan melihat kesesuaian kondisi proyek terhadap aspek tata kelola TI yang dianalisis menggunakan COBIT 2019.
 
@@ -288,13 +320,5 @@ Evaluasi dilakukan dengan melihat kesesuaian kondisi proyek terhadap aspek tata 
 | Pengujian Sistem | Pengujian fitur dan integrasi telah dilakukan. |
 | Evaluasi Model | Model prediksi telah dievaluasi menggunakan metrik untuk mengetahui kualitas hasil prediksi. |
 | Rekomendasi | Rekomendasi disusun untuk meningkatkan pengelolaan akses, kualitas data, model, perubahan, dan pemantauan sistem. |
-
-### 10.2 Kesimpulan
-
-Analisis Tata Kelola TI pada proyek Capstone ASAH 2026 – Starbud dilakukan dengan menggunakan kerangka COBIT 2019 sebagai acuan untuk memahami pengelolaan teknologi informasi dalam pengembangan dashboard admin.
-
-Pembahasan mencakup identifikasi stakeholder, prinsip dan komponen tata kelola, faktor desain, goal cascade, serta analisis domain EDM, APO, BAI, DSS, dan MEA. Berdasarkan kondisi proyek, beberapa praktik telah diterapkan, seperti pembagian tanggung jawab tim, autentikasi dashboard, pengujian fitur dan integrasi, serta evaluasi model prediksi.
-
-Hasil analisis juga menghasilkan rekomendasi untuk memperkuat pengelolaan akses, kualitas data, evaluasi model, pengendalian perubahan, dan pemantauan sistem. Melalui analisis ini, konsep tata kelola TI dapat digunakan untuk memahami kesesuaian pengelolaan sistem dengan kebutuhan proyek serta mengidentifikasi aspek yang masih dapat ditingkatkan.
 
 
