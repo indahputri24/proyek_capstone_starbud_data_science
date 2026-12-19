@@ -1,5 +1,32 @@
 # Manajemen Layanan Teknologi Informasi
 
+## Daftar Isi
+
+1. [Pendahuluan](#1-pendahuluan)
+2. [Nilai Layanan dan Katalog Layanan](#2-nilai-layanan-dan-katalog-layanan)
+   - [2.1 Nilai Layanan](#21-nilai-layanan)
+   - [2.2 Katalog Layanan](#22-katalog-layanan)
+   - [2.3 Pihak yang Terlibat](#23-pihak-yang-terlibat)
+3. [Siklus Pengelolaan Layanan TI](#3-siklus-pengelolaan-layanan-ti)
+   - [3.1 Pemetaan Siklus Hidup ITIL, Bukti Penerapan, dan Metrik Layanan](#31-pemetaan-siklus-hidup-itil-bukti-penerapan-dan-metrik-layanan)
+   - [3.1.1 Pemetaan Siklus Hidup ITIL ke Bukti Proyek](#311-pemetaan-siklus-hidup-itil-ke-bukti-proyek)
+   - [3.1.2 Tabel RACI](#312-tabel-raci)
+   - [3.1.3 Metrik Pengelolaan Layanan](#313-metrik-pengelolaan-layanan)
+4. [Service Level Agreement (SLA) dan Operational Level Agreement (OLA)](#4-service-level-agreement-sla-dan-operational-level-agreement-ola)
+   - [4.1 Service Level Agreement (SLA)](#41-service-level-agreement-sla)
+   - [4.2 Operational Level Agreement (OLA)](#42-operational-level-agreement-ola)
+5. [Manajemen Perubahan, Rilis, dan Konfigurasi](#5-manajemen-perubahan-rilis-dan-konfigurasi)
+   - [5.1 Catatan Versi dan Perubahan](#51-catatan-versi-dan-perubahan)
+   - [5.2 Pengendalian Perubahan](#52-pengendalian-perubahan)
+6. [Service Desk: Penanganan Insiden dan Permintaan Layanan](#6-service-desk-penanganan-insiden-dan-permintaan-layanan)
+   - [6.1 Insiden (Incident)](#61-insiden-incident)
+   - [6.2 Permintaan Layanan (Service Request)](#62-permintaan-layanan-service-request)
+   - [6.3 Alur Penanganan Insiden dan Permintaan Layanan](#63-alur-penanganan-insiden-dan-permintaan-layanan)
+7. [Continual Service Improvement (CSI) Register](#7-continual-service-improvement-csi-register)
+   - [7.1 Daftar Peningkatan Layanan](#71-daftar-peningkatan-layanan)
+   - [7.2 Mekanisme Evaluasi Peningkatan](#72-mekanisme-evaluasi-peningkatan)
+8. [Evaluasi Pengelolaan Layanan](#8-evaluasi-pengelolaan-layanan)
+
 ## 1. Pendahuluan
 
 Dokumentasi ini menjelaskan pengelolaan layanan analitik dan dashboard admin Warkop Starbud dari perspektif Manajemen Layanan Teknologi Informasi (MLTI). Pengelolaan layanan mengacu pada prinsip dan praktik ITIL secara proporsional sesuai dengan ruang lingkup proyek Capstone ASAH 2026.
@@ -114,8 +141,8 @@ OLA menjelaskan pembagian tanggung jawab internal antartim yang terlibat dalam p
 
 | Tim | Tanggung Jawab |
 |---|---|
-| Data Science | Menyiapkan dan mengolah data, mengembangkan serta mengevaluasi model prediksi, menjalankan modul pendukung keputusan, dan menyiapkan keluaran analitik. |
-| Full-Stack / Basis Data | Mengembangkan antarmuka aplikasi, menghubungkan aplikasi dengan Supabase PostgreSQL, serta mendukung penyajian dan pengelolaan data pada dashboard. |
+| Data Science | 	Menyiapkan dan mengolah dataset transaksi, melakukan validasi dan data cleaning, mengelola penyimpanan serta pembaruan dataset pada Supabase PostgreSQL, mengembangkan dan mengevaluasi model prediksi, membangun visualisasi analitik, serta mengintegrasikan dashboard ke dalam website utama. |
+| Full-Stack / Basis Data | Mengembangkan antarmuka website utama, menangani autentikasi dan pengelolaan akses pengguna, serta mendukung integrasi antarkomponen aplikasi. |
 
 Pembagian tanggung jawab tersebut membantu memastikan bahwa pengembangan dan pemeliharaan komponen layanan dilakukan sesuai dengan bidang pekerjaan masing-masing tim.
 
@@ -215,8 +242,5 @@ Evaluasi dilakukan untuk meninjau kesesuaian layanan yang dikembangkan dengan ke
 
 Hasil evaluasi tersebut menunjukkan bahwa pengelolaan layanan analitik telah dirancang dengan memperhatikan kebutuhan pengguna, pembagian tanggung jawab, pengendalian perubahan, dukungan layanan, dan peningkatan berkelanjutan. Penerapan praktik manajemen layanan disesuaikan dengan skala dan kondisi proyek capstone.
 
-## 9. Penutup
-
-Dokumentasi Manajemen Layanan Teknologi Informasi ini menjadi acuan pengelolaan layanan analitik dan dashboard admin Warkop Starbud. Penyusunan katalog layanan, rancangan SLA dan OLA, pencatatan perubahan, prosedur penanganan insiden dan permintaan layanan, serta CSI Register diharapkan dapat mendukung pengelolaan dashboard secara lebih terstruktur.
 
 Penerapan prinsip ITIL dalam proyek ini disesuaikan dengan ruang lingkup pengembangan dan kebutuhan operasional Starbud. Dokumentasi dapat dikembangkan lebih lanjut apabila layanan telah digunakan secara operasional, terutama dalam pengukuran ketersediaan layanan, pencatatan insiden aktual, evaluasi pencapaian SLA, dan pembaruan CSI Register.
