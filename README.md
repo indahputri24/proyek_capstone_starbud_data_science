@@ -26,14 +26,17 @@ Dashboard interaktif berbasis **Streamlit** untuk menganalisis penjualan produk 
 
 ## 1. Latar Belakang dan Peran Data
 
-Starbud adalah warung kopi tradisional yang mengolah biji kopi dengan kayu bakar dan menyajikan kopi segar setelah dipesan. Pemilik memiliki keterbatasan waktu dan kemampuan teknologi untuk membaca data penjualan, sehingga keputusan seperti menu mana yang diprioritaskan atau kapan warung paling ramai belum didukung data.
+Starbud merupakan warung kopi tradisional yang memiliki proses pengolahan biji kopi menggunakan kayu bakar dan menyajikan kopi dalam kondisi segar setelah dipesan. Dalam menjalankan usahanya, pencatatan transaksi telah menghasilkan data penjualan, tetapi data tersebut belum dimanfaatkan secara optimal sebagai dasar pengambilan keputusan bisnis. Pemilik masih mengalami kesulitan dalam mengetahui produk yang paling diminati, waktu penjualan tertinggi, serta perubahan pola penjualan dari waktu ke waktu. Akibatnya, keputusan terkait prioritas menu, pengelolaan stok, dan strategi penjualan belum sepenuhnya didukung oleh informasi yang terukur.
+
+Melalui proyek ini, Data Science berperan mengolah data transaksi menjadi informasi yang dapat digunakan pemilik untuk memahami kondisi dan kinerja usaha. Data dianalisis untuk menghasilkan indikator bisnis, menemukan pola penjualan, membangun model prediksi, serta menyusun rekomendasi yang mendukung pengambilan keputusan.
 
 Peran data dalam solusi ini:
 
-- Mengubah catatan transaksi menjadi indikator bisnis yang mudah dibaca (omzet, transaksi, unit terjual).
-- Menunjukkan produk dan kategori yang paling berkontribusi terhadap omzet.
-- Menunjukkan pola penjualan menurut hari, jam, dan bulan.
-- Memberi dasar rekomendasi tindakan bagi pemilik.
+- Menghasilkan indikator kinerja penjualan seperti omzet, jumlah transaksi, dan unit terjual.
+- Mengidentifikasi produk dan kategori dengan kontribusi omzet tertinggi.
+- Menganalisis pola penjualan berdasarkan hari, jam, dan bulan.
+- Memprediksi tren penjualan sebagai bahan perencanaan usaha.
+- Memberikan rekomendasi berbasis data untuk mendukung keputusan pemilik.
 
 ## 2. Pertanyaan Bisnis
 
