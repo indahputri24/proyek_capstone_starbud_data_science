@@ -238,13 +238,13 @@ Selain memeriksa klaim pada tiket JWT, aplikasi melakukan pemeriksaan hak akses 
 
 ### 7.4. Dokumentasi Hasil Pengujian
 
-**SEC-01 — Pengujian Akses oleh Admin**
+**SEC-01 - Pengujian Akses oleh Admin**
 
 Menunjukkan bahwa pengguna dengan hak akses admin berhasil memasuki Dashboard Analitik Starbud.
 
 <img width="3200" height="1860" alt="image" src="https://github.com/user-attachments/assets/42ec6dfb-3140-4fbf-b650-241ad7d8c5ef" />
 
-**SEC-02 — Pengujian Penolakan Akses oleh Non-admin**
+**SEC-02 - Pengujian Penolakan Akses oleh Non-admin**
 
 Menunjukkan bahwa pengguna tanpa hak akses admin tidak dapat memasuki Dashboard Analitik Starbud.
 
@@ -267,27 +267,6 @@ Aspek yang diperiksa meliputi:
 | 5 | Konfigurasi Keamanan | Memeriksa konfigurasi aplikasi web yang berpotensi menimbulkan risiko keamanan. |
 
 Hasil pemindaian digunakan sebagai bahan evaluasi untuk menentukan tingkat risiko dan tindakan perbaikan yang diperlukan.
-
-**Dokumentasi Pengujian:**
-
-- Tanggal pengujian: [Isi tanggal]
-- Versi OWASP ZAP: [Isi versi]
-- Target pengujian: [Isi URL lingkungan pengujian]
-- Jenis pemindaian: Baseline Scan / Passive Scan
-- Hasil pemindaian: [Lampirkan laporan atau tangkapan layar]
-
-### 7.6 Evaluasi Temuan dan Rencana Perbaikan
-
-Temuan dari OWASP ZAP dikelompokkan berdasarkan tingkat risiko, yaitu High, Medium, Low, dan Informational. Setiap temuan diperiksa kembali untuk memastikan relevansinya dengan kondisi aplikasi Starbud.
-
-Temuan dengan prioritas tinggi perlu ditangani terlebih dahulu karena berpotensi memberikan dampak signifikan terhadap keamanan aplikasi atau data.
-
-| ID | Temuan | Tingkat Risiko | Dampak | Rencana Perbaikan | Status |
-|---|---|---|---|---|---|
-| ZAP-01 | [Diisi berdasarkan hasil pemindaian] | [High/Medium/Low] | [Dampak terhadap sistem] | [Tindakan perbaikan] | [Terbuka/Selesai] |
-| ZAP-02 | [Diisi berdasarkan hasil pemindaian] | [High/Medium/Low] | [Dampak terhadap sistem] | [Tindakan perbaikan] | [Terbuka/Selesai] |
-
-Perbaikan dilakukan berdasarkan prioritas risiko. Setelah tindakan perbaikan diterapkan, pemindaian ulang dilakukan untuk memastikan temuan telah ditangani. Apabila terdapat temuan yang belum dapat diperbaiki, temuan tersebut dicatat beserta alasan dan rencana tindak lanjutnya.
 
 ## 8. Penanganan Insiden Keamanan Informasi
 
@@ -327,10 +306,4 @@ Setiap insiden perlu dicatat agar proses evaluasi dan perbaikan dapat dilakukan 
 | Penyebab | Faktor yang menyebabkan insiden |
 | Tindakan Penanganan | Langkah penahanan, perbaikan, dan pemulihan |
 | Status | Dalam penanganan atau selesai |
-
-## 9. Kesimpulan
-
-Penerapan keamanan sistem informasi pada dashboard Starbud mencakup pengendalian akses admin, autentikasi melalui website dan JWT, perlindungan kredensial database, validasi data, pengamanan aplikasi, serta pembagian tanggung jawab keamanan fisik perangkat dan infrastruktur cloud.
-
-Selain penerapan kontrol keamanan, dokumentasi ini juga mencakup identifikasi risiko, acuan peraturan dan standar, skenario pengujian keamanan, serta prosedur penanganan insiden. Keseluruhan aspek tersebut bertujuan menjaga kerahasiaan, integritas, dan ketersediaan informasi dalam penggunaan dashboard analisis Starbud.
 
